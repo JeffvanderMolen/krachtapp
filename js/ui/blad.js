@@ -2,7 +2,7 @@
 
 export function openBlad(ctx, inhoud, label) {
   ctx.laag.innerHTML = `<div class="blad-bg" data-dicht></div>
-    <div class="blad glass" role="dialog" aria-modal="true" aria-label="${label}">${inhoud}</div>`;
+    <div class="blad" role="dialog" aria-modal="true" aria-label="${label}">${inhoud}</div>`;
   const blad = ctx.laag.querySelector('.blad');
   requestAnimationFrame(() => ctx.laag.querySelectorAll('.blad-bg,.blad').forEach((x) => x.classList.add('aan')));
   const sluit = () => {

@@ -142,7 +142,7 @@ export function training(el, ctx) {
     const sec = P.inSeconden(e);
     const gewicht = e.lichaamsgewicht
       ? `<div class="stap vast">Eigen gewicht</div>`
-      : `<div class="stap"><button class="press" data-kg="-1" aria-label="Minder gewicht">${icon('min')}</button><output>${P.kg(s.kg)}<small>kg</small></output><button class="press" data-kg="1" aria-label="Meer gewicht">${icon('plus')}</button></div>`;
+      : `<div class="stap"><button class="press" data-kg="-1" aria-label="Minder gewicht">${icon('min')}</button><output${P.kg(s.kg).length >= 5 ? ' class="lang"' : ''}>${P.kg(s.kg)}<small>kg</small></output><button class="press" data-kg="1" aria-label="Meer gewicht">${icon('plus')}</button></div>`;
     dockin.innerHTML = `${gewicht}
       <div class="stap"><button class="press" data-herh="-1" aria-label="${sec ? 'Minder seconden' : 'Minder herhalingen'}">${icon('min')}</button><output>${s.herh}<small>${sec ? 'sec' : 'herh.'}</small></output><button class="press" data-herh="1" aria-label="${sec ? 'Meer seconden' : 'Meer herhalingen'}">${icon('plus')}</button></div>
       <button class="vink glass tint press" data-act="vink" aria-label="${n >= 0 ? `Set ${n + 1} klaar` : 'Alle sets klaar'}" ${n < 0 ? 'disabled' : ''}>${icon('check')}<i class="golf" id="golf"></i></button>`;
@@ -212,10 +212,27 @@ export function training(el, ctx) {
     }, stil() ? 0 : 420);
   }
 
+  // Zwevende bediening boven op de rust: donkere inkt waar hij nog op oranje staat.
+  const sectie = el.querySelector('.training');
+  // Vergelijk de bovenrand van het oranje met het midden van de dock en de bovenrij.
+  function inkt() {
+    const r = A.rust;
+    const h = innerHeight;
+    const oranje = r && rustEl.classList.contains('aan') ? (Math.max(0, r.eind - Date.now()) / r.duur) * h : 0;
+    const rand = h - oranje; // y van de bovenrand van het oranje
+    const midden = (x) => {
+      const b = x.getBoundingClientRect();
+      return b.top + b.height / 2;
+    };
+    sectie.classList.toggle('op-oranje-onder', oranje > 0 && rand < midden(dockin));
+    sectie.classList.toggle('op-oranje-boven', oranje > 0 && rand < midden(el.querySelector('.boven .wrap')));
+  }
+
   function stopRust() {
     const r = A.rust;
     A.rust = null;
     rustEl.classList.remove('aan');
+    inkt();
     ctx.opslag.actief();
     // Oefening af? Dan door naar de volgende.
     if (r && volgendeSet(A.items[r.ex]) < 0) naarOefening(r.ex + 1);
@@ -227,6 +244,7 @@ export function training(el, ctx) {
     if (!r || !rustEl.classList.contains('aan')) return;
     const over = (r.eind - Date.now()) / 1000;
     zet(rustEl, 'rustt', P.tijd(Math.ceil(over)));
+    inkt();
     if (over <= 0 && !eindTimer) {
       rustEl.classList.add('klaar');
       zet(rustEl, 'rustna', 'Rust voorbij. ' + r.na);
@@ -270,7 +288,7 @@ export function training(el, ctx) {
 
   function toonLijst() {
     ctx.laag.innerHTML = `<div class="blad-bg" data-act="dicht"></div>
-      <div class="blad glass" role="dialog" aria-label="Oefeningen">
+      <div class="blad" role="dialog" aria-label="Oefeningen">
         <h2 class="d">Kracht ${A.letter}</h2>
         ${A.items
           .map((it, i) => {
@@ -332,7 +350,9 @@ export function training(el, ctx) {
       golf.classList.add('go');
       tekenOefening(huidig);
       tekenBoven();
-      reel.querySelector(`[data-ex="${huidig}"] [data-bol="${j}"]`)?.classList.add('land');
+      const bol = reel.querySelector(`[data-ex="${huidig}"] [data-bol="${j}"]`);
+      bol?.classList.add('land');
+      setTimeout(() => bol?.classList.remove('land'), 600);
       tekenEind();
       startRust(it, j, record);
       setTimeout(tekenDock, 300);

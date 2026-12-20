@@ -220,7 +220,7 @@ const routes = {
 let opruimen = null;
 let vorigeRoute = '';
 async function render() {
-  if (!state.data) return;
+  if (!state.data || !state.gedaan) return; // nog aan het laden
   await controleerWeek();
   const naam = location.hash.slice(1) || 'vandaag';
   if ((naam === 'training' && !state.actief) || (naam === 'finisher' && !state.finisher)) {

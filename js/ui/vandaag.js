@@ -39,11 +39,11 @@ function tailleKaart(ctx, maandag) {
   const startTekst = datumVan(eerste.datum).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' });
   let lijn = '';
   if (reeks.length > 1) {
-    const w = 320, h = 84, pad = 8;
+    const w = 320, h = 84, px = 18, py = 16; // ruimte voor de halo van de eindstip
     const max = Math.max(...reeks.map((r) => r.taille));
     const min = Math.min(...reeks.map((r) => r.taille));
     const span = Math.max(1, max - min);
-    const pt = reeks.map((r, i) => [pad + (i * (w - 2 * pad)) / (reeks.length - 1), pad + ((max - r.taille) / span) * (h - 2 * pad)]);
+    const pt = reeks.map((r, i) => [px + (i * (w - 2 * px)) / (reeks.length - 1), py + ((max - r.taille) / span) * (h - 2 * py)]);
     const d = pt.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
     const [lx, ly] = pt[pt.length - 1];
     lijn = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Taille per week, van ${nl(eerste.taille)} naar ${nl(laatste.taille)} centimeter">
@@ -181,9 +181,9 @@ export function vandaag(el, ctx) {
   }
 
   // Blok en lichte week
-  let blok = `Blok · week ${opt.blokWeek} van ${P.BLOKWEKEN}`;
-  if (opt.licht) blok += ' · lichte week, een derde minder sets';
-  if (state.alternatieven) blok += ' · met alternatieven';
+  // Blokweek staat in de datumregel; de lichte week krijgt een eigen regel onder de titel.
+  const blok = `week ${Math.min(opt.blokWeek, P.BLOKWEKEN)} van ${P.BLOKWEKEN}`;
+  const lichtTekst = opt.licht ? `<p class="let">${icon('let')}Lichte week: een derde minder sets, zodat je herstelt voor de laatste drie weken.</p>` : '';
   const nieuwBlok =
     opt.blokWeek > P.BLOKWEKEN
       ? `<section class="kaart nieuw-blok rise" style="animation-delay:.2s">
@@ -224,11 +224,11 @@ export function vandaag(el, ctx) {
     .join('');
 
   el.innerHTML = `<section class="scherm"><div class="wrap">
-    <div class="bar rise"><span>${dagWoord} · ${datumTekst}</span>
+    <div class="bar rise"><span>${dagWoord} · ${datumTekst} · ${blok}</span>
       <a class="circle glass press" href="#instellingen" aria-label="Instellingen en backup">${icon('instel')}</a></div>
-    <p class="blok rise">${blok}</p>
     ${nieuwBlok}
     <div class="titel">${titel}</div>
+    ${lichtTekst}
 
     ${tailleKaart(ctx, ma)}
     ${meldingen.map((m) => `<p class="let">${icon('let')}${esc(m)}</p>`).join('')}

@@ -16,8 +16,8 @@
   color-scheme:dark;
 }
 @media (prefers-color-scheme:light){:root{
-  --bg:#E9EBEC; --surf:#FFFFFF; --surf2:#F4F5F6; --ink:#121214; --mute:rgba(18,18,20,.62); --line:rgba(18,18,20,.1);
-  --acc:#F2490F; --acc-ink:#FFFFFF; --acc-soft:rgba(242,73,15,.12); --acc-text:#C93A08;
+  --bg:#ECEBE9; --surf:#FFFFFF; --surf2:#F6F4F1; --ink:#121214; --mute:rgba(18,18,20,.62); --line:rgba(18,18,20,.1);
+  --acc:#F2490F; --acc-ink:#140803; --acc-soft:rgba(242,73,15,.12); --acc-text:#B33206;
   --warn:#9A6200;
   --glass:rgba(255,255,255,.55); --glass-brd:rgba(255,255,255,.85); --hi:rgba(255,255,255,.95); --shade:rgba(40,30,20,.18);
   --orb:.38;
@@ -69,7 +69,7 @@ button{border:0;background:none;cursor:pointer;touch-action:manipulation}
 .kop{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:28px}
 .kop h2{font-size:34px}
 .seg{display:flex;padding:4px;border-radius:999px}
-.seg button{min-height:44px;min-width:56px;padding:0 10px;border-radius:999px;font-weight:700;font-size:15px}
+.seg button{min-height:48px;min-width:56px;padding:0 10px;border-radius:999px;font-weight:700;font-size:15px}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .let{display:flex;gap:10px;align-items:flex-start;margin-top:12px;padding:12px 14px;border-radius:18px;background:var(--surf);font-weight:600;font-size:15px}
 .let .i{color:var(--warn);margin-top:1px}
@@ -83,7 +83,8 @@ button{border:0;background:none;cursor:pointer;touch-action:manipulation}
 .start .circle{background:var(--acc-ink);color:var(--acc);width:52px;height:52px}
 .start[hidden]{display:none}
 .tabs{display:flex;justify-content:space-around;border-radius:999px;padding:6px}
-.tabs a{flex:1;min-height:56px;border-radius:999px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:600;color:var(--mute);text-decoration:none}
+.tabs.glass{background:color-mix(in srgb,var(--bg) 60%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.2);backdrop-filter:blur(22px) saturate(1.2)}
+.tabs a{flex:1;min-height:56px;border-radius:999px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:600;color:var(--mute);text-decoration:none}
 .tabs a[aria-current=page]{color:var(--acc-text);background:var(--acc-soft)}
 
 /* ---------- Vandaag ---------- */
@@ -182,11 +183,12 @@ button{border:0;background:none;cursor:pointer;touch-action:manipulation}
 
 .dock{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:0 12px calc(12px + var(--bottom));pointer-events:none;transition:transform .5s var(--uit),opacity .3s}
 .dock.weg{transform:translateY(130%);opacity:0}
-.dock .wrap{display:flex;gap:8px;align-items:center;border-radius:40px;padding:8px;pointer-events:auto}
+.dock .wrap{display:flex;gap:6px;align-items:center;border-radius:40px;padding:8px;pointer-events:auto}
 .stap{flex:1;display:flex;align-items:center;height:64px;border-radius:32px;background:var(--line);min-width:0}
-.stap button{width:44px;height:64px;display:grid;place-items:center;flex:none}
+.stap button{width:48px;height:64px;display:grid;place-items:center;flex:none}
 .stap output{flex:1;min-width:0;text-align:center;font:800 30px/1 "Saira XC",sans-serif}
 .stap output small{display:block;font:600 11px -apple-system,sans-serif;color:var(--mute)}
+.stap output.lang{font-size:24px}
 .stap.vast{justify-content:center;font-weight:700;color:var(--mute);font-size:14px}
 .vink{width:72px;height:72px;border-radius:50%;flex:none;display:grid;place-items:center;position:relative}
 .vink .i{width:34px;height:34px;stroke-width:3}
@@ -210,7 +212,7 @@ button{border:0;background:none;cursor:pointer;touch-action:manipulation}
 /* lijst met oefeningen (blad van onder) */
 .blad-bg{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.35);opacity:0;transition:opacity .3s}
 .blad-bg.aan{opacity:1}
-.blad{position:fixed;left:8px;right:8px;bottom:8px;z-index:41;border-radius:32px;padding:10px 10px calc(10px + var(--bottom));max-width:440px;margin:0 auto;transform:translateY(110%);transition:transform .5s var(--uit);background:color-mix(in srgb,var(--surf) 80%,transparent)}
+.blad{position:fixed;left:8px;right:8px;bottom:8px;z-index:41;border-radius:32px;padding:10px 10px calc(10px + var(--bottom));max-width:440px;margin:0 auto;transform:translateY(110%);transition:transform .5s var(--uit);background:var(--surf);box-shadow:0 -12px 40px -8px var(--shade)}
 .blad.aan{transform:none}
 .blad h2{font-size:30px;padding:10px 14px 6px}
 .blad button.rij-b{display:flex;width:100%;justify-content:space-between;align-items:center;min-height:56px;padding:0 14px;border-radius:18px;font-weight:700;text-align:left;gap:10px}
@@ -228,10 +230,9 @@ button{border:0;background:none;cursor:pointer;touch-action:manipulation}
 @keyframes pop{to{transform:scale(1)}}
 .zelfde .draw{animation:none;stroke-dashoffset:0}.zelfde .pop{animation:none;transform:none}
 .taille svg{grid-column:1/-1;width:100%;height:84px;overflow:visible;margin-top:6px}
-.taille .chip{margin-bottom:14px}
+.taille .chip{grid-column:1/-1;justify-self:start;margin-top:4px}
 .chip.slecht{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
 .meet-knop{grid-column:1/-1;margin-top:12px;justify-self:start}
-.blok{color:var(--mute);font-weight:600;font-size:14px;margin-top:2px}
 .nieuw-blok{margin-top:16px}
 .nieuw-blok h2{font-size:34px}
 .nieuw-blok p{color:var(--mute);margin-top:6px}
@@ -335,8 +336,26 @@ button{border:0;background:none;cursor:pointer;touch-action:manipulation}
 /* finisher in het weekoverzicht */
 .weektal{color:var(--mute);font-weight:600;font-size:15px;margin:-4px 0 12px}
 .weektal b{color:var(--ink)}
-.dag .fin-stip{position:absolute;left:12px;right:12px;bottom:6px;height:4px;border-radius:2px;background:var(--acc)}
+.dag .fin-stip{position:absolute;right:12px;bottom:12px;width:9px;height:9px;border-radius:50%;background:var(--acc)}
 .dag.nu .fin-stip{background:var(--acc-ink)}
+
+/* rust in donker thema: donkere inkt op de zwevende bediening zolang die op oranje staat */
+.training.op-oranje-onder .dock .wrap{color:#140803}
+.training.op-oranje-onder .stap{background:rgba(20,8,3,.12)}
+.training.op-oranje-onder .stap output small{color:rgba(20,8,3,.7)}
+.training.op-oranje-boven .boven .pil,.training.op-oranje-boven .boven .circle{color:#140803}
+.training.op-oranje-boven .meter{background:rgba(20,8,3,.18)}
+.training.op-oranje-boven .meter i{background:#140803}
+
+/* instellingen: knoppen in de kaarten op volle breedte */
+.instel .blad-knoppen .knop{flex-basis:100%}
+
+/* desktop: achtergrondletter en vlekken blijven bij de kolom */
+@media (min-width:700px){
+  .ghost{right:calc(50% - 380px)}
+  .orb.a{right:calc(50% - 330px)}
+  .orb.b{left:calc(50% - 330px)}
+}
 
 /* updatemelding: zwevende glazen capsule bovenin, uit de weg van dock en menubalk */
 .update{position:fixed;z-index:60;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 10px);display:flex;align-items:center;justify-content:space-between;gap:12px;
