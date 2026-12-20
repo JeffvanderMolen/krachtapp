@@ -2,6 +2,7 @@
 // De rusttimer werkt met een eindtijd (tijdstempel), zodat hij klopt na een tijd op de achtergrond.
 import { icon, esc } from './icons.js';
 import { vraag } from './blad.js';
+import { leegHtml, koppel, zet, toon, laatLeeglopen as leeglopen } from './leeg.js';
 
 const stil = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -60,7 +61,7 @@ export function training(el, ctx) {
       <div class="bollen" role="list" aria-label="Sets">${it.sets
         .map(
           (x, j) =>
-            `<button class="bol${x.klaar ? ' klaar' : ''}${j === n ? ' nu' : ''}" role="listitem" data-bol="${j}" aria-label="Set ${j + 1}${
+            `<button class="bol${x.klaar ? ' klaar' : ''}${x.klaar && x.record ? ' rec' : ''}${j === n ? ' nu' : ''}" role="listitem" data-bol="${j}" aria-label="Set ${j + 1}${
               x.klaar ? `: ${e.lichaamsgewicht ? '' : P.kg(x.kg) + ' kilo, '}${x.herh}${sec ? ' seconden' : ' keer'}. Tik om ongedaan te maken` : ''
             }">${x.klaar ? x.herh : j + 1}</button>`
         )
@@ -96,14 +97,15 @@ export function training(el, ctx) {
       <article class="ex eind" data-ex="${A.items.length}" aria-label="Afronden">${eindHtml()}</article>
     </div>
     <div class="dock" id="dock"><div class="wrap glass" id="dockin"></div></div>
-    <div class="rust-laag" id="rust" role="timer" aria-live="off">
-      <i class="vul" id="vul"></i>
-      <div class="wrap" style="position:relative">
-        <small id="rustwat">Rust</small>
-        <div class="d t" id="rustt">0:00</div>
-        <p id="rustna"></p>
-        <div class="knoppen"><button class="glass press" data-act="plus30">+30 s</button><button class="glass press" data-act="overslaan">Overslaan</button></div>
-      </div>
+    <div class="rust-laag" id="rust" role="timer" aria-live="off">${leegHtml(`
+        <div class="record" data-v="record" hidden>
+          <span class="vonken" aria-hidden="true">${'<i></i>'.repeat(10)}</span>
+          <b class="d">Record</b><span data-v="recordtekst"></span>
+        </div>
+        <small data-v="rustwat">Rust</small>
+        <div class="d t" data-v="rustt">0:00</div>
+        <p data-v="rustna"></p>
+        <div class="knoppen"><button class="glass press" data-act="plus30">+30 s</button><button class="glass press" data-act="overslaan">Overslaan</button></div>`)}
     </div>
   </section>`;
 
@@ -111,7 +113,7 @@ export function training(el, ctx) {
   const dock = el.querySelector('#dock');
   const dockin = el.querySelector('#dockin');
   const rustEl = el.querySelector('#rust');
-  const vul = el.querySelector('#vul');
+  koppel(rustEl);
 
   /* ---------- bijwerken ---------- */
 
@@ -172,18 +174,21 @@ export function training(el, ctx) {
 
   function laatLeeglopen() {
     const r = A.rust;
-    if (!r) return;
-    const over = Math.max(0, r.eind - Date.now());
-    vul.style.transition = 'none';
-    vul.style.transform = `scaleY(${over / r.duur})`;
-    void vul.offsetWidth;
-    if (!stil()) {
-      vul.style.transition = `transform ${over}ms linear`;
-      vul.style.transform = 'scaleY(0)';
-    }
+    if (r) leeglopen(rustEl, Math.max(0, r.eind - Date.now()), r.duur);
   }
 
-  function startRust(it, j) {
+  function toonRecord(tekst, knal = true) {
+    toon(rustEl, 'record', !!tekst);
+    const stempels = rustEl.querySelectorAll('[data-v="record"]');
+    stempels.forEach((x) => x.classList.remove('knal'));
+    if (!tekst) return;
+    zet(rustEl, 'recordtekst', tekst.replace('Nieuw record · ', ''));
+    if (!knal) return;
+    void rustEl.offsetWidth;
+    stempels.forEach((x) => x.classList.add('knal'));
+  }
+
+  function startRust(it, j, record = '') {
     const e = ex(it);
     const n = volgendeSet(it);
     const volgendeEx = A.items.slice(huidig + 1).find((x) => volgendeSet(x) >= 0);
@@ -193,9 +198,10 @@ export function training(el, ctx) {
         : volgendeEx
           ? `Hierna ${ex(volgendeEx).naam.toLowerCase()}`
           : 'Dat was de laatste set';
-    A.rust = { eind: Date.now() + it.doel.rust * 1000, duur: it.doel.rust * 1000, ex: huidig, na };
-    el.querySelector('#rustwat').textContent = `Rust na set ${j + 1} · ${e.naam.toLowerCase()}`;
-    el.querySelector('#rustna').textContent = na;
+    A.rust = { eind: Date.now() + it.doel.rust * 1000, duur: it.doel.rust * 1000, ex: huidig, na, record };
+    toonRecord(record);
+    zet(rustEl, 'rustwat', `Rust na set ${j + 1} · ${e.naam.toLowerCase()}`);
+    zet(rustEl, 'rustna', na);
     rustEl.classList.remove('klaar');
     ctx.opslag.actief();
     setTimeout(() => {
@@ -220,10 +226,10 @@ export function training(el, ctx) {
     const r = A.rust;
     if (!r || !rustEl.classList.contains('aan')) return;
     const over = (r.eind - Date.now()) / 1000;
-    el.querySelector('#rustt').textContent = P.tijd(Math.ceil(over));
+    zet(rustEl, 'rustt', P.tijd(Math.ceil(over)));
     if (over <= 0 && !eindTimer) {
       rustEl.classList.add('klaar');
-      el.querySelector('#rustna').textContent = 'Rust voorbij. ' + r.na;
+      zet(rustEl, 'rustna', 'Rust voorbij. ' + r.na);
       eindTimer = setTimeout(() => {
         eindTimer = null;
         stopRust();
@@ -303,6 +309,7 @@ export function training(el, ctx) {
       const s = A.items[i].sets[+b.dataset.bol];
       if (!s.klaar) return naarOefening(i);
       s.klaar = false;
+      delete s.record;
       tekenOefening(i);
       tekenBoven();
       if (i === huidig) tekenDock();
@@ -313,8 +320,12 @@ export function training(el, ctx) {
       const it = A.items[huidig];
       const j = volgendeSet(it);
       if (j < 0) return;
+      // Record? Vergelijk met alles wat eerder bewaard is en met de sets van deze training.
+      const eerder = A.items.flatMap((x) => x.sets.filter((s) => s.klaar && s.ex === it.cur));
+      const record = P.recordTekst(ex(it), P.bestePrestatie(ex(it), state.log, eerder), it.sets[j]);
       it.sets[j].klaar = true;
       it.sets[j].ex = it.cur;
+      if (record) it.sets[j].record = true;
       const golf = el.querySelector('#golf');
       golf.classList.remove('go');
       void golf.offsetWidth;
@@ -323,7 +334,7 @@ export function training(el, ctx) {
       tekenBoven();
       reel.querySelector(`[data-ex="${huidig}"] [data-bol="${j}"]`)?.classList.add('land');
       tekenEind();
-      startRust(it, j);
+      startRust(it, j, record);
       setTimeout(tekenDock, 300);
     } else if (act === 'plus30') {
       if (!A.rust) return;
@@ -381,7 +392,14 @@ export function training(el, ctx) {
     try {
       await ctx.opslag.training(A);
       ctx.toast(`Kracht ${A.letter} bewaard`);
-      ctx.go('vandaag');
+      if (P.heeftFinisher(A.letter)) {
+        // Na A en C: de finisher aanbieden.
+        state.finisher = { letter: A.letter, gepland: A.datum, variant: P.FINISHER.oefeningen[0], start: 0 };
+        ctx.opslag.finisher().catch(ctx.fout);
+        ctx.go('finisher');
+      } else {
+        ctx.go('vandaag');
+      }
     } catch (err) {
       ctx.fout(err);
     }
@@ -405,7 +423,8 @@ export function training(el, ctx) {
   }
   if (A.rust) {
     // Terug in een lopende rust (bijvoorbeeld na Vandaag bekijken).
-    el.querySelector('#rustna').textContent = A.rust.na;
+    zet(rustEl, 'rustna', A.rust.na);
+    toonRecord(A.rust.record, false);
     rustEl.classList.add('aan');
     laatLeeglopen();
     tik();

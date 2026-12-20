@@ -152,10 +152,14 @@ export function vandaag(el, ctx) {
       .join('');
     titel = `<h1 class="d rise" style="animation-delay:.06s">Kracht <em>${item}</em></h1>
       <p class="rise" style="animation-delay:.12s">${esc(t.focus)} · ${lijst.length} oefeningen · ${sets} sets · ± 45 min</p>
-      ${gedaan ? `<span class="chip rise">${icon('check')}Gedaan</span>` : ''}
+      ${gedaan ? `<span class="chip rise">${icon('check')}Gedaan</span>` : ''}${state.finishers.has(iso) ? ` <span class="chip rise">${icon('check')}Finisher</span>` : ''}
       <ol class="lijst rise" style="animation-delay:.18s">${rijen}</ol>`;
     const bezig = state.actief && state.actief.letter === item && state.actief.datum === iso;
     start = `<button class="start glass tint press" data-act="start">${bezig ? 'Ga verder met' : gedaan ? 'Nog eens' : 'Start'} Kracht ${item}<span class="circle">${icon('play')}</span></button>`;
+    // Na A of C: de finisher, als die nog niet gedaan is.
+    if (gedaan && !bezig && P.heeftFinisher(item) && !state.finishers.has(iso)) {
+      start = `<button class="start glass tint press" data-act="finisher">Finisher · 6 min<span class="circle">${icon('play')}</span></button>`;
+    }
     ctx.ghost(item);
   } else if (P.isLoop(item)) {
     const lang = item === 'run-lang';
@@ -169,8 +173,10 @@ export function vandaag(el, ctx) {
       <p class="uitleg rise" style="animation-delay:.12s">Herstel is ook training. Mik op 8.000 tot 10.000 stappen. Wandelen of fietsen met het gezin telt mee.</p>`;
     ctx.ghost('R');
   }
-  // Een training die nog loopt op een andere dag: altijd terug te vinden.
-  if (state.actief && !start.includes('Ga verder')) {
+  // Een finisher of training die nog loopt: altijd terug te vinden.
+  if (state.finisher?.start) {
+    start = `<button class="start glass tint press" data-act="verder-fin">Ga verder met finisher<span class="circle">${icon('play')}</span></button>`;
+  } else if (state.actief && !start.includes('Ga verder')) {
     start = `<button class="start glass tint press" data-act="verder">Ga verder met Kracht ${state.actief.letter}<span class="circle">${icon('play')}</span></button>`;
   }
 
@@ -195,16 +201,24 @@ export function vandaag(el, ctx) {
   const stapWanneer = stapRec ? (stapRec.datum === vandaagIso ? 'vandaag' : 'gisteren') : 'vandaag';
   const meldingen = [P.tempoMelding(state.lichaam, ma), P.tailleStilstand(P.tailleReeks(state.lichaam))].filter(Boolean);
 
+  const weekIso = state.week.map((_, i) => P.isoDatum(P.plusDagen(ma, i)));
+  const krachtGedaan = state.week.filter((x, i) => P.isTraining(x) && state.gedaan.has(weekIso[i])).length;
+  const finGedaan = weekIso.filter((d) => state.finishers.has(d)).length;
+  const weektal = `<p class="weektal"><b>${krachtGedaan} van ${state.modus}</b> krachttrainingen${
+    finGedaan ? ` · <b>${finGedaan}</b> ${finGedaan === 1 ? 'finisher' : 'finishers'}` : ''
+  }</p>`;
+
   const dagen = state.week
     .map((x, i) => {
       const [groot, klein] = kortLabel(x);
       const d = P.plusDagen(ma, i);
       const klaar = state.gedaan.has(P.isoDatum(d));
+      const fin = state.finishers.has(P.isoDatum(d));
       const let_op = waarsch.some((w) => w.dag === i);
       const cls = ['dag', 'press', i === vi ? 'nu' : '', x === 'rust' ? 'rust' : ''].join(' ');
-      return `<button class="${cls}" data-dag="${i}" aria-pressed="${i === sel}" aria-label="${P.DAGNAMEN[i]} ${d.getDate()}: ${P.label(x)}${klaar ? ', gedaan' : ''}">
+      return `<button class="${cls}" data-dag="${i}" aria-pressed="${i === sel}" aria-label="${P.DAGNAMEN[i]} ${d.getDate()}: ${P.label(x)}${klaar ? ', gedaan' : ''}${fin ? ', met finisher' : ''}">
         <small>${P.DAGEN[i]} ${d.getDate()}</small><b class="d">${groot}</b><i>${i === vi ? 'vandaag' : klein}</i>
-        ${klaar ? `<span class="vink">${icon('check')}</span>` : let_op ? '<span class="let-op"></span>' : ''}
+        ${klaar ? `<span class="vink">${icon('check')}</span>` : let_op ? '<span class="let-op"></span>' : ''}${fin ? '<span class="fin-stip" aria-hidden="true"></span>' : ''}
       </button>`;
     })
     .join('');
@@ -229,6 +243,7 @@ export function vandaag(el, ctx) {
         <button class="press" data-modus="3" aria-pressed="${state.modus === 3}">3×</button>
       </div>
     </div>
+    ${weektal}
     <nav class="week" aria-label="Kies een dag">${dagen}</nav>
     ${waarsch.map((w) => `<p class="let">${icon('let')}${esc(w.tekst)}</p>`).join('')}
   </div></section>${zweef('vandaag', start)}`;
@@ -280,6 +295,13 @@ export function vandaag(el, ctx) {
         ctx.fout(err);
       }
       ctx.render();
+    } else if (b.dataset.act === 'finisher') {
+      state.finisher = { letter: item, gepland: iso, variant: P.FINISHER.oefeningen[0], start: 0 };
+      ctx.opslag.finisher().catch(ctx.fout);
+      weekScroll = 0;
+      ctx.go('finisher');
+    } else if (b.dataset.act === 'verder-fin') {
+      ctx.go('finisher');
     } else if (b.dataset.act === 'verder') {
       ctx.go('training');
     } else if (b.dataset.act === 'start') {

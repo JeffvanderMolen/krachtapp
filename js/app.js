@@ -6,6 +6,7 @@ import { vandaag } from './ui/vandaag.js';
 import { week } from './ui/week.js';
 import { training } from './ui/training.js';
 import { instellingen } from './ui/instellingen.js';
+import { finisher } from './ui/finisher.js';
 import { binnenkort } from './ui/binnenkort.js';
 
 // Toestand in het geheugen. Alles wat moet blijven, staat ook in IndexedDB (zie `opslag`).
@@ -23,6 +24,7 @@ const state = {
   log: [], // trainingslog
   lichaam: [], // metingen
   actief: null, // de training die nu loopt
+  finisher: null, // de finisher die nu loopt of wordt aangeboden: {letter, gepland, variant, start}
   doorgeschoven: [], // meldingen van deze keer openen
 };
 
@@ -59,7 +61,8 @@ function maakLogboek() {
 
 // Datums (gepland) waarop een training is gedaan.
 function maakGedaan() {
-  state.gedaan = new Set(state.log.map((r) => r.gepland || r.datum));
+  state.gedaan = new Set(state.log.filter((r) => r.soort !== 'finisher').map((r) => r.gepland || r.datum));
+  state.finishers = new Set(state.log.filter((r) => r.soort === 'finisher').map((r) => r.gepland || r.datum));
 }
 
 const opties = () => {
@@ -113,6 +116,29 @@ const opslag = {
     maakLogboek();
     maakGedaan();
     return records.length;
+  },
+  async finisher() {
+    await DB.zetInstelling('finisher', state.finisher);
+  },
+  // Finisher afgevinkt: één regel in het trainingslog, zodat hij in de backup en het weekoverzicht zit.
+  async finisherKlaar(F) {
+    const nu = Date.now();
+    const rec = {
+      id: `${P.isoDatum(new Date())}-finisher-${nu}`,
+      datum: P.isoDatum(new Date()),
+      gepland: F.gepland,
+      training: F.letter,
+      oefening: F.variant,
+      soort: 'finisher',
+      rondes: P.FINISHER.rondes,
+      sets: [],
+      tijdstempel: nu,
+    };
+    await DB.zet('trainingslog', rec);
+    await DB.zetInstelling('finisher', null);
+    state.log.push(rec);
+    state.finisher = null;
+    maakGedaan();
   },
   async meting(rec) {
     const bestaand = state.lichaam.find((r) => r.datum === rec.datum) || { datum: rec.datum };
@@ -186,6 +212,7 @@ const routes = {
   week,
   training,
   instellingen,
+  finisher,
   eten: binnenkort('eten'),
   voortgang: binnenkort('voortgang'),
 };
@@ -196,7 +223,7 @@ async function render() {
   if (!state.data) return;
   await controleerWeek();
   const naam = location.hash.slice(1) || 'vandaag';
-  if (naam === 'training' && !state.actief) {
+  if ((naam === 'training' && !state.actief) || (naam === 'finisher' && !state.finisher)) {
     location.replace('#vandaag');
     return;
   }
@@ -229,7 +256,7 @@ let laatsteDag = P.isoDatum(new Date());
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
   const nu = P.isoDatum(new Date());
-  if (nu !== laatsteDag && location.hash !== '#training') {
+  if (nu !== laatsteDag && location.hash !== '#training' && location.hash !== '#finisher') {
     laatsteDag = nu;
     state.gekozen = P.dagIndex(new Date());
     render();
@@ -239,7 +266,7 @@ document.addEventListener('visibilitychange', () => {
 /* ---------- laden ---------- */
 
 export async function laadUitDatabase() {
-  const [sinds, modus, blokstart, alternatieven, gewichten, videos, actief, log, lichaam] = await Promise.all([
+  const [sinds, modus, blokstart, alternatieven, gewichten, videos, actief, fin, log, lichaam] = await Promise.all([
     DB.instelling('sinds', ''),
     DB.instelling('modus', 3),
     DB.instelling('blokstart', ''),
@@ -247,6 +274,7 @@ export async function laadUitDatabase() {
     DB.instelling('gewichten', P.STANDAARD_GEWICHTEN),
     DB.instelling('videos', {}),
     DB.instelling('actief', null),
+    DB.instelling('finisher', null),
     DB.alle('trainingslog'),
     DB.alle('lichaam'),
   ]);
@@ -267,6 +295,7 @@ export async function laadUitDatabase() {
   state.videos = videos || {};
   state.data.oefeningen.forEach((x) => (x.videoUrl = state.videos[x.id] || x.videoUrl || ''));
   state.actief = actief;
+  state.finisher = fin;
   state.log = log;
   state.lichaam = lichaam;
   state.weekVan = '';

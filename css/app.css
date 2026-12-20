@@ -197,14 +197,13 @@ button{border:0;background:none;cursor:pointer;touch-action:manipulation}
 /* rust: het scherm loopt leeg */
 .rust-laag{position:fixed;inset:0;z-index:25;pointer-events:none;opacity:0;transition:opacity .4s}
 .rust-laag.aan{opacity:1;pointer-events:auto}
-.vul{position:absolute;inset:0;background:var(--acc);transform-origin:bottom}
-.rust-laag .wrap{height:100%;display:flex;flex-direction:column;justify-content:center;padding:0 22px;color:#140803}
+.rust-laag .wrap{height:100%;display:flex;flex-direction:column;justify-content:center;padding:0 22px}
 .rust-laag small{font-weight:700;font-size:16px;opacity:.8}
 .rust-laag .t{font-size:196px;letter-spacing:-.02em;margin:4px 0 6px}
 .rust-laag p{font-weight:700;font-size:17px}
 .rust-laag .knoppen{display:flex;gap:10px;margin-top:26px}
-.rust-laag .knoppen button{flex:1;min-height:64px;border-radius:999px;font-weight:800;font-size:18px;color:#140803}
-.rust-laag .glass{background:rgba(255,255,255,.22);border-color:rgba(255,255,255,.45)}
+.rust-laag .knoppen button{flex:1;min-height:64px;border-radius:999px;font-weight:800;font-size:18px;color:inherit}
+.leeg-vul .glass{background:rgba(255,255,255,.22);border-color:rgba(255,255,255,.45)}
 .rust-laag.klaar .t{animation:tik .6s var(--veer)}
 @keyframes tik{40%{transform:scale(1.08)}}
 
@@ -268,6 +267,76 @@ button{border:0;background:none;cursor:pointer;touch-action:manipulation}
 .film-rij{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:52px;border-top:1px solid var(--line);text-align:left;font-weight:600}
 .film-rij em{font-style:normal;color:var(--mute);font-size:14px;white-space:nowrap}
 .eind .stoppen{margin-top:10px;min-height:52px;font:700 16px -apple-system,sans-serif;width:100%}
+
+
+/* ---------- leeglopend scherm: twee lagen, oranje wordt van boven weggeknipt ---------- */
+.leeg-basis,.leeg-vul{position:absolute;inset:0}
+.leeg-basis{background:var(--bg);color:var(--ink)}
+.leeg-vul{background:var(--acc);color:#140803}
+.leeg-vul.smal>.wrap{visibility:hidden}
+.leeg-basis .record{background:var(--acc)}
+.leeg-basis .record b,.leeg-basis .record span:not(.vonken){color:#140803}
+.leeg-basis .vonken i{background:var(--acc)}
+
+/* ---------- record: stempel in de rust ---------- */
+.record{position:relative;display:inline-flex;align-items:baseline;gap:12px;align-self:flex-start;margin-bottom:22px;padding:10px 20px 10px 16px;border-radius:999px;
+  background:#140803;transform:rotate(-3deg)}
+.record[hidden]{display:none}
+.record b{font-size:44px;line-height:.9;text-transform:uppercase;color:#FFF;letter-spacing:.01em}
+.record span:not(.vonken){font-weight:800;font-size:18px;color:#FF9A6E;white-space:nowrap}
+.record.knal{animation:stempel .7s var(--veer) both}
+@keyframes stempel{0%{transform:scale(1.9) rotate(-10deg);opacity:0}55%{opacity:1}100%{transform:rotate(-3deg)}}
+.vonken{position:absolute;left:44px;top:50%;width:0;height:0}
+.vonken i{position:absolute;left:-3px;top:-7px;width:6px;height:14px;border-radius:3px;background:#140803;opacity:0}
+.record.knal .vonken i{animation:vonk .9s .2s var(--uit) both}
+@keyframes vonk{0%{opacity:1;transform:rotate(var(--h)) translateY(-30px) scaleY(.4)}100%{opacity:0;transform:rotate(var(--h)) translateY(-120px) scaleY(1)}}
+.vonken i:nth-child(1){--h:8deg}.vonken i:nth-child(2){--h:44deg}.vonken i:nth-child(3){--h:80deg}.vonken i:nth-child(4){--h:116deg}.vonken i:nth-child(5){--h:152deg}.vonken i:nth-child(6){--h:188deg}.vonken i:nth-child(7){--h:224deg}.vonken i:nth-child(8){--h:260deg}.vonken i:nth-child(9){--h:296deg}.vonken i:nth-child(10){--h:332deg}
+.bol{position:relative}
+.bol.rec::after{content:"";position:absolute;top:-2px;right:-2px;width:14px;height:14px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px var(--bg)}
+@media (prefers-reduced-motion:reduce){.record.knal{animation:none}.vonken{display:none}}
+
+
+/* ---------- finisher ---------- */
+.fin-kies h1{font-size:96px;line-height:.9;margin-top:18px}
+.fin-kies>.wrap>p{color:var(--mute);font-weight:600;margin-top:10px;font-size:17px}
+.keuzes{display:grid;gap:10px;margin-top:20px}
+.keuze{text-align:left;background:var(--surf);border-radius:24px;padding:18px 20px;display:flex;flex-direction:column;gap:6px;box-shadow:inset 0 0 0 2px transparent;transition:box-shadow .3s,background .3s}
+.keuze b{font-size:34px;line-height:1}
+.keuze span{color:var(--mute);font-size:15px;line-height:1.35}
+.keuze[aria-checked=true]{box-shadow:inset 0 0 0 2px var(--acc);background:color-mix(in srgb,var(--acc) 8%,var(--surf))}
+.keuze[aria-checked=true] b{color:var(--acc-text)}
+.fin-kies .klein{margin-top:16px}
+.zweef .knop.later{min-height:52px;align-self:center;padding:0 28px}
+
+.fin{position:fixed;inset:0;z-index:25;background:var(--bg);color:var(--ink);overflow:hidden}
+.lopen{position:absolute;inset:0}
+.fin .wrap{height:100%;display:flex;flex-direction:column;justify-content:center;padding:calc(20px + var(--top)) 22px calc(24px + var(--bottom))}
+.fin small{font-weight:700;font-size:16px;opacity:.8;margin-top:auto}
+.fin .fase{font-size:64px;line-height:.9;margin-top:10px;text-transform:uppercase}
+.fin .t{font-size:240px;line-height:.85;letter-spacing:-.03em;margin:8px 0 18px;font-variant-numeric:tabular-nums}
+.rondes{display:flex;gap:10px}
+.rondes i{width:44px;height:10px;border-radius:5px;background:currentColor;opacity:.22;transition:opacity .4s}
+.rondes i.af{opacity:1}
+.rondes i.nu{opacity:1;animation:adem 1.6s ease-in-out infinite}
+.fin .knoppen{margin-top:auto;display:flex}
+.fin .knoppen button{flex:1;min-height:60px;border-radius:999px;font-weight:800;font-size:18px;color:inherit}
+.fin[data-fase=rust] .leeg-basis .fase,.fin[data-fase=klaarmaken] .leeg-basis .fase{color:var(--acc-text)}
+/* klaar */
+.klaar-paneel{display:none!important}
+.fin[data-fase=klaar] .lopen{display:none}
+.fin[data-fase=klaar] .klaar-paneel{display:flex!important;gap:12px;justify-content:flex-end;padding-bottom:calc(28px + var(--bottom))}
+.klaar-paneel h1{font-size:120px;line-height:.85;color:var(--acc);animation:tik .7s var(--veer)}
+.klaar-paneel p{color:var(--mute);font-weight:600;font-size:18px;margin-bottom:14px}
+.klaar-paneel .knop{width:100%;min-height:56px}
+.klaar-paneel .knop.groot{min-height:72px;font:800 28px "Saira XC",sans-serif}
+.klaar-paneel .knop.groot .i{width:30px;height:30px}
+@media (prefers-reduced-motion:reduce){.rondes i.nu,.klaar-paneel h1{animation:none}}
+
+/* finisher in het weekoverzicht */
+.weektal{color:var(--mute);font-weight:600;font-size:15px;margin:-4px 0 12px}
+.weektal b{color:var(--ink)}
+.dag .fin-stip{position:absolute;left:12px;right:12px;bottom:6px;height:4px;border-radius:2px;background:var(--acc)}
+.dag.nu .fin-stip{background:var(--acc-ink)}
 
 /* updatemelding: zwevende glazen capsule bovenin, uit de weg van dock en menubalk */
 .update{position:fixed;z-index:60;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 10px);display:flex;align-items:center;justify-content:space-between;gap:12px;

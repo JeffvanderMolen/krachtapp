@@ -256,3 +256,58 @@ export function tijd(sec) {
 export function bereik(o) {
   return o.min === o.max ? String(o.min) : `${o.min}–${o.max}`;
 }
+
+/* ---------- records ---------- */
+
+// Beste prestatie ooit bij een oefening: het zwaarste gewicht, en bij gelijk gewicht de meeste herhalingen.
+// Bij oefeningen met eigen gewicht (of seconden) telt alleen het aantal.
+export function bestePrestatie(ex, log, extra = []) {
+  let best = null;
+  const bekijk = (kg, herh) => {
+    if (!(herh > 0)) return;
+    if (ex.lichaamsgewicht) {
+      if (!best || herh > best.herh) best = { kg: 0, herh };
+    } else if (!best || kg > best.kg || (kg === best.kg && herh > best.herh)) {
+      best = { kg, herh };
+    }
+  };
+  log.forEach((r) => {
+    if (r.oefening !== ex.id || r.soort === 'finisher') return;
+    r.sets.forEach((s) => s.klaar && bekijk(s.kg, s.herhalingen));
+  });
+  extra.forEach((s) => bekijk(s.kg, s.herh));
+  return best;
+}
+
+// Is deze set een nieuw record? De eerste keer telt niet: dan is er nog niets te verbeteren.
+export function recordTekst(ex, best, set) {
+  if (!best || !(set.herh > 0)) return '';
+  const sec = inSeconden(ex);
+  if (ex.lichaamsgewicht) {
+    return set.herh > best.herh ? `Nieuw record · ${set.herh}${sec ? ' seconden' : ' herhalingen'}` : '';
+  }
+  if (set.kg > best.kg || (set.kg === best.kg && set.herh > best.herh)) {
+    return `Nieuw record · ${kg(set.kg)} kg × ${set.herh}`;
+  }
+  return '';
+}
+
+/* ---------- finisher ---------- */
+
+// Na Kracht A en C: 4 rondes van 60 seconden werk en 30 seconden rust, na 5 seconden klaarmaken.
+export const FINISHER = { rondes: 4, werk: 60, rust: 30, klaarmaken: 5, oefeningen: ['db-swing', 'walking-lunge'] };
+export const heeftFinisher = (letter) => letter === 'A' || letter === 'C';
+
+// Waar staat de intervaltimer nu? Werkt met de starttijd, zodat hij klopt na een tijd op de achtergrond.
+export function finisherFase(start, nu) {
+  const { rondes, werk, rust, klaarmaken } = FINISHER;
+  let t = (nu - start) / 1000;
+  if (t < klaarmaken) return { fase: 'klaarmaken', ronde: 1, over: klaarmaken - t, duur: klaarmaken };
+  t -= klaarmaken;
+  const ronde = Math.floor(t / (werk + rust));
+  if (ronde >= rondes) return { fase: 'klaar', ronde: rondes, over: 0, duur: 0 };
+  const inRonde = t - ronde * (werk + rust);
+  return inRonde < werk
+    ? { fase: 'werk', ronde: ronde + 1, over: werk - inRonde, duur: werk }
+    : { fase: 'rust', ronde: ronde + 1, over: werk + rust - inRonde, duur: rust };
+}
