@@ -21,13 +21,20 @@ const migraties = [
     db.createObjectStore('lichaam', { keyPath: 'datum' });
     db.createObjectStore('gerechten', { keyPath: 'id' });
   },
+  // Versie 2 (fase 2, eten): eigen producten met eiwit per 100 g. Bestaande stores blijven onaangeroerd.
+  (db) => {
+    db.createObjectStore('producten', { keyPath: 'id' });
+  },
 ];
 
 export const VERSIE = migraties.length;
-export const STORES = ['instellingen', 'weekplan', 'trainingslog', 'looplog', 'eetlog', 'weekmenu', 'lichaam', 'gerechten'];
+export const STORES = ['instellingen', 'weekplan', 'trainingslog', 'looplog', 'eetlog', 'weekmenu', 'lichaam', 'gerechten', 'producten'];
 
 // Werkt de inhoud van een backup bij van schema n naar n + 1. Index 0 hoort bij schema 1 naar 2.
-const exportMigraties = [];
+const exportMigraties = [
+  // Schema 1 naar 2: een lege lijst eigen producten erbij.
+  (b) => ({ ...b, data: { ...b.data, producten: b.data.producten || [] } }),
+];
 
 let dbBelofte = null;
 

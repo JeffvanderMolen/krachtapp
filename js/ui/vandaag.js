@@ -199,6 +199,14 @@ export function vandaag(el, ctx) {
   const vandaagIso = P.isoDatum(nu);
   const stapRec = state.lichaam.find((r) => r.datum === vandaagIso && r.stappen != null) || state.lichaam.find((r) => r.datum === gisterIso && r.stappen != null);
   const stapWanneer = stapRec ? (stapRec.datum === vandaagIso ? 'vandaag' : 'gisteren') : 'vandaag';
+  // Eiwit vandaag, met een link naar Eten.
+  const { E } = ctx;
+  const ew = E.laatsteGewicht(state.lichaam);
+  const eDoel = ew && E.eiwitDoel(ew.kg, state.eten.eiwitfactor);
+  const eNu = E.eiwitOpDag(state.eetlog, vandaagIso);
+  const eiwitStat = `<a class="stat breed press" href="#eten"><small>Eiwit vandaag</small><b class="d">${nl(eNu)} <small>${eDoel ? `van ${eDoel} g` : 'g'}</small></b>${
+    eDoel ? `<span class="balk${eNu >= eDoel ? ' vol' : ''}" aria-hidden="true"><i style="--deel:${Math.min(1, eNu / eDoel)}"></i></span>` : '<i>vul je gewicht in voor een doel</i>'
+  }</a>`;
   const meldingen = [P.tempoMelding(state.lichaam, ma), P.tailleStilstand(P.tailleReeks(state.lichaam))].filter(Boolean);
 
   const weekIso = state.week.map((_, i) => P.isoDatum(P.plusDagen(ma, i)));
@@ -235,6 +243,7 @@ export function vandaag(el, ctx) {
     <div class="stats rise" style="animation-delay:.3s">
       <button class="stat press" data-act="meten"><small>Gewicht, weekgemiddelde</small><b class="d">${gem ? nl(gem.kg) : '–'} <small>kg</small></b><i>${gem ? `${gem.aantal} van 3 metingen` : 'mik op 3 per week'}</i></button>
       <button class="stat press" data-act="meten"><small>Stappen ${stapWanneer}</small><b class="d">${stapRec ? stapRec.stappen.toLocaleString('nl-NL') : '–'}</b><i>doel 8.000 tot 10.000</i></button>
+      ${eiwitStat}
     </div>
 
     <div class="kop"><h2 class="d">Deze week</h2>

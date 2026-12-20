@@ -2,7 +2,6 @@
 import { zweef } from './nav.js';
 
 const teksten = {
-  eten: ['Eten', 'Komt in fase 2: de handmethode, je eiwitteller, het weekmenu voor het gezin en de boodschappenlijst.'],
   voortgang: ['Voortgang', 'Komt in fase 3: grafieken van je taille en gewicht, je beste set per oefening en je trainingsreeks.'],
 };
 

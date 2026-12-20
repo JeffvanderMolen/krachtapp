@@ -1,17 +1,18 @@
-// Scherm Instellingen: blok, startgewichten, eigen filmpjes en de backup.
+// Scherm Instellingen: blok, startgewichten, eten, eigen filmpjes en de backup.
 import { icon, esc } from './icons.js';
 import { openBlad, vraag } from './blad.js';
 
 const nl = (n) => String(n).replace('.', ',');
 
 export function instellingen(el, ctx) {
-  const { state, P, DB } = ctx;
+  const { state, P, E, DB } = ctx;
   const opt = ctx.opties();
   const blokDatum = (() => {
     const [j, m, d] = state.blokstart.split('-').map(Number);
     return new Date(j, m - 1, d).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long' });
   })();
   const g = state.gewichten;
+  const et = state.eten;
   const trainingen = new Set(state.log.map((r) => r.datum + r.training)).size;
   ctx.ghost('');
 
@@ -38,6 +39,25 @@ export function instellingen(el, ctx) {
         <label class="veld"><span>Eén stap op de machine</span><span class="invoer"><input name="machinestap" inputmode="decimal" value="${nl(g.machinestap)}"><em>kg</em></span></label>
         <p class="fout" role="alert" hidden></p>
       </form>
+    </section>
+
+    <section class="kaart rise" style="animation-delay:.12s">
+      <h2 class="d">Eten</h2>
+      <p id="eiwitdoel"></p>
+      <form class="eten" novalidate>
+        <label class="veld"><span>Eiwit per kilo lichaamsgewicht</span><span class="invoer"><input name="eiwitfactor" inputmode="decimal" value="${nl(et.eiwitfactor)}"><em>g</em></span></label>
+        <label class="veld"><span>Avondeten aanvullen onder</span><span class="invoer"><input name="aanvulGrens" inputmode="numeric" value="${et.aanvulGrens}"><em>g eiwit</em></span></label>
+        <label class="veld"><span>Portie van je kind, deel van een volwassene</span><span class="invoer"><input name="kindDeel" inputmode="decimal" value="${nl(et.kindDeel)}"><em>× volwassen</em></span></label>
+        <h3>Richtporties avondeten, voor jou</h3>
+        <p class="klein">Rauw of droog gewogen. Na de lange loop mag het dubbele aan aardappel, pasta of rijst.</p>
+        <label class="veld"><span>Vlees, vis of kip</span><span class="invoer"><input name="eiwitbron" inputmode="numeric" value="${et.richt.eiwitbron}"><em>g</em></span></label>
+        <label class="veld"><span>Groente</span><span class="invoer"><input name="groente" inputmode="numeric" value="${et.richt.groente}"><em>g</em></span></label>
+        <label class="veld"><span>Aardappelen</span><span class="invoer"><input name="aardappel" inputmode="numeric" value="${et.richt.aardappel}"><em>g</em></span></label>
+        <label class="veld"><span>Of pasta of rijst, droog</span><span class="invoer"><input name="droog" inputmode="numeric" value="${et.richt.droog}"><em>g</em></span></label>
+        <label class="veld"><span>Olie of boter</span><span class="invoer"><input name="vet" inputmode="decimal" value="${nl(et.richt.vet)}"><em>el</em></span></label>
+        <p class="fout" role="alert" hidden></p>
+      </form>
+      <p class="klein">${state.producten.length} producten met eiwitwaarden in de lijst.</p>
     </section>
 
     <section class="kaart rise" style="animation-delay:.15s">
@@ -99,6 +119,41 @@ export function instellingen(el, ctx) {
     foutEl.hidden = true;
     try {
       await ctx.opslag.gewichten(n);
+      ctx.toast('Bewaard');
+    } catch (err) {
+      ctx.fout(err);
+    }
+  };
+
+  /* ---------- eten: bewaren bij elke wijziging ---------- */
+  const doelEl = el.querySelector('#eiwitdoel');
+  function toonDoel(factor) {
+    const w = E.laatsteGewicht(state.lichaam);
+    const doel = w && E.eiwitDoel(w.kg, factor);
+    doelEl.innerHTML = doel
+      ? `Je eiwitdoel is <b>${doel} g</b> per dag: ${nl(w.kg)} kg, je laatst gemeten gewicht, maal ${nl(factor)} g.`
+      : 'Vul bij Meten op Vandaag je gewicht in, dan rekent de app je eiwitdoel per dag uit.';
+  }
+  toonDoel(et.eiwitfactor);
+  const etenForm = el.querySelector('.eten');
+  etenForm.onsubmit = (e) => e.preventDefault();
+  etenForm.onchange = async () => {
+    const f = new FormData(etenForm);
+    const n = Object.fromEntries(Object.keys(E.GRENZEN).map((k) => [k, P.getal(f.get(k))]));
+    const foutEl = etenForm.querySelector('.fout');
+    const slecht = Object.entries(n).find(([k, v]) => v == null || v < E.GRENZEN[k][0] || v > E.GRENZEN[k][1]);
+    if (slecht) {
+      const [k] = slecht;
+      const [min, max] = E.GRENZEN[k];
+      foutEl.textContent = `Vul bij ${etenForm.querySelector(`[name=${k}]`).closest('.veld').firstElementChild.textContent.toLowerCase()} een getal in tussen ${nl(min)} en ${nl(max)}.`;
+      foutEl.hidden = false;
+      return;
+    }
+    foutEl.hidden = true;
+    const { eiwitfactor, aanvulGrens, kindDeel, ...richt } = n;
+    try {
+      await ctx.opslag.eten({ eiwitfactor, aanvulGrens, kindDeel, richt });
+      toonDoel(eiwitfactor);
       ctx.toast('Bewaard');
     } catch (err) {
       ctx.fout(err);

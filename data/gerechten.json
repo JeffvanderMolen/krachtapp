@@ -1,0 +1,885 @@
+{
+  "opmerking": "Gerechten voor 3 personen (2 volwassenen en een kind van 8). Het eiwit per portie rekent de app uit de ingrediënten.",
+  "gerechten": [
+    {
+      "id": "kip-pesto-pasta", "naam": "Pasta pesto met kip en broccoli", "personen": 3, "tijd": 25,
+      "labels": ["kindvriendelijk", "snel", "pasta"],
+      "ingredienten": [
+        {"naam": "pasta (penne of fusilli)", "hoeveelheid": 300, "eenheid": "g", "afdeling": "voorraad", "product": "pasta"},
+        {"naam": "kipfilet", "hoeveelheid": 450, "eenheid": "g", "afdeling": "vlees", "product": "kipfilet"},
+        {"naam": "broccoli", "hoeveelheid": 400, "eenheid": "g", "afdeling": "groente", "product": "broccoli"},
+        {"naam": "cherrytomaten", "hoeveelheid": 250, "eenheid": "g", "afdeling": "groente", "product": "cherrytomaten"},
+        {"naam": "groene pesto", "hoeveelheid": 90, "eenheid": "g", "afdeling": "koeling", "product": "pesto"},
+        {"naam": "Parmezaanse kaas, geraspt", "hoeveelheid": 30, "eenheid": "g", "afdeling": "zuivel", "product": "parmezaan"},
+        {"naam": "olijfolie", "hoeveelheid": 2, "eenheid": "el", "afdeling": "voorraad"}
+      ],
+      "stappen": [
+        "Kook de pasta volgens de verpakking. Doe de broccoliroosjes de laatste 4 minuten erbij.",
+        "Snijd de kipfilet in blokjes en bak ze in de olijfolie in 6 tot 8 minuten gaar. Breng op smaak met peper en zout.",
+        "Halveer de cherrytomaten.",
+        "Giet de pasta en broccoli af en meng met de kip, pesto en tomaatjes.",
+        "Strooi de Parmezaanse kaas erover."
+      ]
+    },
+    {
+      "id": "kip-pesto-salade", "naam": "Salade met kip, pesto en mozzarella", "personen": 3, "tijd": 20,
+      "labels": ["kindvriendelijk", "snel"],
+      "ingredienten": [
+        {"naam": "kipfilet", "hoeveelheid": 450, "eenheid": "g", "afdeling": "vlees", "product": "kipfilet"},
+        {"naam": "groene pesto", "hoeveelheid": 60, "eenheid": "g", "afdeling": "koeling", "product": "pesto"},
+        {"naam": "sla (melange)", "hoeveelheid": 150, "eenheid": "g", "afdeling": "groente", "product": "sla"},
+        {"naam": "cherrytomaten", "hoeveelheid": 250, "eenheid": "g", "afdeling": "groente", "product": "cherrytomaten"},
+        {"naam": "komkommer", "hoeveelheid": 1, "eenheid": "stuks", "afdeling": "groente", "product": "komkommer"},
+        {"naam": "mozzarella", "hoeveelheid": 125, "eenheid": "g", "afdeling": "zuivel", "product": "mozzarella"},
+        {"naam": "stokbrood", "hoeveelheid": 250, "eenheid": "g", "afdeling": "brood", "product": "stokbrood"},
+        {"naam": "olijfolie", "hoeveelheid": 2, "eenheid": "el", "afdeling": "voorraad"}
+      ],
+      "stappen": [
+        "Snijd de kipfilet in reepjes en bak ze in de olijfolie in 6 tot 8 minuten gaar.",
+        "Schep de warme kip om met de helft van de pesto.",
+        "Halveer de tomaatjes, snijd de komkommer in blokjes en scheur de mozzarella in stukjes.",
+        "Verdeel de sla over een schaal en leg de groente, mozzarella en kip erop.",
+        "Roer de rest van de pesto los met een scheutje olijfolie en schenk het over de salade.",
+        "Bak het stokbrood af en serveer erbij."
+      ]
+    },
+    {
+      "id": "tomatensoep-balletjes", "naam": "Tomatensoep met balletjes en tosti's", "personen": 3, "tijd": 45,
+      "labels": ["kindvriendelijk", "soep"],
+      "ingredienten": [
+        {"naam": "ui", "hoeveelheid": 1, "eenheid": "stuks", "afdeling": "groente", "product": "ui"},
+        {"naam": "wortel", "hoeveelheid": 2, "eenheid": "stuks", "afdeling": "groente", "product": "wortel"},
+        {"naam": "tomatenblokjes", "hoeveelheid": 800, "eenheid": "g", "afdeling": "voorraad", "product": "tomatenblokjes"},
+        {"naam": "passata", "hoeveelheid": 500, "eenheid": "g", "afdeling": "voorraad", "product": "passata"},
+        {"naam": "groentebouillonblokje", "hoeveelheid": 1, "eenheid": "stuks", "afdeling": "voorraad"},
+        {"naam": "rundergehakt", "hoeveelheid": 400, "eenheid": "g", "afdeling": "vlees", "product": "rundergehakt"},
+        {"naam": "ei", "hoeveelheid": 1, "eenheid": "stuks", "afdeling": "zuivel", "product": "ei"},
+        {"naam": "paneermeel", "hoeveelheid": 2, "eenheid": "el", "afdeling": "voorraad", "product": "paneermeel"},
+        {"naam": "vermicelli", "hoeveelheid": 75, "eenheid": "g", "afdeling": "voorraad", "product": "pasta"},
+        {"naam": "volkorenbrood", "hoeveelheid": 6, "eenheid": "stuks", "afdeling": "brood", "product": "volkorenbrood"},
+        {"naam": "Goudse kaas 48+, plakken", "hoeveelheid": 6, "eenheid": "stuks", "afdeling": "zuivel", "product": "kaas-48"},
+        {"naam": "olijfolie", "hoeveelheid": 2, "eenheid": "el", "afdeling": "voorraad"}
+      ],
+      "stappen": [
+        "Snipper de ui en snijd de wortel in plakjes. Fruit ze 5 minuten in de olijfolie.",
+        "Voeg tomatenblokjes, passata, het bouillonblokje en 500 ml water toe en laat 15 minuten zachtjes koken.",
+        "Meng het gehakt met het ei, paneermeel, peper en zout en draai er kleine balletjes van.",
+        "Pureer de soep glad met een staafmixer.",
+        "Doe de balletjes en de vermicelli in de soep en laat 8 minuten zachtjes koken.",
+        "Maak intussen tosti's van het brood en de kaas en serveer ze bij de soep."
+      ]
+    },
+    {
+      "id": "pompoensoep-linzen", "naam": "Pompoensoep met rode linzen en kaastosti's", "personen": 3, "tijd": 40,
+      "labels": ["kindvriendelijk", "soep", "vega"],
+      "ingredienten": [
+        {"naam": "pompoen (flespompoen)", "hoeveelheid": 1000, "eenheid": "g", "afdeling": "groente", "product": "pompoen"},
+        {"naam": "ui", "hoeveelheid": 1, "eenheid": "stuks", "afdeling": "groente", "product": "ui"},
+        {"naam": "rode linzen", "hoeveelheid": 100, "eenheid": "g", "afdeling": "voorraad", "product": "rode-linzen"},
+        {"naam": "kokosmelk", "hoeveelheid": 200, "eenheid": "ml", "afdeling": "voorraad", "product": "kokosmelk"},
+        {"naam": "groentebouillonblokje", "hoeveelheid": 1, "eenheid": "stuks", "afdeling": "voorraad"},
+        {"naam": "kikkererwten, uitgelekt", "hoeveelheid": 400, "eenheid": "g", "afdeling": "voorraad", "product": "kikkererwten"},
+        {"naam": "paprikapoeder", "hoeveelheid": 1, "eenheid": "tl", "afdeling": "kruiden"},
+        {"naam": "volkorenbrood", "hoeveelheid": 6, "eenheid": "stuks", "afdeling": "brood", "product": "volkorenbrood"},
+        {"naam": "Goudse kaas 48+, plakken", "hoeveelheid": 6, "eenheid": "stuks", "afdeling": "zuivel", "product": "kaas-48"},
+        {"naam": "olijfolie", "hoeveelheid": 2, "eenheid": "el", "afdeling": "voorraad"}
+      ],
+      "stappen": [
+        "Schil de pompoen, verwijder de pitten en snijd hem in blokjes. Snipper de ui.",
+        "Fruit de ui in 1 el olie, voeg pompoen, linzen, bouillonblokje en 900 ml water toe en kook 20 minuten.",
+        "Verwarm de oven voor op 200 graden. Dep de kikkererwten droog, meng met 1 el olie, paprikapoeder en zout en rooster 20 minuten.",
+        "Roer de kokosmelk door de soep en pureer glad.",
+        "Maak tosti's van het brood en de kaas.",
+        "Schep de soep in kommen en strooi de geroosterde kikkererwten erover."
+      ]
+    },
+    {
+      "id": "kerrie-prei-soep-kip", "naam": "Kerrie-preisoep met kip en stokbrood", "personen": 3, "tijd": 35,
+      "labels": ["kindvriendelijk", "soep"],
+      "ingredienten": [
+        {"naam": "prei", "hoeveelheid": 3, "eenheid": "stuks", "afdeling": "groente", "product": "prei"},
+        {"naam": "ui", "hoeveelheid": 1, "eenheid": "stuks", "afdeling": "groente", "product": "ui"},
+        {"naam": "aardappelen", "hoeveelheid": 300, "eenheid": "g", "afdeling": "groente", "product": "aardappel"},
+        {"naam": "kipfilet", "hoeveelheid": 450, "eenheid": "g", "afdeling": "vlees", "product": "kipfilet"},
+        {"naam": "milde kerriepoeder", "hoeveelheid": 2, "eenheid": "tl", "afdeling": "kruiden"},
+        {"naam": "kippenbouillonblokje", "hoeveelheid": 2, "eenheid": "stuks", "afdeling": "voorraad"},
+        {"naam": "crème fraîche", "hoeveelheid": 100, "eenheid": "g", "afdeling": "zuivel", "product": "creme-fraiche"},
+        {"naam": "stokbrood", "hoeveelheid": 200, "eenheid": "g", "afdeling": "brood", "product": "stokbrood"},
+        {"naam": "olijfolie", "hoeveelheid": 2, "eenheid": "el", "afdeling": "voorraad"}
+      ],
+      "stappen": [
+        "Snijd de prei in ringen, snipper de ui en schil de aardappelen en snijd ze in blokjes.",
+        "Fruit ui en prei 5 minuten in de olijfolie en roer de kerriepoeder er 1 minuut door.",
+        "Voeg aardappel, bouillonblokjes en 1 liter water toe en kook 15 minuten.",
+        "Snijd de kipfilet in kleine blokjes.",
+        "Pureer de soep, doe de kip erin en laat 8 minuten zachtjes trekken tot de kip gaar is.",
+        "Roer de crème fraîche erdoor en serveer met stokbrood."
+      ]
+    },
+    {
+      "id": "erwtensoep", "naam": "Erwtensoep met runderrookworst", "personen": 3, "tijd": 120,
+      "labels": ["soep"],
+      "ingredienten": [
+        {"naam": "spliterwten", "hoeveelheid": 400, "eenheid": "g", "afdeling": "voorraad", "product": "spliterwten"},
+        {"naam": "runderrookworst", "hoeveelheid": 1, "eenheid": "stuks", "afdeling": "vlees", "product": "runderrookworst"},
+        {"naam": "prei", "hoeveelheid": 1, "eenheid": "stuks", "afdeling": "groente", "product": "prei"},
+        {"naam": "wortel", "hoeveelheid": 2, "eenheid": "stuks", "afdeling": "groente", "product": "wortel"},
+        {"naam": "ui", "hoeveelheid": 1, "eenheid": "stuks", "afdeling": "groente", "product": "ui"},
+        {"naam": "knolselderij", "hoeveelheid": 300, "eenheid": "g", "afdeling": "groente", "product": "knolselderij"},
+        {"naam": "aardappelen", "hoeveelheid": 300, "eenheid": "g", "afdeling": "groente", "product": "aardappel"},
+        {"naam": "groentebouillonblokje", "hoeveelheid": 2, "eenheid": "stuks", "afdeling": "voorraad"},
+        {"naam": "volkorenbrood", "hoeveelheid": 6, "eenheid": "stuks", "afdeling": "brood", "product": "volkorenbrood"}
+      ],
+      "stappen": [
+        "Spoel de spliterwten af en kook ze met 2 liter water en de bouillonblokjes 45 minuten zachtjes. Schep het schuim eraf.",
+        "Snijd prei, wortel, ui, knolselderij en aardappel in kleine stukjes.",
+        "Voeg de groente toe en laat nog 45 minuten zachtjes koken. Roer af en toe.",
+        "Verwarm de rookworst in de laatste 15 minuten mee in de soep en snijd hem in plakjes.",
+        "Breng op smaak met peper en zout en serveer met volkorenbrood."
+      ]
+    },
+    {
+      "id": "kip-sperziebonen-krieltjes", "naam": "Kipfilet met sperziebonen en gebakken krieltjes", "personen": 3, "tijd": 30,
+      "labels": ["kindvriendelijk", "snel", "aardappel"],
+      "ingredienten": [
+        {"naam": "kipfilet", "hoeveelheid": 500, "eenheid": "g", "afdeling": "vlees", "product": "kipfilet"},
+        {"naam": "krieltjes", "hoeveelheid": 750, "eenheid": "g", "afdeling": "groente", "product": "krieltjes"},
+        {"naam": "sperziebonen", "hoeveelheid": 500, "eenheid": "g", "afdeling": "groente", "product": "sperziebonen"},
+        {"naam": "boter", "hoeveelheid": 20, "eenheid": "g", "afdeling": "zuivel"},
+        {"naam": "olijfolie", "hoeveelheid": 2, "eenheid": "el", "afdeling": "voorraad"},
+        {"naam": "kipkruiden", "hoeveelheid": 1, "eenheid": "tl", "afdeling": "kruiden"}
+      ],
+      "stappen": [
+        "Kook de krieltjes 10 minuten en laat ze uitlekken.",
+        "Bak de krieltjes in de olijfolie in 15 minuten goudbruin.",
+        "Kook de sperziebonen in 8 minuten beetgaar.",
+        "Bestrooi de kipfilet met kipkruiden en bak hem in de boter in 12 minuten gaar. Draai halverwege om.",
+        "Snijd de kip in plakken en serveer met de krieltjes en bonen."
+      ]
+    },
+    {
+      "id": "gehaktballen-bloemkool-puree", "naam": "Gehaktballen met bloemkool in kaassaus en puree", "personen": 3, "tijd": 50,
+      "labels": ["kindvriendelijk", "aardappel"],
+      "ingredienten": [
+        {"naam": "rundergehakt", "hoeveelheid": 500, "eenheid": "g", "afdeling": "vlees", "product": "rundergehakt"},
+        {"naam": "ei", "hoeveelheid": 1, "eenheid": "stuks", "afdeling": "zuivel", "product": "ei"},
+        {"naam": "paneermeel", "hoeveelheid": 3, "eenheid": "el", "afdeling": "voorraad", "product": "paneermeel"},
+        {"naam": "bloemkool", "hoeveelheid": 700, "eenheid": "g", "afdeling": "groente", "product": "bloemkool"},
+        {"naam": "aardappelen", "hoeveelheid": 900, "eenheid": "g", "afdeling": "groente", "product": "aardappel"},
+        {"naam": "halfvolle melk (puree)", "hoeveelheid": 150, "eenheid": "ml", "afdeling": "zuivel", "product": "halfvolle-melk"},
+        {"naam": "halfvolle melk (saus)", "hoeveelheid": 300, "eenheid": "ml", "afdeling": "zuivel", "product": "halfvolle-melk"},
+        {"naam": "bloem", "hoeveelheid": 20, "eenheid": "g", "afdeling": "voorraad"},
+        {"naam": "geraspte kaas", "hoeveelheid": 75, "eenheid": "g", "afdeling": "zuivel", "product": "geraspte-kaas"},
+        {"naam": "boter", "hoeveelheid": 40, "eenheid": "g", "afdeling": "zuivel"},
+        {"naam": "nootmuskaat", "hoeveelheid": 1, "eenheid": "tl", "afdeling": "kruiden"}
+      ],
+      "stappen": [
+        "Meng gehakt, ei, paneermeel, peper en zout en draai er 6 ballen van.",
+        "Bak de ballen rondom bruin in 20 g boter, doe een scheutje water erbij en laat 20 minuten met deksel zachtjes garen.",
+        "Kook de aardappelen en de bloemkoolroosjes apart in 20 minuten gaar.",
+        "Smelt 20 g boter, roer de bloem erdoor en voeg al roerend 300 ml melk toe. Roer de kaas erdoor tot een gladde saus.",
+        "Stamp de aardappelen met 150 ml melk en nootmuskaat tot puree.",
+        "Schenk de kaassaus over de bloemkool en serveer met de ballen en puree."
+      ]
+    },
+    {
+      "id": "rundervinken-broccoli", "naam": "Rundervinken met broccoli en gekookte aardappelen", "personen": 3, "tijd": 45,
+      "labels": ["kindvriendelijk", "aardappel"],
+      "ingredienten": [
+        {"naam": "rundervinken (van rundergehakt)", "hoeveelheid": 450, "eenheid": "g", "afdeling": "vlees", "product": "rundergehakt"},
+        {"naam": "broccoli", "hoeveelheid": 600, "eenheid": "g", "afdeling": "groente", "product": "broccoli"},
+        {"naam": "aardappelen", "hoeveelheid": 900, "eenheid": "g", "afdeling": "groente", "product": "aardappel"},
+        {"naam": "boter", "hoeveelheid": 30, "eenheid": "g", "afdeling": "zuivel"},
+        {"naam": "laurierblad", "hoeveelheid": 1, "eenheid": "stuks", "afdeling": "kruiden"}
+      ],
+      "stappen": [
+        "Bak de rundervinken in de boter rondom bruin.",
+        "Voeg 150 ml water en het laurierblad toe en laat 30 minuten met deksel zachtjes stoven. Keer ze af en toe.",
+        "Kook de aardappelen in 20 minuten gaar.",
+        "Kook de broccoli in 5 minuten beetgaar.",
+        "Verwijder de touwtjes van de vinken en serveer met de jus, aardappelen en broccoli."
+      ]
+    },
+    {
+      "id": "biefstuk-zoete-aardappel-bimi", "naam": "Biefstuk met zoete-aardappelpartjes en bimi", "personen": 3, "tijd": 35,
+      "labels": ["aardappel"],
+      "ingredienten": [
+        {"naam": "biefstuk", "hoeveelheid": 450, "eenheid": "g", "afdeling": "vlees", "product": "biefstuk"},
+        {"naam": "zoete aardappel", "hoeveelheid": 900, "eenheid": "g", "afdeling": "groente", "product": "zoete-aardappel"},
+        {"naam": "bimi", "hoeveelheid": 400, "eenheid": "g", "afdeling": "groente", "product": "bimi"},
+        {"naam": "boter", "hoeveelheid": 20, "eenheid": "g", "afdeling": "zuivel"},
+        {"naam": "olijfolie", "hoeveelheid": 2, "eenheid": "el", "afdeling": "voorraad"},
+        {"naam": "paprikapoeder", "hoeveelheid": 1, "eenheid": "tl", "afdeling": "kruiden"}
+      ],
+      "stappen": [
+        "Verwarm de oven voor op 210 graden.",
+        "Snijd de zoete aardappel in partjes, meng met olijfolie, paprikapoeder en zout en rooster 25 tot 30 minuten.",
+        "Haal de biefstuk 20 minuten voor het bakken uit de koelkast en bestrooi met peper en zout.",
+        "Bak de biefstuk in hete boter 2 tot 3 minuten per kant en laat 5 minuten rusten onder folie.",
+        "Kook of roerbak de bimi in 4 minuten beetgaar.",
+        "Snijd de biefstuk in plakken en serveer met de partjes en bimi."
+      ]
+    },
+    {
+      "id": "boerenkool-gehaktballen", "naam": "Boerenkoolstamppot met gehaktballetjes en jus", "personen": 3, "tijd": 45,
+      "labels": ["kindvriendelijk", "stamppot", "aardappel"],
+      "ingredienten": [
+        {"naam": "boerenkool, gesneden", "hoeveelheid": 600, "eenheid": "g", "afdeling": "groente", "product": "boerenkool"},
+        {"naam": "aardappelen (kruimig)", "hoeveelheid": 1200, "eenheid": "g", "afdeling": "groente", "product": "aardappel"},
+        {"naam": "rundergehakt", "hoeveelheid": 400, "eenheid": "g", "afdeling": "vlees", "product": "rundergehakt"},
+        {"naam": "ei", "hoeveelheid": 1, "eenheid": "stuks", "afdeling": "zuivel", "product": "ei"},
+        {"naam": "paneermeel", "hoeveelheid": 2, "eenheid": "el", "afdeling": "voorraad", "product": "paneermeel"},
+        {"naam": "halfvolle melk", "hoeveelheid": 150, "eenheid": "ml", "afdeling": "zuivel", "product": "halfvolle-melk"},
+        {"naam": "boter", "hoeveelheid": 40, "eenheid": "g", "afdeling": "zuivel"},
+        {"naam": "jus (pakje)", "hoeveelheid": 1, "eenheid": "stuks", "afdeling": "voorraad"}
+      ],
+      "stappen": [
+        "Schil de aardappelen, snijd ze in stukken en kook ze 20 minuten met de boerenkool erbovenop.",
+        "Meng gehakt, ei, paneermeel, peper en zout en draai er 12 balletjes van.",
+        "Bak de balletjes in 20 g boter rondom bruin en in 10 tot 12 minuten gaar.",
+        "Maak de jus volgens de verpakking.",
+        "Giet de aardappelen af en stamp ze met de boerenkool, de warme melk en de rest van de boter.",
+        "Serveer de stamppot met de balletjes en jus."
+      ]
+    },
+    {
+      "id": "gehakt-sperziebonen-schotel", "naam": "Ovenschotel met gehakt, sperziebonen en puree", "personen": 3, "tijd": 55,
+      "labels": ["kindvriendelijk", "ovenschotel", "aardappel"],
+      "ingredienten": [
+        {"naam": "rundergehakt", "hoeveelheid": 500, "eenheid": "g", "afdeling": "vlees", "product": "rundergehakt"},
+        {"naam": "ui", "hoeveelheid": 1, "eenheid": "stuks", "afdeling": "groente", "product": "ui"},
+        {"naam": "sperziebonen", "hoeveelheid": 500, "eenheid": "g", "afdeling": "groente", "product": "sperziebonen"},
+        {"naam": "aardappelen (kruimig)", "hoeveelheid": 1000, "eenheid": "g", "afdeling": "groente", "product": "aardappel"},
+        {"naam": "halfvolle melk", "hoeveelheid": 150, "eenheid": "ml", "afdeling": "zuivel", "product": "halfvolle-melk"},
+        {"naam": "geraspte kaas", "hoeveelheid": 75, "eenheid": "g", "afdeling": "zuivel", "product": "geraspte-kaas"},
+        {"naam": "tomatenpuree", "hoeveelheid": 2, "eenheid": "el", "afdeling": "voorraad", "product": "tomatenpuree"},
+        {"naam": "boter", "hoeveelheid": 20, "eenheid": "g", "afdeling": "zuivel"},
+        {"naam": "paprikapoeder", "hoeveelheid": 1, "eenheid": "tl", "afdeling": "kruiden"}
+      ],
+      "stappen": [
+        "Kook de aardappelen in 20 minuten gaar en de sperziebonen in 6 minuten beetgaar. Verwarm de oven voor op 200 graden.",
+        "Snipper de ui en bak hem met het gehakt rul. Roer tomatenpuree en paprikapoeder erdoor.",
+        "Stamp de aardappelen met melk en boter tot puree.",
+        "Schep gehakt en sperziebonen in een ovenschaal en verdeel de puree erover.",
+        "Strooi de kaas erover en bak 20 minuten in de oven tot de bovenkant goudbruin is."
+      ]
+    },
+    {
+      "id": "kip-doperwten-wortel-puree", "naam": "Kipfilet met doperwten, worteltjes en puree", "personen": 3, "tijd": 35,
+      "labels": ["kindvriendelijk", "aardappel"],
+      "ingredienten": [
+        {"naam": "kipfilet", "hoeveelheid": 500, "eenheid": "g", "afdeling": "vlees", "product": "kipfilet"},
+        {"naam": "doperwten (diepvries)", "hoeveelheid": 300, "eenheid": "g", "afdeling": "diepvries", "product": "doperwten"},
+        {"naam": "wortel", "hoeveelheid": 4, "eenheid": "stuks", "afdeling": "groente", "product": "wortel"},
+        {"naam": "aardappelen (kruimig)", "hoeveelheid": 900, "eenheid": "g", "afdeling": "groente", "product": "aardappel"},
+        {"naam": "halfvolle melk", "hoeveelheid": 100, "eenheid": "ml", "afdeling": "zuivel", "product": "halfvolle-melk"},
+        {"naam": "boter", "hoeveelheid": 40, "eenheid": "g", "afdeling": "zuivel"},
+        {"naam": "kipkruiden", "hoeveelheid": 1, "eenheid": "tl", "afdeling": "kruiden"}
+      ],
+      "stappen": [
+        "Kook de aardappelen in 20 minuten gaar.",
+        "Snijd de wortel in plakjes en kook ze 8 minuten. Doe de doperwten de laatste 4 minuten erbij.",
+        "Bestrooi de kipfilet met kipkruiden en bak hem in 20 g boter in 12 minuten gaar.",
+        "Stamp de aardappelen met melk en de rest van de boter tot puree.",
+        "Serveer de kip in plakken met de groente en puree."
+      ]
+    },
+    {
+      "id": "kip-broccoli-ovenschotel", "naam": "Ovenschotel met kip, broccoli en aardappel", "personen": 3, "tijd": 50,
+      "labels": ["kindvriendelijk", "ovenschotel", "aardappel"],
+      "ingredienten": [
+        {"naam": "kipfilet", "hoeveelheid": 450, "eenheid": "g", "afdeling": "vlees", "product": "kipfilet"},
+        {"naam": "broccoli", "hoeveelheid": 600, "eenheid": "g", "afdeling": "groente", "product": "broccoli"},
+        {"naam": "aardappelen (vastkokend)", "hoeveelheid": 900, "eenheid": "g", "afdeling": "groente", "product": "aardappel"},
+        {"naam": "crème fraîche", "hoeveelheid": 125, "eenheid": "g", "afdeling": "zuivel", "product": "creme-fraiche"},
+        {"naam": "geraspte kaas", "hoeveelheid": 100, "eenheid": "g", "afdeling": "zuivel", "product": "geraspte-kaas"},
+        {"naam": "olijfolie", "hoeveelheid": 2, "eenheid": "el", "afdeling": "voorraad"},
+        {"naam": "kipkruiden", "hoeveelheid": 1, "eenheid": "tl", "afdeling": "kruiden"}
+      ],
+      "stappen": [
+        "Verwarm de oven voor op 200 graden.",
+        "Schil de aardappelen, snijd ze in plakken en kook ze 8 minuten voor. Kook de broccoliroosjes 3 minuten mee.",
+        "Snijd de kip in blokjes, bestrooi met kipkruiden en bak in de olijfolie bruin.",
+        "Meng kip, aardappel, broccoli en crème fraîche in een ovenschaal.",
+        "Strooi de kaas erover en bak 25 minuten in de oven."
+      ]
+    },
+    {
+      "id": "nasi-kip", "naam": "Nasi met kip, groente en omeletreepjes", "personen": 3, "tijd": 35,
+      "labels": ["kindvriendelijk", "rijst"],
+      "ingredienten": [
+        {"naam": "rijst", "hoeveelheid": 250, "eenheid": "g", "afdeling": "voorraad", "product": "rijst"},
+        {"naam": "kipfilet", "hoeveelheid": 450, "eenheid": "g", "afdeling": "vlees", "product": "kipfilet"},
+        {"naam": "prei", "hoeveelheid": 1, "eenheid": "stuks", "afdeling": "groente", "product": "prei"},
+        {"naam": "wortel", "hoeveelheid": 2, "eenheid": "stuks", "afdeling": "groente", "product": "wortel"},
+        {"naam": "spitskool", "hoeveelheid": 300, "eenheid": "g", "afdeling": "groente", "product": "spitskool"},
+        {"naam": "ei", "hoeveelheid": 3, "eenheid": "stuks", "afdeling": "zuivel", "product": "ei"},
+        {"naam": "nasikruiden (mild)", "hoeveelheid": 1, "eenheid": "el", "afdeling": "kruiden"},
+        {"naam": "ketjap manis", "hoeveelheid": 3, "eenheid": "el", "afdeling": "voorraad"},
+        {"naam": "zonnebloemolie", "hoeveelheid": 3, "eenheid": "el", "afdeling": "voorraad"}
+      ],
+      "stappen": [
+        "Kook de rijst volgens de verpakking en laat hem afkoelen, of gebruik rijst van een dag eerder.",
+        "Snijd de kip in blokjes, de prei in ringen, de wortel in reepjes en de spitskool fijn.",
+        "Bak de kip in 1 el olie gaar en zet apart.",
+        "Roerbak de groente met de nasikruiden 5 minuten in 1 el olie.",
+        "Voeg rijst, kip en ketjap toe en roerbak 5 minuten.",
+        "Klop de eieren los, bak er een dunne omelet van, snijd in reepjes en leg ze op de nasi."
+      ]
+    },
+    {
+      "id": "bami-kip", "naam": "Bami met kip en groente", "personen": 3, "tijd": 30,
+      "labels": ["kindvriendelijk", "snel"],
+      "ingredienten": [
+        {"naam": "mie", "hoeveelheid": 250, "eenheid": "g", "afdeling": "voorraad", "product": "mie"},
+        {"naam": "kipfilet", "hoeveelheid": 450, "eenheid": "g", "afdeling": "vlees", "product": "kipfilet"},
+        {"naam": "prei", "hoeveelheid": 1, "eenheid": "stuks", "afdeling": "groente", "product": "prei"},
+        {"naam": "wortel", "hoeveelheid": 2, "eenheid": "stuks", "afdeling": "groente", "product": "wortel"},
+        {"naam": "spitskool", "hoeveelheid": 300, "eenheid": "g", "afdeling": "groente", "product": "spitskool"},
+        {"naam": "ei", "hoeveelheid": 3, "eenheid": "stuks", "afdeling": "zuivel", "product": "ei"},
+        {"naam": "bamikruiden (mild)", "hoeveelheid": 1, "eenheid": "el", "afdeling": "kruiden"},
+        {"naam": "ketjap manis", "hoeveelheid": 3, "eenheid": "el", "afdeling": "voorraad"},
+        {"naam": "zonnebloemolie", "hoeveelheid": 3, "eenheid": "el", "afdeling": "voorraad"}
+      ],
+      "stappen": [
+        "Kook de mie volgens de verpakking, spoel af met koud water en laat uitlekken.",
+        "Snijd de kip in blokjes, de prei in ringen, de wortel in reepjes en de spitskool fijn.",
+        "Bak de kip in 1 el olie gaar en zet apart.",
+        "Roerbak de groente met de bamikruiden 5 minuten.",
+        "Voeg mie, kip en ketjap toe en roerbak 4 minuten.",
+        "Bak een omelet van de eieren, snijd in reepjes en leg ze op de bami."
+      ]
+    },
+    {
+      "id": "wraps-kip", "naam": "Wraps met kip, paprika en maïs", "personen": 3, "tijd": 25,
+      "labels": ["kindvriendelijk", "snel"],
+      "ingredienten": [
+        {"naam": "wraps", "hoeveelheid": 6, "eenheid": "stuks", "afdeling": "brood", "product": "wraps"},
+        {"naam": "kipfilet", "hoeveelheid": 450, "eenheid": "g", "afdeling": "vlees", "product": "kipfilet"},
+        {"naam": "paprika", "hoeveelheid": 2, "eenheid": "stuks", "afdeling": "groente", "product": "paprika"},
+        {"naam": "maïs, uitgelekt", "hoeveelheid": 150, "eenheid": "g", "afdeling": "voorraad", "product": "mais"},
+        {"naam": "sla", "hoeveelheid": 100, "eenheid": "g", "afdeling": "groente", "product": "sla"},
+        {"naam": "geraspte kaas", "hoeveelheid": 75, "eenheid": "g", "afdeling": "zuivel", "product": "geraspte-kaas"},
+        {"naam": "Griekse yoghurt 0%", "hoeveelheid": 150, "eenheid": "g", "afdeling": "zuivel", "product": "griekse-yoghurt-0"},
+        {"naam": "paprikapoeder", "hoeveelheid": 1, "eenheid": "tl", "afdeling": "kruiden"},
+        {"naam": "komijn", "hoeveelheid": 1, "eenheid": "tl", "afdeling": "kruiden"},
+        {"naam": "olijfolie", "hoeveelheid": 2, "eenheid": "el", "afdeling": "voorraad"}
+      ],
+      "stappen": [
+        "Snijd de kip en de paprika in reepjes.",
+        "Bak de kip met paprikapoeder en komijn in de olijfolie gaar. Bak de paprika de laatste 4 minuten mee.",
+        "Roer de maïs erdoor en warm 1 minuut mee.",
+        "Verwarm de wraps kort in een droge koekenpan.",
+        "Vul de wraps met sla, kipmengsel, kaas en een lepel yoghurt en rol ze op."
+      ]
+    },
+    {
+      "id": "kip-traybake", "naam": "Traybake met kip, krieltjes en paprika", "personen": 3, "tijd": 45,
+      "labels": ["kindvriendelijk", "ovenschotel", "aardappel"],
+      "ingredienten": [
+        {"naam": "kipdijfilet", "hoeveelheid": 600, "eenheid": "g", "afdeling": "vlees", "product": "kipdijfilet"},
+        {"naam": "krieltjes", "hoeveelheid": 750, "eenheid": "g", "afdeling": "groente", "product": "krieltjes"},
+        {"naam": "paprika", "hoeveelheid": 2, "eenheid": "stuks", "afdeling": "groente", "product": "paprika"},
+        {"naam": "courgette", "hoeveelheid": 1, "eenheid": "stuks", "afdeling": "groente", "product": "courgette"},
+        {"naam": "rode ui", "hoeveelheid": 2, "eenheid": "stuks", "afdeling": "groente", "product": "ui"},
+        {"naam": "olijfolie", "hoeveelheid": 3, "eenheid": "el", "afdeling": "voorraad"},
+        {"naam": "paprikapoeder", "hoeveelheid": 2, "eenheid": "tl", "afdeling": "kruiden"},
+        {"naam": "gedroogde tijm", "hoeveelheid": 1, "eenheid": "tl", "afdeling": "kruiden"}
+      ],
+      "stappen": [
+        "Verwarm de oven voor op 200 graden.",
+        "Halveer de krieltjes en snijd paprika, courgette en ui in grove stukken.",
+        "Meng alles op een bakplaat met de olie, paprikapoeder, tijm, peper en zout.",
+        "Snijd de kipdijfilet in grote stukken, meng door de groente en bak 35 minuten. Schep halverwege om.",
+        "Controleer of de kip gaar is en serveer direct."
+      ]
+    },
+    {
+      "id": "chili-con-carne-mild", "naam": "Milde chili con carne met rijst", "personen": 3, "tijd": 40,
+      "labels": ["kindvriendelijk", "rijst"],
+      "ingredienten": [
+        {"naam": "rundergehakt", "hoeveelheid": 500, "eenheid": "g", "afdeling": "vlees", "product": "rundergehakt"},
+        {"naam": "ui", "hoeveelheid": 1, "eenheid": "stuks", "afdeling": "groente", "product": "ui"},
+        {"naam": "paprika", "hoeveelheid": 2, "eenheid": "stuks", "afdeling": "groente", "product": "paprika"},
+        {"naam": "kidneybonen, uitgelekt", "hoeveelheid": 400, "eenheid": "g", "afdeling": "voorraad", "product": "kidneybonen"},
+        {"naam": "maïs, uitgelekt", "hoeveelheid": 150, "eenheid": "g", "afdeling": "voorraad", "product": "mais"},
+        {"naam": "tomatenblokjes", "hoeveelheid": 800, "eenheid": "g", "afdeling": "voorraad", "product": "tomatenblokjes"},
+        {"naam": "rijst", "hoeveelheid": 250, "eenheid": "g", "afdeling": "voorraad", "product": "rijst"},
+        {"naam": "crème fraîche", "hoeveelheid": 100, "eenheid": "g", "afdeling": "zuivel", "product": "creme-fraiche"},
+        {"naam": "geraspte kaas", "hoeveelheid": 50, "eenheid": "g", "afdeling": "zuivel", "product": "geraspte-kaas"},
+        {"naam": "paprikapoeder", "hoeveelheid": 2, "eenheid": "tl", "afdeling": "kruiden"},
+        {"naam": "komijn", "hoeveelheid": 1, "eenheid": "tl", "afdeling": "kruiden"},
+        {"naam": "olijfolie", "hoeveelheid": 2, "eenheid": "el", "afdeling": "voorraad"}
+      ],
+      "stappen": [
+        "Kook de rijst volgens de verpakking.",
+        "Snipper de ui, snijd de paprika in blokjes en fruit beide 5 minuten in de olijfolie.",
+        "Bak het gehakt mee tot het rul is en roer paprikapoeder en komijn erdoor.",
+        "Voeg tomatenblokjes, kidneybonen en maïs toe en laat 20 minuten zachtjes pruttelen.",
+        "Serveer met rijst, een lepel crème fraîche en wat kaas."
+      ]
+    },
+    {
+      "id": "kip-shoarma-pita", "naam": "Kipshoarma in pita met knoflooksaus", "personen": 3, "tijd": 30,
+      "labels": ["kindvriendelijk", "snel"],
+      "ingredienten": [
+        {"naam": "kipdijfilet", "hoeveelheid": 600, "eenheid": "g", "afdeling": "vlees", "product": "kipdijfilet"},
+        {"naam": "pitabroodjes", "hoeveelheid": 6, "eenheid": "stuks", "afdeling": "brood", "product": "pita"},
+        {"naam": "komkommer", "hoeveelheid": 1, "eenheid": "stuks", "afdeling": "groente", "product": "komkommer"},
+        {"naam": "tomaat", "hoeveelheid": 3, "eenheid": "stuks", "afdeling": "groente", "product": "tomaat"},
+        {"naam": "sla", "hoeveelheid": 100, "eenheid": "g", "afdeling": "groente", "product": "sla"},
+        {"naam": "Griekse yoghurt 0%", "hoeveelheid": 200, "eenheid": "g", "afdeling": "zuivel", "product": "griekse-yoghurt-0"},
+        {"naam": "knoflook (teen)", "hoeveelheid": 1, "eenheid": "stuks", "afdeling": "groente"},
+        {"naam": "paprikapoeder", "hoeveelheid": 2, "eenheid": "tl", "afdeling": "kruiden"},
+        {"naam": "komijn", "hoeveelheid": 1, "eenheid": "tl", "afdeling": "kruiden"},
+        {"naam": "kurkuma", "hoeveelheid": 1, "eenheid": "tl", "afdeling": "kruiden"},
+        {"naam": "olijfolie", "hoeveelheid": 2, "eenheid": "el", "afdeling": "voorraad"}
+      ],
+      "stappen": [
+        "Snijd de kipdijfilet in dunne reepjes en meng met paprikapoeder, komijn, kurkuma, peper en zout.",
+        "Roer de yoghurt met de geperste knoflook en een snuf zout tot knoflooksaus.",
+        "Snijd komkommer en tomaat in blokjes.",
+        "Bak de kip in de olijfolie in 8 tot 10 minuten gaar en goudbruin.",
+        "Rooster de pitabroodjes en vul ze met sla, groente, kip en saus."
+      ]
+    },
+    {
+      "id": "risotto-kip-champignons", "naam": "Risotto met kip, champignons en doperwten", "personen": 3, "tijd": 40,
+      "labels": ["kindvriendelijk", "rijst"],
+      "ingredienten": [
+        {"naam": "risottorijst", "hoeveelheid": 250, "eenheid": "g", "afdeling": "voorraad", "product": "risottorijst"},
+        {"naam": "kipfilet", "hoeveelheid": 400, "eenheid": "g", "afdeling": "vlees", "product": "kipfilet"},
+        {"naam": "champignons", "hoeveelheid": 250, "eenheid": "g", "afdeling": "groente", "product": "champignons"},
+        {"naam": "doperwten (diepvries)", "hoeveelheid": 150, "eenheid": "g", "afdeling": "diepvries", "product": "doperwten"},
+        {"naam": "ui", "hoeveelheid": 1, "eenheid": "stuks", "afdeling": "groente", "product": "ui"},
+        {"naam": "kippenbouillonblokje", "hoeveelheid": 2, "eenheid": "stuks", "afdeling": "voorraad"},
+        {"naam": "Parmezaanse kaas, geraspt", "hoeveelheid": 40, "eenheid": "g", "afdeling": "zuivel", "product": "parmezaan"},
+        {"naam": "boter", "hoeveelheid": 20, "eenheid": "g", "afdeling": "zuivel"},
+        {"naam": "olijfolie", "hoeveelheid": 2, "eenheid": "el", "afdeling": "voorraad"}
+      ],
+      "stappen": [
+        "Los de bouillonblokjes op in 1 liter heet water.",
+        "Bak de kip in blokjes in de olijfolie gaar en zet apart. Bak de champignons in plakjes 5 minuten.",
+        "Snipper de ui en fruit hem in de boter. Roer de rijst erdoor tot hij glazig is.",
+        "Voeg steeds een scheut bouillon toe en roer tot hij is opgenomen, ongeveer 18 minuten.",
+        "Roer kip, champignons en doperwten erdoor en warm 3 minuten mee.",
+        "Roer de Parmezaanse kaas erdoor en laat 2 minuten staan."
+      ]
+    },
+    {
+      "id": "gevulde-zoete-aardappel", "naam": "Gevulde zoete aardappel met bonen en kaas", "personen": 3, "tijd": 60,
+      "labels": ["kindvriendelijk", "vega", "aardappel"],
+      "ingredienten": [
+        {"naam": "zoete aardappel", "hoeveelheid": 900, "eenheid": "g", "afdeling": "groente", "product": "zoete-aardappel"},
+        {"naam": "kidneybonen, uitgelekt", "hoeveelheid": 400, "eenheid": "g", "afdeling": "voorraad", "product": "kidneybonen"},
+        {"naam": "maïs, uitgelekt", "hoeveelheid": 150, "eenheid": "g", "afdeling": "voorraad", "product": "mais"},
+        {"naam": "tomatenblokjes", "hoeveelheid": 400, "eenheid": "g", "afdeling": "voorraad", "product": "tomatenblokjes"},
+        {"naam": "geraspte kaas", "hoeveelheid": 100, "eenheid": "g", "afdeling": "zuivel", "product": "geraspte-kaas"},
+        {"naam": "Griekse yoghurt 0%", "hoeveelheid": 150, "eenheid": "g", "afdeling": "zuivel", "product": "griekse-yoghurt-0"},
+        {"naam": "paprikapoeder", "hoeveelheid": 1, "eenheid": "tl", "afdeling": "kruiden"},
+        {"naam": "komijn", "hoeveelheid": 1, "eenheid": "tl", "afdeling": "kruiden"},
+        {"naam": "olijfolie", "hoeveelheid": 2, "eenheid": "el", "afdeling": "voorraad"}
+      ],
+      "stappen": [
+        "Verwarm de oven voor op 200 graden. Was 3 zoete aardappelen, prik er gaatjes in en bak ze 45 minuten.",
+        "Verwarm bonen, maïs en tomatenblokjes met paprikapoeder en komijn 10 minuten in de olijfolie.",
+        "Snijd de aardappelen in de lengte open en duw ze iets uit elkaar.",
+        "Schep het bonenmengsel erin, strooi de kaas erover en zet 5 minuten terug in de oven.",
+        "Serveer met een lepel yoghurt."
+      ]
+    },
+    {
+      "id": "lasagne", "naam": "Lasagne met rundergehakt en groente", "personen": 3, "tijd": 75,
+      "labels": ["kindvriendelijk", "ovenschotel", "pasta"],
+      "ingredienten": [
+        {"naam": "rundergehakt", "hoeveelheid": 500, "eenheid": "g", "afdeling": "vlees", "product": "rundergehakt"},
+        {"naam": "lasagnebladen", "hoeveelheid": 250, "eenheid": "g", "afdeling": "voorraad", "product": "lasagnebladen"},
+        {"naam": "passata", "hoeveelheid": 500, "eenheid": "g", "afdeling": "voorraad", "product": "passata"},
+        {"naam": "tomatenblokjes", "hoeveelheid": 400, "eenheid": "g", "afdeling": "voorraad", "product": "tomatenblokjes"},
+        {"naam": "ui", "hoeveelheid": 1, "eenheid": "stuks", "afdeling": "groente", "product": "ui"},
+        {"naam": "wortel", "hoeveelheid": 2, "eenheid": "stuks", "afdeling": "groente", "product": "wortel"},
+        {"naam": "courgette", "hoeveelheid": 1, "eenheid": "stuks", "afdeling": "groente", "product": "courgette"},
+        {"naam": "halfvolle melk", "hoeveelheid": 500, "eenheid": "ml", "afdeling": "zuivel", "product": "halfvolle-melk"},
+        {"naam": "bloem", "hoeveelheid": 40, "eenheid": "g", "afdeling": "voorraad"},
+        {"naam": "boter", "hoeveelheid": 40, "eenheid": "g", "afdeling": "zuivel"},
+        {"naam": "geraspte kaas", "hoeveelheid": 75, "eenheid": "g", "afdeling": "zuivel", "product": "geraspte-kaas"},
+        {"naam": "mozzarella", "hoeveelheid": 125, "eenheid": "g", "afdeling": "zuivel", "product": "mozzarella"},
+        {"naam": "Italiaanse kruiden", "hoeveelheid": 2, "eenheid": "tl", "afdeling": "kruiden"}
+      ],
+      "stappen": [
+        "Snipper de ui en rasp wortel en courgette. Bak met het gehakt rul.",
+        "Voeg passata, tomatenblokjes en kruiden toe en laat 15 minuten pruttelen.",
+        "Smelt de boter, roer de bloem erdoor en voeg al roerend de melk toe tot een witte saus. Roer de geraspte kaas erdoor.",
+        "Verwarm de oven voor op 190 graden.",
+        "Leg in een ovenschaal laagjes gehaktsaus, lasagnebladen en witte saus. Eindig met witte saus.",
+        "Leg de mozzarella erop en bak 40 minuten."
+      ]
+    },
+    {
+      "id": "burritos-kip-bonen", "naam": "Burrito's met kip, rijst en zwarte bonen uit de oven", "personen": 3, "tijd": 40,
+      "labels": ["kindvriendelijk", "ovenschotel"],
+      "ingredienten": [
+        {"naam": "wraps", "hoeveelheid": 6, "eenheid": "stuks", "afdeling": "brood", "product": "wraps"},
+        {"naam": "kipfilet", "hoeveelheid": 350, "eenheid": "g", "afdeling": "vlees", "product": "kipfilet"},
+        {"naam": "rijst", "hoeveelheid": 150, "eenheid": "g", "afdeling": "voorraad", "product": "rijst"},
+        {"naam": "zwarte bonen, uitgelekt", "hoeveelheid": 400, "eenheid": "g", "afdeling": "voorraad", "product": "zwarte-bonen"},
+        {"naam": "paprika", "hoeveelheid": 1, "eenheid": "stuks", "afdeling": "groente", "product": "paprika"},
+        {"naam": "passata", "hoeveelheid": 250, "eenheid": "g", "afdeling": "voorraad", "product": "passata"},
+        {"naam": "geraspte kaas", "hoeveelheid": 100, "eenheid": "g", "afdeling": "zuivel", "product": "geraspte-kaas"},
+        {"naam": "paprikapoeder", "hoeveelheid": 2, "eenheid": "tl", "afdeling": "kruiden"},
+        {"naam": "komijn", "hoeveelheid": 1, "eenheid": "tl", "afdeling": "kruiden"},
+        {"naam": "olijfolie", "hoeveelheid": 2, "eenheid": "el", "afdeling": "voorraad"}
+      ],
+      "stappen": [
+        "Kook de rijst volgens de verpakking. Verwarm de oven voor op 200 graden.",
+        "Bak de kip in blokjes met paprikapoeder en komijn in de olijfolie gaar. Bak de paprika in blokjes mee.",
+        "Roer rijst, bonen en de helft van de passata erdoor.",
+        "Verdeel de vulling over de wraps, rol ze op en leg ze naast elkaar in een ovenschaal.",
+        "Schenk de rest van de passata erover, strooi de kaas erop en bak 15 minuten."
+      ]
+    },
+    {
+      "id": "pasta-bolognese", "naam": "Pasta bolognese met verstopte groente", "personen": 3, "tijd": 35,
+      "labels": ["kindvriendelijk", "pasta"],
+      "ingredienten": [
+        {"naam": "spaghetti", "hoeveelheid": 350, "eenheid": "g", "afdeling": "voorraad", "product": "pasta"},
+        {"naam": "rundergehakt", "hoeveelheid": 500, "eenheid": "g", "afdeling": "vlees", "product": "rundergehakt"},
+        {"naam": "ui", "hoeveelheid": 1, "eenheid": "stuks", "afdeling": "groente", "product": "ui"},
+        {"naam": "wortel", "hoeveelheid": 2, "eenheid": "stuks", "afdeling": "groente", "product": "wortel"},
+        {"naam": "courgette", "hoeveelheid": 1, "eenheid": "stuks", "afdeling": "groente", "product": "courgette"},
+        {"naam": "passata", "hoeveelheid": 500, "eenheid": "g", "afdeling": "voorraad", "product": "passata"},
+        {"naam": "tomatenblokjes", "hoeveelheid": 400, "eenheid": "g", "afdeling": "voorraad", "product": "tomatenblokjes"},
+        {"naam": "Parmezaanse kaas, geraspt", "hoeveelheid": 30, "eenheid": "g", "afdeling": "zuivel", "product": "parmezaan"},
+        {"naam": "Italiaanse kruiden", "hoeveelheid": 2, "eenheid": "tl", "afdeling": "kruiden"},
+        {"naam": "olijfolie", "hoeveelheid": 2, "eenheid": "el", "afdeling": "voorraad"}
+      ],
+      "stappen": [
+        "Snipper de ui en rasp wortel en courgette fijn.",
+        "Bak het gehakt rul in de olijfolie en bak de groente 5 minuten mee.",
+        "Voeg passata, tomatenblokjes en kruiden toe en laat 20 minuten pruttelen.",
+        "Kook de spaghetti volgens de verpakking.",
+        "Serveer de saus over de spaghetti met Parmezaanse kaas."
+      ]
+    },
+    {
+      "id": "hutspot-gehaktballen", "naam": "Hutspot met gehaktballen", "personen": 3, "tijd": 45,
+      "labels": ["kindvriendelijk", "stamppot", "aardappel"],
+      "ingredienten": [
+        {"naam": "aardappelen (kruimig)", "hoeveelheid": 1000, "eenheid": "g", "afdeling": "groente", "product": "aardappel"},
+        {"naam": "winterwortel", "hoeveelheid": 700, "eenheid": "g", "afdeling": "groente", "product": "wortel"},
+        {"naam": "ui", "hoeveelheid": 3, "eenheid": "stuks", "afdeling": "groente", "product": "ui"},
+        {"naam": "rundergehakt", "hoeveelheid": 450, "eenheid": "g", "afdeling": "vlees", "product": "rundergehakt"},
+        {"naam": "ei", "hoeveelheid": 1, "eenheid": "stuks", "afdeling": "zuivel", "product": "ei"},
+        {"naam": "paneermeel", "hoeveelheid": 2, "eenheid": "el", "afdeling": "voorraad", "product": "paneermeel"},
+        {"naam": "halfvolle melk", "hoeveelheid": 100, "eenheid": "ml", "afdeling": "zuivel", "product": "halfvolle-melk"},
+        {"naam": "boter", "hoeveelheid": 40, "eenheid": "g", "afdeling": "zuivel"},
+        {"naam": "jus (pakje)", "hoeveelheid": 1, "eenheid": "stuks", "afdeling": "voorraad"}
+      ],
+      "stappen": [
+        "Schil aardappelen en wortel, snijd in stukken en snipper de uien grof.",
+        "Kook aardappel, wortel en ui samen in 20 minuten gaar.",
+        "Meng gehakt, ei, paneermeel, peper en zout en draai er 6 ballen van.",
+        "Bak de ballen in 20 g boter bruin en laat ze met een scheutje water 20 minuten zachtjes garen.",
+        "Stamp de groente met melk en de rest van de boter. Serveer met de ballen en jus."
+      ]
+    },
+    {
+      "id": "andijviestamppot", "naam": "Andijviestamppot met runderrookworst en kaasblokjes", "personen": 3, "tijd": 30,
+      "labels": ["kindvriendelijk", "stamppot", "aardappel", "snel"],
+      "ingredienten": [
+        {"naam": "aardappelen (kruimig)", "hoeveelheid": 1200, "eenheid": "g", "afdeling": "groente", "product": "aardappel"},
+        {"naam": "andijvie, gesneden", "hoeveelheid": 400, "eenheid": "g", "afdeling": "groente", "product": "andijvie"},
+        {"naam": "runderrookworst", "hoeveelheid": 1, "eenheid": "stuks", "afdeling": "vlees", "product": "runderrookworst"},
+        {"naam": "Goudse kaas 48+, blokjes", "hoeveelheid": 100, "eenheid": "g", "afdeling": "zuivel", "product": "kaas-48"},
+        {"naam": "halfvolle melk", "hoeveelheid": 150, "eenheid": "ml", "afdeling": "zuivel", "product": "halfvolle-melk"},
+        {"naam": "boter", "hoeveelheid": 30, "eenheid": "g", "afdeling": "zuivel"}
+      ],
+      "stappen": [
+        "Kook de aardappelen in 20 minuten gaar.",
+        "Verwarm de rookworst 10 tot 15 minuten in heet water.",
+        "Snijd de kaas in blokjes.",
+        "Stamp de aardappelen met warme melk en boter tot een smeuïge puree.",
+        "Schep de rauwe andijvie en kaasblokjes erdoor en serveer met de rookworst."
+      ]
+    },
+    {
+      "id": "kip-teriyaki", "naam": "Kip teriyaki met rijst en broccoli", "personen": 3, "tijd": 30,
+      "labels": ["kindvriendelijk", "snel", "rijst"],
+      "ingredienten": [
+        {"naam": "kipdijfilet", "hoeveelheid": 500, "eenheid": "g", "afdeling": "vlees", "product": "kipdijfilet"},
+        {"naam": "rijst", "hoeveelheid": 250, "eenheid": "g", "afdeling": "voorraad", "product": "rijst"},
+        {"naam": "broccoli", "hoeveelheid": 400, "eenheid": "g", "afdeling": "groente", "product": "broccoli"},
+        {"naam": "sojasaus", "hoeveelheid": 3, "eenheid": "el", "afdeling": "voorraad"},
+        {"naam": "honing", "hoeveelheid": 2, "eenheid": "el", "afdeling": "voorraad"},
+        {"naam": "maizena", "hoeveelheid": 1, "eenheid": "tl", "afdeling": "voorraad"},
+        {"naam": "gemberpoeder", "hoeveelheid": 1, "eenheid": "tl", "afdeling": "kruiden"},
+        {"naam": "zonnebloemolie", "hoeveelheid": 1, "eenheid": "el", "afdeling": "voorraad"},
+        {"naam": "sesamzaad", "hoeveelheid": 1, "eenheid": "tl", "afdeling": "voorraad"}
+      ],
+      "stappen": [
+        "Kook de rijst volgens de verpakking en de broccoli in 5 minuten beetgaar.",
+        "Roer sojasaus, honing, gember, maizena en 4 el water tot een saus.",
+        "Snijd de kip in blokjes en bak in de olie in 8 minuten gaar en bruin.",
+        "Schenk de saus erbij en laat 2 minuten indikken tot de kip glanst.",
+        "Serveer met rijst en broccoli en strooi het sesamzaad erover."
+      ]
+    },
+    {
+      "id": "couscous-kip-groente", "naam": "Couscous met kip, geroosterde groente en feta", "personen": 3, "tijd": 35,
+      "labels": [],
+      "ingredienten": [
+        {"naam": "couscous", "hoeveelheid": 250, "eenheid": "g", "afdeling": "voorraad", "product": "couscous"},
+        {"naam": "kipfilet", "hoeveelheid": 450, "eenheid": "g", "afdeling": "vlees", "product": "kipfilet"},
+        {"naam": "courgette", "hoeveelheid": 1, "eenheid": "stuks", "afdeling": "groente", "product": "courgette"},
+        {"naam": "paprika", "hoeveelheid": 2, "eenheid": "stuks", "afdeling": "groente", "product": "paprika"},
+        {"naam": "kikkererwten, uitgelekt", "hoeveelheid": 200, "eenheid": "g", "afdeling": "voorraad", "product": "kikkererwten"},
+        {"naam": "feta", "hoeveelheid": 100, "eenheid": "g", "afdeling": "zuivel", "product": "feta"},
+        {"naam": "groentebouillonblokje", "hoeveelheid": 1, "eenheid": "stuks", "afdeling": "voorraad"},
+        {"naam": "olijfolie", "hoeveelheid": 3, "eenheid": "el", "afdeling": "voorraad"},
+        {"naam": "komijn", "hoeveelheid": 1, "eenheid": "tl", "afdeling": "kruiden"},
+        {"naam": "citroensap", "hoeveelheid": 1, "eenheid": "el", "afdeling": "fruit"}
+      ],
+      "stappen": [
+        "Verwarm de oven voor op 210 graden. Snijd courgette en paprika in blokjes, meng met 2 el olie en rooster 20 minuten.",
+        "Los het bouillonblokje op in 300 ml heet water, giet over de couscous en laat 5 minuten afgedekt staan.",
+        "Bak de kip in blokjes met komijn in 1 el olie gaar.",
+        "Maak de couscous los met een vork en meng met groente, kip, kikkererwten en citroensap.",
+        "Verkruimel de feta erover."
+      ]
+    },
+    {
+      "id": "frittata-aardappel-spinazie", "naam": "Frittata met aardappel, spinazie en kaas", "personen": 3, "tijd": 35,
+      "labels": ["kindvriendelijk", "vega", "aardappel"],
+      "ingredienten": [
+        {"naam": "ei", "hoeveelheid": 10, "eenheid": "stuks", "afdeling": "zuivel", "product": "ei"},
+        {"naam": "aardappelen (vastkokend)", "hoeveelheid": 500, "eenheid": "g", "afdeling": "groente", "product": "aardappel"},
+        {"naam": "spinazie", "hoeveelheid": 200, "eenheid": "g", "afdeling": "groente", "product": "spinazie"},
+        {"naam": "cherrytomaten", "hoeveelheid": 200, "eenheid": "g", "afdeling": "groente", "product": "cherrytomaten"},
+        {"naam": "geraspte kaas", "hoeveelheid": 75, "eenheid": "g", "afdeling": "zuivel", "product": "geraspte-kaas"},
+        {"naam": "volkorenbrood", "hoeveelheid": 6, "eenheid": "stuks", "afdeling": "brood", "product": "volkorenbrood"},
+        {"naam": "olijfolie", "hoeveelheid": 2, "eenheid": "el", "afdeling": "voorraad"}
+      ],
+      "stappen": [
+        "Kook de aardappelen in plakjes 8 minuten voor. Verwarm de oven voor op 190 graden.",
+        "Bak de aardappelplakjes in de olijfolie in een ovenvaste pan 5 minuten. Laat de spinazie erbij slinken.",
+        "Klop de eieren los met peper en zout en roer de helft van de kaas erdoor.",
+        "Schenk het ei in de pan, leg de gehalveerde tomaatjes erop en strooi de rest van de kaas erover.",
+        "Bak 15 tot 20 minuten in de oven tot het ei gestold is. Serveer met brood."
+      ]
+    },
+    {
+      "id": "kipcurry-mild", "naam": "Milde kipcurry met kokos, bloemkool en rijst", "personen": 3, "tijd": 35,
+      "labels": ["kindvriendelijk", "rijst"],
+      "ingredienten": [
+        {"naam": "kipfilet", "hoeveelheid": 450, "eenheid": "g", "afdeling": "vlees", "product": "kipfilet"},
+        {"naam": "kokosmelk", "hoeveelheid": 250, "eenheid": "ml", "afdeling": "voorraad", "product": "kokosmelk"},
+        {"naam": "rijst", "hoeveelheid": 250, "eenheid": "g", "afdeling": "voorraad", "product": "rijst"},
+        {"naam": "bloemkool", "hoeveelheid": 400, "eenheid": "g", "afdeling": "groente", "product": "bloemkool"},
+        {"naam": "doperwten (diepvries)", "hoeveelheid": 200, "eenheid": "g", "afdeling": "diepvries", "product": "doperwten"},
+        {"naam": "ui", "hoeveelheid": 1, "eenheid": "stuks", "afdeling": "groente", "product": "ui"},
+        {"naam": "tomatenpuree", "hoeveelheid": 1, "eenheid": "el", "afdeling": "voorraad", "product": "tomatenpuree"},
+        {"naam": "milde kerriepoeder", "hoeveelheid": 2, "eenheid": "tl", "afdeling": "kruiden"},
+        {"naam": "kurkuma", "hoeveelheid": 1, "eenheid": "tl", "afdeling": "kruiden"},
+        {"naam": "olijfolie", "hoeveelheid": 2, "eenheid": "el", "afdeling": "voorraad"}
+      ],
+      "stappen": [
+        "Kook de rijst volgens de verpakking.",
+        "Snipper de ui en fruit hem in de olijfolie. Bak de kip in blokjes mee tot hij rondom wit is.",
+        "Roer kerriepoeder, kurkuma en tomatenpuree erdoor en bak 1 minuut.",
+        "Voeg kokosmelk en de kleine bloemkoolroosjes toe en laat 12 minuten zachtjes koken.",
+        "Roer de doperwten erdoor, warm 3 minuten mee en serveer met de rijst."
+      ]
+    },
+    {
+      "id": "macaroni-gehakt", "naam": "Macaroni met gehakt, groente en kaas", "personen": 3, "tijd": 30,
+      "labels": ["kindvriendelijk", "snel", "pasta"],
+      "ingredienten": [
+        {"naam": "macaroni", "hoeveelheid": 350, "eenheid": "g", "afdeling": "voorraad", "product": "pasta"},
+        {"naam": "rundergehakt", "hoeveelheid": 400, "eenheid": "g", "afdeling": "vlees", "product": "rundergehakt"},
+        {"naam": "ui", "hoeveelheid": 1, "eenheid": "stuks", "afdeling": "groente", "product": "ui"},
+        {"naam": "paprika", "hoeveelheid": 1, "eenheid": "stuks", "afdeling": "groente", "product": "paprika"},
+        {"naam": "wortel", "hoeveelheid": 2, "eenheid": "stuks", "afdeling": "groente", "product": "wortel"},
+        {"naam": "tomatenblokjes", "hoeveelheid": 400, "eenheid": "g", "afdeling": "voorraad", "product": "tomatenblokjes"},
+        {"naam": "tomatenpuree", "hoeveelheid": 2, "eenheid": "el", "afdeling": "voorraad", "product": "tomatenpuree"},
+        {"naam": "geraspte kaas", "hoeveelheid": 75, "eenheid": "g", "afdeling": "zuivel", "product": "geraspte-kaas"},
+        {"naam": "Italiaanse kruiden", "hoeveelheid": 2, "eenheid": "tl", "afdeling": "kruiden"},
+        {"naam": "olijfolie", "hoeveelheid": 2, "eenheid": "el", "afdeling": "voorraad"}
+      ],
+      "stappen": [
+        "Kook de macaroni volgens de verpakking.",
+        "Snipper de ui en snijd paprika en wortel in kleine blokjes.",
+        "Bak het gehakt rul in de olijfolie en bak de groente 5 minuten mee.",
+        "Roer tomatenpuree, tomatenblokjes en kruiden erdoor en laat 10 minuten pruttelen.",
+        "Meng de macaroni door de saus en strooi de kaas erover."
+      ]
+    },
+    {
+      "id": "griekse-ovenschotel", "naam": "Griekse ovenschotel met gehakt, aardappel en feta", "personen": 3, "tijd": 70,
+      "labels": ["kindvriendelijk", "ovenschotel", "aardappel"],
+      "ingredienten": [
+        {"naam": "rundergehakt", "hoeveelheid": 500, "eenheid": "g", "afdeling": "vlees", "product": "rundergehakt"},
+        {"naam": "aardappelen (vastkokend)", "hoeveelheid": 800, "eenheid": "g", "afdeling": "groente", "product": "aardappel"},
+        {"naam": "courgette", "hoeveelheid": 2, "eenheid": "stuks", "afdeling": "groente", "product": "courgette"},
+        {"naam": "ui", "hoeveelheid": 1, "eenheid": "stuks", "afdeling": "groente", "product": "ui"},
+        {"naam": "tomatenblokjes", "hoeveelheid": 400, "eenheid": "g", "afdeling": "voorraad", "product": "tomatenblokjes"},
+        {"naam": "Griekse yoghurt 0%", "hoeveelheid": 250, "eenheid": "g", "afdeling": "zuivel", "product": "griekse-yoghurt-0"},
+        {"naam": "ei", "hoeveelheid": 1, "eenheid": "stuks", "afdeling": "zuivel", "product": "ei"},
+        {"naam": "feta", "hoeveelheid": 100, "eenheid": "g", "afdeling": "zuivel", "product": "feta"},
+        {"naam": "kaneel", "hoeveelheid": 0.5, "eenheid": "tl", "afdeling": "kruiden"},
+        {"naam": "gedroogde oregano", "hoeveelheid": 2, "eenheid": "tl", "afdeling": "kruiden"},
+        {"naam": "olijfolie", "hoeveelheid": 2, "eenheid": "el", "afdeling": "voorraad"}
+      ],
+      "stappen": [
+        "Schil de aardappelen, snijd in plakken en kook 8 minuten voor. Snijd de courgette in plakken. Verwarm de oven voor op 190 graden.",
+        "Snipper de ui en bak met het gehakt rul. Voeg tomatenblokjes, oregano en kaneel toe en laat 10 minuten pruttelen.",
+        "Leg in een ovenschaal laagjes aardappel, courgette en gehaktsaus.",
+        "Klop yoghurt en ei los en verkruimel de feta erdoor.",
+        "Verdeel het yoghurtmengsel over de schotel en bak 35 minuten tot de bovenkant goudbruin is."
+      ]
+    },
+    {
+      "id": "hamburgers-zoete-friet", "naam": "Hamburgers met zoete-aardappelfriet", "personen": 3, "tijd": 40,
+      "labels": ["kindvriendelijk", "aardappel"],
+      "ingredienten": [
+        {"naam": "rundergehakt", "hoeveelheid": 500, "eenheid": "g", "afdeling": "vlees", "product": "rundergehakt"},
+        {"naam": "hamburgerbroodjes", "hoeveelheid": 4, "eenheid": "stuks", "afdeling": "brood", "product": "hamburgerbroodje"},
+        {"naam": "Goudse kaas 48+, plakken", "hoeveelheid": 4, "eenheid": "stuks", "afdeling": "zuivel", "product": "kaas-48"},
+        {"naam": "zoete aardappel", "hoeveelheid": 600, "eenheid": "g", "afdeling": "groente", "product": "zoete-aardappel"},
+        {"naam": "sla", "hoeveelheid": 75, "eenheid": "g", "afdeling": "groente", "product": "sla"},
+        {"naam": "tomaat", "hoeveelheid": 2, "eenheid": "stuks", "afdeling": "groente", "product": "tomaat"},
+        {"naam": "komkommer", "hoeveelheid": 0.5, "eenheid": "stuks", "afdeling": "groente", "product": "komkommer"},
+        {"naam": "olijfolie", "hoeveelheid": 2, "eenheid": "el", "afdeling": "voorraad"},
+        {"naam": "paprikapoeder", "hoeveelheid": 1, "eenheid": "tl", "afdeling": "kruiden"}
+      ],
+      "stappen": [
+        "Verwarm de oven voor op 210 graden. Snijd de zoete aardappel in frietjes, meng met olie, paprikapoeder en zout en bak 25 minuten.",
+        "Kneed het gehakt met peper en zout en vorm er 4 platte burgers van.",
+        "Bak de burgers 3 tot 4 minuten per kant gaar en leg de laatste minuut een plak kaas erop.",
+        "Snijd tomaat en komkommer in plakjes en rooster de broodjes kort.",
+        "Beleg de broodjes met sla, burger en groente en serveer met de friet."
+      ]
+    },
+    {
+      "id": "pizza-kip-mozzarella", "naam": "Zelfgemaakte pizza met kip, champignons en mozzarella", "personen": 3, "tijd": 35,
+      "labels": ["kindvriendelijk"],
+      "ingredienten": [
+        {"naam": "pizzadeeg (koeling)", "hoeveelheid": 400, "eenheid": "g", "afdeling": "koeling", "product": "pizzadeeg"},
+        {"naam": "passata", "hoeveelheid": 200, "eenheid": "g", "afdeling": "voorraad", "product": "passata"},
+        {"naam": "mozzarella", "hoeveelheid": 250, "eenheid": "g", "afdeling": "zuivel", "product": "mozzarella"},
+        {"naam": "kipfilet", "hoeveelheid": 250, "eenheid": "g", "afdeling": "vlees", "product": "kipfilet"},
+        {"naam": "champignons", "hoeveelheid": 150, "eenheid": "g", "afdeling": "groente", "product": "champignons"},
+        {"naam": "paprika", "hoeveelheid": 1, "eenheid": "stuks", "afdeling": "groente", "product": "paprika"},
+        {"naam": "gedroogde oregano", "hoeveelheid": 1, "eenheid": "tl", "afdeling": "kruiden"},
+        {"naam": "olijfolie", "hoeveelheid": 2, "eenheid": "el", "afdeling": "voorraad"}
+      ],
+      "stappen": [
+        "Verwarm de oven voor op 220 graden.",
+        "Snijd de kip in kleine blokjes en bak in de olijfolie gaar. Snijd champignons en paprika in plakjes.",
+        "Rol het deeg uit op de bakplaat en smeer de passata erover. Strooi de oregano erover.",
+        "Beleg met kip, groente en stukjes mozzarella. Laat kinderen hun eigen stuk beleggen.",
+        "Bak 12 tot 15 minuten tot de rand goudbruin is."
+      ]
+    },
+    {
+      "id": "kipsate-rijst", "naam": "Kipsaté met milde pindasaus, rijst en sperziebonen", "personen": 3, "tijd": 35,
+      "labels": ["kindvriendelijk", "rijst"],
+      "ingredienten": [
+        {"naam": "kipfilet", "hoeveelheid": 450, "eenheid": "g", "afdeling": "vlees", "product": "kipfilet"},
+        {"naam": "rijst", "hoeveelheid": 250, "eenheid": "g", "afdeling": "voorraad", "product": "rijst"},
+        {"naam": "sperziebonen", "hoeveelheid": 400, "eenheid": "g", "afdeling": "groente", "product": "sperziebonen"},
+        {"naam": "pindakaas", "hoeveelheid": 4, "eenheid": "el", "afdeling": "voorraad", "product": "pindakaas"},
+        {"naam": "kokosmelk", "hoeveelheid": 200, "eenheid": "ml", "afdeling": "voorraad", "product": "kokosmelk"},
+        {"naam": "ketjap manis", "hoeveelheid": 3, "eenheid": "el", "afdeling": "voorraad"},
+        {"naam": "komkommer", "hoeveelheid": 0.5, "eenheid": "stuks", "afdeling": "groente", "product": "komkommer"},
+        {"naam": "zonnebloemolie", "hoeveelheid": 1, "eenheid": "el", "afdeling": "voorraad"}
+      ],
+      "stappen": [
+        "Kook de rijst volgens de verpakking en de sperziebonen in 8 minuten beetgaar.",
+        "Snijd de kip in blokjes, meng met 1 el ketjap en rijg aan satéprikkers.",
+        "Bak de saté in de olie in 8 tot 10 minuten rondom gaar.",
+        "Verwarm pindakaas, kokosmelk en 2 el ketjap al roerend tot een gladde saus.",
+        "Serveer met rijst, bonen, plakjes komkommer en de saus."
+      ]
+    },
+    {
+      "id": "zalm-krieltjes-sperziebonen", "naam": "Zalm uit de oven met krieltjes en sperziebonen", "personen": 3, "tijd": 35,
+      "labels": ["kindvriendelijk", "vis", "aardappel"],
+      "ingredienten": [
+        {"naam": "zalmfilet", "hoeveelheid": 450, "eenheid": "g", "afdeling": "vis", "product": "zalm"},
+        {"naam": "krieltjes", "hoeveelheid": 750, "eenheid": "g", "afdeling": "groente", "product": "krieltjes"},
+        {"naam": "sperziebonen", "hoeveelheid": 500, "eenheid": "g", "afdeling": "groente", "product": "sperziebonen"},
+        {"naam": "olijfolie", "hoeveelheid": 3, "eenheid": "el", "afdeling": "voorraad"},
+        {"naam": "citroen, sap", "hoeveelheid": 1, "eenheid": "el", "afdeling": "fruit"},
+        {"naam": "gedroogde dille", "hoeveelheid": 1, "eenheid": "tl", "afdeling": "kruiden"}
+      ],
+      "stappen": [
+        "Verwarm de oven voor op 200 graden.",
+        "Halveer de krieltjes, meng met 2 el olie en zout en rooster 30 minuten.",
+        "Leg de zalm de laatste 12 minuten op de bakplaat, besprenkel met 1 el olie, citroensap en dille.",
+        "Kook de sperziebonen in 8 minuten beetgaar.",
+        "Serveer de zalm met de krieltjes en bonen."
+      ]
+    },
+    {
+      "id": "zalm-teriyaki-bimi", "naam": "Zalm teriyaki met rijst en bimi", "personen": 3, "tijd": 25,
+      "labels": ["vis", "snel", "rijst"],
+      "ingredienten": [
+        {"naam": "zalmfilet", "hoeveelheid": 450, "eenheid": "g", "afdeling": "vis", "product": "zalm"},
+        {"naam": "rijst", "hoeveelheid": 250, "eenheid": "g", "afdeling": "voorraad", "product": "rijst"},
+        {"naam": "bimi", "hoeveelheid": 400, "eenheid": "g", "afdeling": "groente", "product": "bimi"},
+        {"naam": "sojasaus", "hoeveelheid": 3, "eenheid": "el", "afdeling": "voorraad"},
+        {"naam": "honing", "hoeveelheid": 2, "eenheid": "el", "afdeling": "voorraad"},
+        {"naam": "gemberpoeder", "hoeveelheid": 1, "eenheid": "tl", "afdeling": "kruiden"},
+        {"naam": "zonnebloemolie", "hoeveelheid": 1, "eenheid": "el", "afdeling": "voorraad"}
+      ],
+      "stappen": [
+        "Kook de rijst volgens de verpakking.",
+        "Roer sojasaus, honing en gember door elkaar.",
+        "Bak de zalm in de olie 3 minuten per kant. Schenk de saus erbij en laat 1 minuut glanzen.",
+        "Roerbak of kook de bimi in 4 minuten beetgaar.",
+        "Serveer de zalm met rijst en bimi en schep de saus erover."
+      ]
+    },
+    {
+      "id": "kabeljauw-spinazie-schotel", "naam": "Ovenschotel met kabeljauw, spinazie en puree", "personen": 3, "tijd": 45,
+      "labels": ["kindvriendelijk", "vis", "ovenschotel", "aardappel"],
+      "ingredienten": [
+        {"naam": "kabeljauwfilet", "hoeveelheid": 500, "eenheid": "g", "afdeling": "vis", "product": "kabeljauw"},
+        {"naam": "spinazie", "hoeveelheid": 450, "eenheid": "g", "afdeling": "groente", "product": "spinazie"},
+        {"naam": "aardappelen (kruimig)", "hoeveelheid": 1000, "eenheid": "g", "afdeling": "groente", "product": "aardappel"},
+        {"naam": "halfvolle melk", "hoeveelheid": 150, "eenheid": "ml", "afdeling": "zuivel", "product": "halfvolle-melk"},
+        {"naam": "geraspte kaas", "hoeveelheid": 75, "eenheid": "g", "afdeling": "zuivel", "product": "geraspte-kaas"},
+        {"naam": "boter", "hoeveelheid": 30, "eenheid": "g", "afdeling": "zuivel"},
+        {"naam": "nootmuskaat", "hoeveelheid": 0.5, "eenheid": "tl", "afdeling": "kruiden"}
+      ],
+      "stappen": [
+        "Kook de aardappelen in 20 minuten gaar. Verwarm de oven voor op 200 graden.",
+        "Laat de spinazie in een grote pan slinken en knijp het vocht eruit.",
+        "Stamp de aardappelen met melk, boter en nootmuskaat tot puree.",
+        "Leg de spinazie in een ovenschaal, leg de kabeljauw in stukken erop en bestrooi met peper en zout.",
+        "Verdeel de puree erover, strooi de kaas erop en bak 25 minuten."
+      ]
+    },
+    {
+      "id": "pasta-tonijn-tomaat", "naam": "Pasta met tonijn-tomatensaus en courgette", "personen": 3, "tijd": 25,
+      "labels": ["kindvriendelijk", "vis", "snel", "pasta"],
+      "ingredienten": [
+        {"naam": "pasta (penne)", "hoeveelheid": 300, "eenheid": "g", "afdeling": "voorraad", "product": "pasta"},
+        {"naam": "tonijn in water, uitgelekt", "hoeveelheid": 280, "eenheid": "g", "afdeling": "voorraad", "product": "tonijn-blik"},
+        {"naam": "tomatenblokjes", "hoeveelheid": 400, "eenheid": "g", "afdeling": "voorraad", "product": "tomatenblokjes"},
+        {"naam": "courgette", "hoeveelheid": 1, "eenheid": "stuks", "afdeling": "groente", "product": "courgette"},
+        {"naam": "ui", "hoeveelheid": 1, "eenheid": "stuks", "afdeling": "groente", "product": "ui"},
+        {"naam": "Parmezaanse kaas, geraspt", "hoeveelheid": 30, "eenheid": "g", "afdeling": "zuivel", "product": "parmezaan"},
+        {"naam": "Italiaanse kruiden", "hoeveelheid": 1, "eenheid": "tl", "afdeling": "kruiden"},
+        {"naam": "olijfolie", "hoeveelheid": 2, "eenheid": "el", "afdeling": "voorraad"}
+      ],
+      "stappen": [
+        "Kook de pasta volgens de verpakking.",
+        "Snipper de ui en snijd de courgette in blokjes. Bak ze 5 minuten in de olijfolie.",
+        "Voeg tomatenblokjes en kruiden toe en laat 10 minuten pruttelen.",
+        "Roer de tonijn erdoor en warm 2 minuten mee.",
+        "Meng met de pasta en strooi de Parmezaanse kaas erover."
+      ]
+    }
+  ]
+}

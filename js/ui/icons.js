@@ -6,6 +6,8 @@ const paden = {
   plus: '<path d="M12 5v14M5 12h14"/>',
   min: '<path d="M5 12h14"/>',
   terug: '<path d="M15 5l-7 7 7 7"/>',
+  verder: '<path d="M9 5l7 7-7 7"/>',
+  zoek: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
   omhoog: '<path d="M6 15l6-6 6 6"/>',
   wissel: '<path d="M4 8h14l-3-3M20 16H6l3 3"/>',
   lijst: '<path d="M8 7h12M8 12h12M8 17h12M4 7h.01M4 12h.01M4 17h.01"/>',

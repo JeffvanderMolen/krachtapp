@@ -1,6 +1,7 @@
 // Start van de app en routering tussen schermen.
 import * as P from './plan.js';
 import * as DB from './db.js';
+import * as E from './eten.js';
 import { zetSprite } from './ui/icons.js';
 import { vandaag } from './ui/vandaag.js';
 import { week } from './ui/week.js';
@@ -8,6 +9,10 @@ import { training } from './ui/training.js';
 import { instellingen } from './ui/instellingen.js';
 import { finisher } from './ui/finisher.js';
 import { binnenkort } from './ui/binnenkort.js';
+import { eten } from './ui/eten.js';
+import { gerechten, gerecht } from './ui/gerechten.js';
+import { weekmenu } from './ui/weekmenu.js';
+import { boodschappen } from './ui/boodschappen.js';
 
 // Toestand in het geheugen. Alles wat moet blijven, staat ook in IndexedDB (zie `opslag`).
 const state = {
@@ -26,6 +31,17 @@ const state = {
   actief: null, // de training die nu loopt
   finisher: null, // de finisher die nu loopt of wordt aangeboden: {letter, gepland, variant, start}
   doorgeschoven: [], // meldingen van deze keer openen
+  eten: E.metStandaard(null), // eiwitfactor, aanvulgrens en richtporties
+  productenBasis: [], // data/producten.json
+  producten: [], // basis plus eigen producten, op naam
+  eetlog: [], // per dag en maaltijd één record met items
+  etenDag: '', // gekozen dag op het scherm Eten (jjjj-mm-dd), leeg is vandaag
+  gerechtenBasis: [], // data/gerechten.json
+  gerechten: [], // basis plus eigen gerechten
+  gerechtId: '', // het gerecht dat open staat
+  gerechtFilter: null, // {labels, tekst}
+  weekmenu: [], // {week (maandag), dag (0 is maandag), gerecht}
+  menuWeek: '', // getoonde week op het scherm Weekmenu, leeg is deze week
 };
 
 const main = document.getElementById('main');
@@ -154,6 +170,39 @@ const opslag = {
       { sleutel: 'alternatieven', waarde: alternatieven },
     ]);
   },
+  // Eén maaltijd van één dag bewaren. Zonder items verdwijnt het record.
+  async maaltijd(rec) {
+    const i = state.eetlog.findIndex((r) => r.id === rec.id);
+    if (rec.items.length) {
+      rec.eiwit = E.totaal(rec.items);
+      await DB.zet('eetlog', rec);
+      if (i >= 0) state.eetlog[i] = rec;
+      else state.eetlog.push(rec);
+    } else {
+      await DB.wis('eetlog', rec.id);
+      if (i >= 0) state.eetlog.splice(i, 1);
+    }
+  },
+  async product(prod) {
+    const { eigen, ...p } = prod;
+    await DB.zet('producten', p);
+    state.producten = E.voegSamen(state.productenBasis, await DB.alle('producten'));
+  },
+  // Eén avond van het weekmenu zetten of leegmaken.
+  async menu(week, dag, gerechtId) {
+    state.weekmenu = state.weekmenu.filter((r) => !(r.week === week && r.dag === dag));
+    if (gerechtId) {
+      const rec = { week, dag, gerecht: gerechtId };
+      await DB.zet('weekmenu', rec);
+      state.weekmenu.push(rec);
+    } else {
+      await DB.wis('weekmenu', [week, dag]);
+    }
+  },
+  async eten(e) {
+    state.eten = E.metStandaard(e);
+    await DB.zetInstelling('eten', state.eten);
+  },
   async gewichten(g) {
     state.gewichten = { ...P.STANDAARD_GEWICHTEN, ...g };
     P.stelGewichtenIn(state.gewichten);
@@ -213,7 +262,11 @@ const routes = {
   training,
   instellingen,
   finisher,
-  eten: binnenkort('eten'),
+  eten,
+  gerechten,
+  gerecht,
+  weekmenu,
+  boodschappen,
   voortgang: binnenkort('voortgang'),
 };
 
@@ -223,7 +276,7 @@ async function render() {
   if (!state.data || !state.gedaan) return; // nog aan het laden
   await controleerWeek();
   const naam = location.hash.slice(1) || 'vandaag';
-  if ((naam === 'training' && !state.actief) || (naam === 'finisher' && !state.finisher)) {
+  if ((naam === 'training' && !state.actief) || (naam === 'finisher' && !state.finisher) || (naam === 'gerecht' && !state.gerechtId)) {
     location.replace('#vandaag');
     return;
   }
@@ -237,6 +290,15 @@ async function render() {
   vorigeRoute = naam;
   const scherm = routes[naam] || vandaag;
   opruimen = scherm(main, ctx) || null;
+  // De navigatie binnen Eten scrolt op een smal scherm: zet de actieve knop in beeld, zonder de pagina te verschuiven.
+  // Rijen die opzij scrollen (navigatie in Eten, filters): zet de actieve knop in beeld, zonder de pagina te verschuiven.
+  for (const [rij, sel] of [['.sub', '[aria-current=page]'], ['.filters', '[aria-pressed=true]']]) {
+    const r0 = main.querySelector(rij);
+    const knop = r0?.querySelector(sel);
+    if (!knop) continue;
+    const r = knop.getBoundingClientRect(), s = r0.getBoundingClientRect();
+    if (r.left < s.left || r.right > s.right) r0.scrollLeft += r.left - s.left - (s.width - r.width) / 2;
+  }
 }
 
 function go(naam) {
@@ -244,7 +306,7 @@ function go(naam) {
   else location.hash = naam;
 }
 
-const ctx = { state, P, DB, render, go, toast, ghost, laag, opslag, opties, fout };
+const ctx = { state, P, E, DB, render, go, toast, ghost, laag, opslag, opties, fout };
 
 addEventListener('hashchange', () => {
   render();
@@ -266,7 +328,7 @@ document.addEventListener('visibilitychange', () => {
 /* ---------- laden ---------- */
 
 export async function laadUitDatabase() {
-  const [sinds, modus, blokstart, alternatieven, gewichten, videos, actief, fin, log, lichaam] = await Promise.all([
+  const [sinds, modus, blokstart, alternatieven, gewichten, videos, actief, fin, log, lichaam, etenInst, eigenProducten, eetlog, eigenGerechten, menu] = await Promise.all([
     DB.instelling('sinds', ''),
     DB.instelling('modus', 3),
     DB.instelling('blokstart', ''),
@@ -277,6 +339,11 @@ export async function laadUitDatabase() {
     DB.instelling('finisher', null),
     DB.alle('trainingslog'),
     DB.alle('lichaam'),
+    DB.instelling('eten', null),
+    DB.alle('producten'),
+    DB.alle('eetlog'),
+    DB.alle('gerechten'),
+    DB.alle('weekmenu'),
   ]);
   state.sinds = sinds;
   if (!state.sinds) {
@@ -298,6 +365,11 @@ export async function laadUitDatabase() {
   state.finisher = fin;
   state.log = log;
   state.lichaam = lichaam;
+  state.eten = E.metStandaard(etenInst);
+  state.eetlog = eetlog;
+  state.weekmenu = menu;
+  state.gerechten = [...state.gerechtenBasis, ...eigenGerechten.map((g) => ({ ...g, eigen: true }))];
+  state.producten = E.voegSamen(state.productenBasis, eigenProducten);
   state.weekVan = '';
   maakLogboek();
   maakGedaan();
@@ -314,6 +386,15 @@ async function start() {
     if (!r.ok) throw new Error(r.status);
     state.data = await r.json();
     state.data.ex = Object.fromEntries(state.data.oefeningen.map((x) => [x.id, x]));
+    // Producten voor eten: lukt dit niet, dan werkt trainen gewoon door.
+    try {
+      const rp = await fetch('data/producten.json');
+      if (rp.ok) state.productenBasis = (await rp.json()).producten;
+      const rg = await fetch('data/gerechten.json');
+      if (rg.ok) state.gerechtenBasis = (await rg.json()).gerechten;
+    } catch {
+      /* geen productenlijst */
+    }
   } catch (e) {
     main.innerHTML = '<p class="laden">De oefeningen konden niet laden. Vernieuw de pagina.</p>';
     return;
