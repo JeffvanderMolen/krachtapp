@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <radialGradient id="a" cx="78%" cy="84%" r="62%">
+      <stop offset="0" stop-color="#FF5B1F" stop-opacity=".95"/>
+      <stop offset=".45" stop-color="#FF5B1F" stop-opacity=".35"/>
+      <stop offset="1" stop-color="#FF5B1F" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="b" cx="10%" cy="6%" r="48%">
+      <stop offset="0" stop-color="#FF5B1F" stop-opacity=".40"/>
+      <stop offset="1" stop-color="#FF5B1F" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="#0B0B0D"/>
+  <rect width="1024" height="1024" fill="url(#a)"/>
+  <rect width="1024" height="1024" fill="url(#b)"/>
+  <g transform="translate(512 512) scale(.86 1) translate(-564 -512)">
+  <!-- omtrek-K als echo, iets verschoven -->
+  <g transform="translate(46 -34)" fill="none" stroke="#FF5B1F" stroke-opacity=".55" stroke-width="10" stroke-linejoin="miter">
+    <path d="M300 214h160v236l170-236h182L622 486l206 324H640L520 610l-60 72v128H300z"/>
+  </g>
+  <!-- volle K -->
+  <path fill="#F4F1EE" d="M300 214h160v236l170-236h182L622 486l206 324H640L520 610l-60 72v128H300z"/>
+  </g>
+</svg>

@@ -1,0 +1,258 @@
+// Weekplan, trainingen en progressie.
+// Alleen rekenwerk: geen scherm en geen opslag. Zo blijft het makkelijk te testen.
+
+export const DAGEN = ['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo'];
+export const DAGNAMEN = ['maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag', 'zondag'];
+
+export const isTraining = (x) => x === 'A' || x === 'B' || x === 'C';
+export const isLoop = (x) => x === 'run-rustig' || x === 'run-lang';
+
+/* ---------- datums ---------- */
+
+export function maandagVan(d) {
+  const m = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  m.setDate(m.getDate() - ((m.getDay() + 6) % 7));
+  return m;
+}
+export const dagIndex = (d) => (d.getDay() + 6) % 7;
+export function plusDagen(d, n) {
+  const x = new Date(d);
+  x.setDate(x.getDate() + n);
+  return x;
+}
+export const isoDatum = (d) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+// ISO-weeknummer (week begint op maandag, week 1 bevat de eerste donderdag)
+export function weekNummer(d) {
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7));
+  const jan1 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+  return Math.ceil(((t - jan1) / 86400000 + 1) / 7);
+}
+
+/* ---------- weekplan ---------- */
+
+export function standaardWeek(data, modus) {
+  return [...data.weekplan[String(modus)]];
+}
+
+// Verwissel wat er op twee dagen staat. Geeft een nieuwe week terug.
+export function verplaats(week, van, naar) {
+  const w = [...week];
+  [w[van], w[naar]] = [w[naar], w[van]];
+  return w;
+}
+
+export function label(x) {
+  if (isTraining(x)) return `Kracht ${x}`;
+  if (x === 'run-rustig') return 'Rustige loop';
+  if (x === 'run-lang') return 'Lange loop';
+  return 'Rust';
+}
+
+// Waarschuwing (geen blokkade): lange loop op de dag na training A of C.
+export function waarschuwingen(week) {
+  const lijst = [];
+  week.forEach((x, i) => {
+    if (x === 'run-lang' && i > 0 && (week[i - 1] === 'A' || week[i - 1] === 'C')) {
+      lijst.push({
+        dag: i,
+        tekst: `De lange loop op ${DAGNAMEN[i]} valt direct na Kracht ${week[i - 1]}. Dat kan, maar je benen zijn dan nog moe.`,
+      });
+    }
+  });
+  return lijst;
+}
+
+/* ---------- trainingen ---------- */
+
+// Oefeningen van een training.
+// - Modus 2: de eerste twee oefeningen van A en B krijgen één extra set.
+// - Lichte week (week 5 van het blok): een derde minder sets, afgerond.
+// - Alternatieven: na week 8 kan Jeffrey een blok met de alternatieven kiezen.
+export function oefeningenVoor(data, letter, modus, opties = {}) {
+  const t = data.trainingen[letter];
+  return t.oefeningen.map((o, i) => {
+    let sets = o.sets + (modus === 2 && letter !== 'C' && i < 2 ? 1 : 0);
+    if (opties.licht) sets = Math.max(1, Math.round((sets * 2) / 3));
+    const id = opties.alternatieven && data.ex?.[o.id]?.alt ? data.ex[o.id].alt : o.id;
+    return { ...o, id, sets };
+  });
+}
+
+export function soortApparaat(ex) {
+  if (ex.lichaamsgewicht) return 'lichaam';
+  const a = ex.apparaat.toLowerCase();
+  if (a.includes('stang')) return 'stang';
+  if (a.includes('dumbbell')) return 'dumbbell';
+  if (a.includes('machine') || a.includes('kabel')) return 'machine';
+  return 'anders';
+}
+
+// Instelbare startgewichten en machinestap. De stang staat vast: leeg is 20 kg, per keer 2,5 kg.
+export const STANDAARD_GEWICHTEN = { dumbbell: 8, machine: 10, machinestap: 5 };
+let gewichten = { ...STANDAARD_GEWICHTEN };
+export function stelGewichtenIn(g) {
+  gewichten = { ...STANDAARD_GEWICHTEN, ...(g || {}) };
+}
+
+export function stapGrootte(ex) {
+  return { stang: 2.5, dumbbell: 2, machine: gewichten.machinestap, lichaam: 0, anders: 1 }[soortApparaat(ex)];
+}
+
+export function startGewicht(ex) {
+  return { stang: 20, dumbbell: gewichten.dumbbell, machine: gewichten.machine, lichaam: 0, anders: 0 }[soortApparaat(ex)];
+}
+
+/* ---------- blok van 8 weken ---------- */
+
+export const BLOKWEKEN = 8;
+export const LICHTE_WEEK = 5;
+
+// Week van het blok (1 is de eerste week). Groter dan 8 betekent: tijd voor een nieuw blok.
+export function blokWeek(blokstartIso, maandag) {
+  const [j, m, d] = blokstartIso.split('-').map(Number);
+  const start = new Date(j, m - 1, d);
+  return Math.floor(Math.round((maandag - start) / 86400000) / 7) + 1;
+}
+
+/* ---------- gemiste training schuift door ---------- */
+
+// Een training op een dag die al voorbij is en niet gedaan, schuift naar de eerstvolgende
+// rustdag vanaf vandaag. Is er geen rustdag meer deze week, dan blijft hij staan.
+export function schuifDoor(week, vandaagIdx, gedaan) {
+  let w = [...week];
+  const verschoven = [];
+  for (let i = 0; i < vandaagIdx; i++) {
+    if (!isTraining(w[i]) || gedaan.has(i)) continue;
+    const j = w.findIndex((x, k) => k >= vandaagIdx && x === 'rust');
+    if (j < 0) break;
+    verschoven.push({ letter: w[i], van: i, naar: j });
+    w = verplaats(w, i, j);
+  }
+  return { week: w, verschoven };
+}
+
+/* ---------- lichaam: taille, gewicht, stappen ---------- */
+
+const metingenIn = (lichaam, maandag) => {
+  const van = isoDatum(maandag);
+  const tot = isoDatum(plusDagen(maandag, 6));
+  return lichaam.filter((r) => r.datum >= van && r.datum <= tot);
+};
+
+export function gemiddeldGewicht(lichaam, maandag) {
+  const g = metingenIn(lichaam, maandag).filter((r) => r.gewicht > 0).map((r) => r.gewicht);
+  return g.length ? { kg: g.reduce((a, b) => a + b, 0) / g.length, aantal: g.length } : null;
+}
+
+// Per week de laatste taillemeting, oudste eerst.
+export function tailleReeks(lichaam) {
+  const perWeek = new Map();
+  [...lichaam]
+    .filter((r) => r.taille > 0)
+    .sort((a, b) => (a.datum < b.datum ? -1 : 1))
+    .forEach((r) => {
+      const [j, m, d] = r.datum.split('-').map(Number);
+      perWeek.set(isoDatum(maandagVan(new Date(j, m - 1, d))), { week: isoDatum(maandagVan(new Date(j, m - 1, d))), datum: r.datum, taille: r.taille });
+    });
+  return [...perWeek.values()];
+}
+
+// Melding als het gewicht sneller zakt dan 1 procent per week.
+export function tempoMelding(lichaam, maandag) {
+  const nu = gemiddeldGewicht(lichaam, maandag);
+  const vorig = gemiddeldGewicht(lichaam, plusDagen(maandag, -7));
+  if (!nu || !vorig) return '';
+  const procent = ((vorig.kg - nu.kg) / vorig.kg) * 100;
+  if (procent > 1) {
+    return `Je weekgemiddelde zakte ${String(procent.toFixed(1)).replace('.', ',')} procent. Dat is sneller dan 1 procent per week en kost spier en kracht. Eet wat meer.`;
+  }
+  return '';
+}
+
+// Zakt de taille 3 weken op rij niet, stel dan een kleine aanpassing voor.
+// Vergelijkt de laatste meting met die van 3 weken eerder, zodat één uitschieter niet telt.
+export function tailleStilstand(reeks) {
+  if (reeks.length < 4) return '';
+  const nu = reeks[reeks.length - 1].taille;
+  const toen = reeks[reeks.length - 4].taille;
+  return nu < toen
+    ? ''
+    : 'Je taille zakt al 3 weken niet. Maak de portie koolhydraten bij het avondeten wat kleiner, of zet er 2.000 stappen per dag bij.';
+}
+
+export const STAPPENDOEL = [8000, 10000];
+
+/* ---------- invoer ---------- */
+
+// Leest een getal zoals "98,5" of "98.5". Geeft null bij lege of ongeldige invoer.
+export function getal(tekst) {
+  const t = String(tekst ?? '').trim().replace(/\s/g, '').replace(',', '.');
+  if (!t) return null;
+  const n = Number(t);
+  return Number.isFinite(n) ? n : null;
+}
+
+export const inSeconden = (ex) => ex.eenheid === 's';
+
+/**
+ * Voorstel voor vandaag volgens dubbele progressie.
+ * doel: { sets, min, max }. vorige: { sets: [{ kg, herh }] } of null.
+ */
+export function voorstel(ex, doel, vorige) {
+  const soort = soortApparaat(ex);
+  if (!vorige || !vorige.sets.length) {
+    const startKg = startGewicht(ex);
+    let tekst = 'Eerste keer: kies een licht gewicht en voel hoe het gaat.';
+    if (soort === 'stang') tekst = 'Eerste keer: start met de lege stang (20 kg) en bouw op.';
+    if (soort === 'lichaam') tekst = 'Eerste keer: kijk wat je haalt met goede techniek.';
+    return { kg: startKg, herh: inSeconden(ex) ? doel.min : doel.max, tekst, omhoog: false, vorigeTekst: "" };
+  }
+  const sets = vorige.sets;
+  const alles = sets.length >= doel.sets && sets.every((s) => s.herh >= doel.max);
+  const vorigeTekst =
+    (soort === 'lichaam' ? '' : `${kg(sets[0].kg)} kg × `) +
+    sets.map((s) => s.herh + (inSeconden(ex) ? ' s' : '')).join(', ');
+
+  if (soort === 'lichaam') {
+    const beste = Math.max(...sets.map((s) => s.herh));
+    if (inSeconden(ex)) {
+      return alles
+        ? { kg: 0, herh: beste + 5, tekst: 'Alles gehaald, dus vandaag 5 seconden langer.', omhoog: true, vorigeTekst }
+        : { kg: 0, herh: beste, tekst: 'Probeer vandaag iets langer vol te houden.', omhoog: false, vorigeTekst };
+    }
+    return alles
+      ? { kg: 0, herh: beste + 1, tekst: 'Alles gehaald, dus vandaag 1 à 2 herhalingen meer.', omhoog: true, vorigeTekst }
+      : { kg: 0, herh: beste, tekst: 'Probeer vandaag meer herhalingen dan vorige keer.', omhoog: false, vorigeTekst };
+  }
+
+  const vorigKg = sets[0].kg;
+  return alles
+    ? { kg: vorigKg + stapGrootte(ex), herh: doel.min, tekst: 'Alles gehaald, dus zwaarder.', omhoog: true, vorigeTekst }
+    : { kg: vorigKg, herh: doel.max, tekst: 'Zelfde gewicht, probeer meer herhalingen.', omhoog: false, vorigeTekst };
+}
+
+export function veiligheidsTip(ex) {
+  if (!/stang in rek/i.test(ex.apparaat)) return '';
+  const tip = ex.tips.find((t) => /veiligheidsstang/i.test(t));
+  return tip || 'Zet de veiligheidsstangen van het rek net onder je laagste punt.';
+}
+
+export function videoLink(ex) {
+  return ex.videoUrl || 'https://www.youtube.com/results?search_query=' + encodeURIComponent(ex.video);
+}
+
+/* ---------- opmaak ---------- */
+
+export function kg(n) {
+  return String(Math.round(n * 100) / 100).replace('.', ',');
+}
+export function tijd(sec) {
+  const s = Math.max(0, Math.round(sec));
+  return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+}
+export function bereik(o) {
+  return o.min === o.max ? String(o.min) : `${o.min}–${o.max}`;
+}

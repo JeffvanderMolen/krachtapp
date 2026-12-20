@@ -1,0 +1,294 @@
+// Scherm Vandaag: wat staat er op het plan, de taille-trend, metingen en de week.
+import { icon, esc } from './icons.js';
+import { zweef } from './nav.js';
+import { openBlad } from './blad.js';
+import { nieuweTraining } from './training.js';
+
+const kortLabel = (x) =>
+  x === 'A' || x === 'B' || x === 'C' ? [x, 'kracht'] : x === 'run-rustig' ? ['Loop', 'rustig'] : x === 'run-lang' ? ['Loop', 'lang'] : ['Rust', ''];
+
+const nl = (n, d = 1) => (Math.round(n * 10 ** d) / 10 ** d).toString().replace('.', ',');
+const datumVan = (iso) => {
+  const [j, m, d] = iso.split('-').map(Number);
+  return new Date(j, m - 1, d);
+};
+
+let weekScroll = 0;
+
+/* ---------- taillekaart ---------- */
+
+function tailleKaart(ctx, maandag) {
+  const { state, P } = ctx;
+  const reeks = P.tailleReeks(state.lichaam);
+  const isMaandag = P.dagIndex(new Date()) === 0;
+  const dezeWeek = reeks.find((r) => r.week === P.isoDatum(maandag));
+  const vraag = isMaandag && !dezeWeek;
+
+  if (!reeks.length) {
+    return `<section class="taille kaart rise" style="animation-delay:.24s" aria-label="Tailleomtrek">
+      <h2>Taille</h2>
+      <div class="d leeg">Nog geen meting</div>
+      <p>Meet op maandagochtend je taille op navelhoogte, nuchter. Daarna zie je hier de trend.</p>
+      <button class="knop glass tint press meet-knop" data-act="meten">Taille invullen</button>
+    </section>`;
+  }
+
+  const eerste = reeks[0];
+  const laatste = reeks[reeks.length - 1];
+  const verschil = laatste.taille - eerste.taille;
+  const startTekst = datumVan(eerste.datum).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' });
+  let lijn = '';
+  if (reeks.length > 1) {
+    const w = 320, h = 84, pad = 8;
+    const max = Math.max(...reeks.map((r) => r.taille));
+    const min = Math.min(...reeks.map((r) => r.taille));
+    const span = Math.max(1, max - min);
+    const pt = reeks.map((r, i) => [pad + (i * (w - 2 * pad)) / (reeks.length - 1), pad + ((max - r.taille) / span) * (h - 2 * pad)]);
+    const d = pt.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+    const [lx, ly] = pt[pt.length - 1];
+    lijn = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Taille per week, van ${nl(eerste.taille)} naar ${nl(laatste.taille)} centimeter">
+      <path class="draw" d="${d}" fill="none" stroke="var(--acc)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/>
+      <circle class="pop" cx="${lx}" cy="${ly}" r="15" fill="var(--acc-soft)"/>
+      <circle class="pop" cx="${lx}" cy="${ly}" r="7" fill="var(--acc)"/>
+    </svg>`;
+  }
+  const verschilTekst =
+    reeks.length < 2 ? 'eerste meting' : `${verschil < 0 ? '−' : verschil > 0 ? '+' : '±'}${nl(Math.abs(verschil))} cm sinds ${startTekst}`;
+
+  return `<section class="taille kaart rise" style="animation-delay:.24s" aria-label="Tailleomtrek">
+    <h2>Taille${vraag ? ' · maandag, tijd om te meten' : ''}</h2>
+    <div class="d n"><span data-tel="${laatste.taille}" data-van="${eerste.taille}">${nl(laatste.taille)}</span><small>cm</small></div>
+    <span class="chip${verschil > 0 ? ' slecht' : ''}">${verschilTekst}</span>
+    ${lijn}
+    <button class="knop glass${vraag ? ' tint' : ''} press meet-knop" data-act="meten">${vraag ? 'Taille invullen' : 'Meten'}</button>
+  </section>`;
+}
+
+/* ---------- meetblad ---------- */
+
+function meetBlad(ctx) {
+  const { state, P } = ctx;
+  const iso = P.isoDatum(new Date());
+  const nu = state.lichaam.find((r) => r.datum === iso) || {};
+  const veld = (naam, label, eenheid, waarde, hint) => `
+    <label class="veld"><span>${label}</span>
+      <span class="invoer"><input name="${naam}" inputmode="decimal" autocomplete="off" value="${waarde != null ? nl(waarde) : ''}" placeholder="${hint}"><em>${eenheid}</em></span>
+    </label>`;
+  const { blad, sluit } = openBlad(
+    ctx,
+    `<form class="meet" novalidate>
+      <h2 class="d">Meten vandaag</h2>
+      ${veld('taille', 'Taille, op navelhoogte en nuchter', 'cm', nu.taille, 'bijvoorbeeld 98,5')}
+      ${veld('gewicht', 'Gewicht', 'kg', nu.gewicht, 'bijvoorbeeld 91,4')}
+      <label class="veld"><span>Stappen</span>
+        <span class="invoer"><input name="stappen" inputmode="numeric" autocomplete="off" value="${nu.stappen ?? ''}" placeholder="doel 8.000 tot 10.000"><em>stappen</em></span>
+      </label>
+      <p class="fout" role="alert" hidden></p>
+      <div class="blad-knoppen"><button type="button" class="knop glass press" data-annuleer>Annuleren</button><button class="knop glass tint press">Bewaren</button></div>
+    </form>`,
+    'Meten'
+  );
+  const form = blad.querySelector('form');
+  form.querySelector('input').focus();
+  blad.querySelector('[data-annuleer]').onclick = sluit;
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const f = new FormData(form);
+    const taille = P.getal(f.get('taille'));
+    const gewicht = P.getal(f.get('gewicht'));
+    const stappen = P.getal(String(f.get('stappen')).replace(/\./g, ''));
+    const foutEl = form.querySelector('.fout');
+    const meld = (t) => { foutEl.textContent = t; foutEl.hidden = false; };
+    if (taille != null && (taille < 50 || taille > 200)) return meld('Taille lijkt niet te kloppen. Vul centimeters in, bijvoorbeeld 98,5.');
+    if (gewicht != null && (gewicht < 30 || gewicht > 250)) return meld('Gewicht lijkt niet te kloppen. Vul kilo in, bijvoorbeeld 91,4.');
+    if (stappen != null && (stappen < 0 || stappen > 100000)) return meld('Stappen lijken niet te kloppen.');
+    const rec = { datum: iso };
+    if (taille != null) rec.taille = taille;
+    if (gewicht != null) rec.gewicht = gewicht;
+    if (stappen != null) rec.stappen = Math.round(stappen);
+    if (Object.keys(rec).length === 1) return meld('Vul minstens één waarde in.');
+    try {
+      await ctx.opslag.meting(rec);
+      sluit();
+      ctx.toast('Bewaard');
+      ctx.render();
+    } catch (err) {
+      ctx.fout(err);
+    }
+  };
+}
+
+/* ---------- scherm ---------- */
+
+export function vandaag(el, ctx) {
+  const { state, P } = ctx;
+  const nu = new Date();
+  const ma = P.maandagVan(nu);
+  const vi = P.dagIndex(nu);
+  const sel = state.gekozen;
+  const item = state.week[sel];
+  const datum = P.plusDagen(ma, sel);
+  const iso = P.isoDatum(datum);
+  const gedaan = state.gedaan.has(iso);
+  const opt = ctx.opties();
+  const dagWoord = sel === vi ? 'Vandaag' : sel === vi + 1 ? 'Morgen' : sel === vi - 1 ? 'Gisteren' : P.DAGNAMEN[sel][0].toUpperCase() + P.DAGNAMEN[sel].slice(1);
+  const datumTekst = datum.toLocaleDateString('nl-NL', { day: 'numeric', month: 'long' });
+  const waarsch = P.waarschuwingen(state.week);
+
+  let titel;
+  let start = '';
+  if (P.isTraining(item)) {
+    const t = state.data.trainingen[item];
+    const lijst = P.oefeningenVoor(state.data, item, state.modus, opt);
+    const sets = lijst.reduce((n, o) => n + o.sets, 0);
+    const rijen = lijst
+      .map((o) => {
+        const ex = state.data.ex[o.id];
+        const v = P.voorstel(ex, o, state.logboek[o.id]);
+        const eenheid = P.inSeconden(ex) ? ' s' : '';
+        const gewicht = ex.lichaamsgewicht ? '' : `<b>${P.kg(v.kg)}</b>`;
+        return `<li><span>${esc(ex.naam)}</span><span>${o.sets} × ${P.bereik(o)}${eenheid}${gewicht}</span></li>`;
+      })
+      .join('');
+    titel = `<h1 class="d rise" style="animation-delay:.06s">Kracht <em>${item}</em></h1>
+      <p class="rise" style="animation-delay:.12s">${esc(t.focus)} · ${lijst.length} oefeningen · ${sets} sets · ± 45 min</p>
+      ${gedaan ? `<span class="chip rise">${icon('check')}Gedaan</span>` : ''}
+      <ol class="lijst rise" style="animation-delay:.18s">${rijen}</ol>`;
+    const bezig = state.actief && state.actief.letter === item && state.actief.datum === iso;
+    start = `<button class="start glass tint press" data-act="start">${bezig ? 'Ga verder met' : gedaan ? 'Nog eens' : 'Start'} Kracht ${item}<span class="circle">${icon('play')}</span></button>`;
+    ctx.ghost(item);
+  } else if (P.isLoop(item)) {
+    const lang = item === 'run-lang';
+    titel = `<h1 class="d lang rise" style="animation-delay:.06s">${lang ? 'Lange loop' : 'Rustige loop'}</h1>
+      <p class="uitleg rise" style="animation-delay:.12s">${
+        lang ? 'Je langste loop van de week, in een tempo waarin je nog kunt praten.' : 'Rustig tempo voor herstel en conditie. Je kunt onderweg nog praten.'
+      }</p>`;
+    ctx.ghost('L');
+  } else {
+    titel = `<h1 class="d rise" style="animation-delay:.06s">Rust</h1>
+      <p class="uitleg rise" style="animation-delay:.12s">Herstel is ook training. Mik op 8.000 tot 10.000 stappen. Wandelen of fietsen met het gezin telt mee.</p>`;
+    ctx.ghost('R');
+  }
+  // Een training die nog loopt op een andere dag: altijd terug te vinden.
+  if (state.actief && !start.includes('Ga verder')) {
+    start = `<button class="start glass tint press" data-act="verder">Ga verder met Kracht ${state.actief.letter}<span class="circle">${icon('play')}</span></button>`;
+  }
+
+  // Blok en lichte week
+  let blok = `Blok · week ${opt.blokWeek} van ${P.BLOKWEKEN}`;
+  if (opt.licht) blok += ' · lichte week, een derde minder sets';
+  if (state.alternatieven) blok += ' · met alternatieven';
+  const nieuwBlok =
+    opt.blokWeek > P.BLOKWEKEN
+      ? `<section class="kaart nieuw-blok rise" style="animation-delay:.2s">
+          <h2 class="d">Blok klaar</h2>
+          <p>Acht weken zitten erop. Begin een nieuw blok met dezelfde oefeningen, of wissel voor de afwisseling naar de alternatieven.</p>
+          <div class="blad-knoppen"><button class="knop glass press" data-blok="zelfde">Zelfde oefeningen</button><button class="knop glass tint press" data-blok="alt">Alternatieven</button></div>
+        </section>`
+      : '';
+
+  // Gewicht, stappen en meldingen
+  const gem = P.gemiddeldGewicht(state.lichaam, ma);
+  const gisterIso = P.isoDatum(P.plusDagen(nu, -1));
+  const vandaagIso = P.isoDatum(nu);
+  const stapRec = state.lichaam.find((r) => r.datum === vandaagIso && r.stappen != null) || state.lichaam.find((r) => r.datum === gisterIso && r.stappen != null);
+  const stapWanneer = stapRec ? (stapRec.datum === vandaagIso ? 'vandaag' : 'gisteren') : 'vandaag';
+  const meldingen = [P.tempoMelding(state.lichaam, ma), P.tailleStilstand(P.tailleReeks(state.lichaam))].filter(Boolean);
+
+  const dagen = state.week
+    .map((x, i) => {
+      const [groot, klein] = kortLabel(x);
+      const d = P.plusDagen(ma, i);
+      const klaar = state.gedaan.has(P.isoDatum(d));
+      const let_op = waarsch.some((w) => w.dag === i);
+      const cls = ['dag', 'press', i === vi ? 'nu' : '', x === 'rust' ? 'rust' : ''].join(' ');
+      return `<button class="${cls}" data-dag="${i}" aria-pressed="${i === sel}" aria-label="${P.DAGNAMEN[i]} ${d.getDate()}: ${P.label(x)}${klaar ? ', gedaan' : ''}">
+        <small>${P.DAGEN[i]} ${d.getDate()}</small><b class="d">${groot}</b><i>${i === vi ? 'vandaag' : klein}</i>
+        ${klaar ? `<span class="vink">${icon('check')}</span>` : let_op ? '<span class="let-op"></span>' : ''}
+      </button>`;
+    })
+    .join('');
+
+  el.innerHTML = `<section class="scherm"><div class="wrap">
+    <div class="bar rise"><span>${dagWoord} · ${datumTekst}</span>
+      <a class="circle glass press" href="#instellingen" aria-label="Instellingen en backup">${icon('instel')}</a></div>
+    <p class="blok rise">${blok}</p>
+    ${nieuwBlok}
+    <div class="titel">${titel}</div>
+
+    ${tailleKaart(ctx, ma)}
+    ${meldingen.map((m) => `<p class="let">${icon('let')}${esc(m)}</p>`).join('')}
+    <div class="stats rise" style="animation-delay:.3s">
+      <button class="stat press" data-act="meten"><small>Gewicht, weekgemiddelde</small><b class="d">${gem ? nl(gem.kg) : '–'} <small>kg</small></b><i>${gem ? `${gem.aantal} van 3 metingen` : 'mik op 3 per week'}</i></button>
+      <button class="stat press" data-act="meten"><small>Stappen ${stapWanneer}</small><b class="d">${stapRec ? stapRec.stappen.toLocaleString('nl-NL') : '–'}</b><i>doel 8.000 tot 10.000</i></button>
+    </div>
+
+    <div class="kop"><h2 class="d">Deze week</h2>
+      <div class="seg glass" role="group" aria-label="Krachttrainingen per week">
+        <button class="press" data-modus="2" aria-pressed="${state.modus === 2}">2×</button>
+        <button class="press" data-modus="3" aria-pressed="${state.modus === 3}">3×</button>
+      </div>
+    </div>
+    <nav class="week" aria-label="Kies een dag">${dagen}</nav>
+    ${waarsch.map((w) => `<p class="let">${icon('let')}${esc(w.tekst)}</p>`).join('')}
+  </div></section>${zweef('vandaag', start)}`;
+
+  // Taille telt af van de startwaarde naar nu (alleen bij binnenkomst).
+  const tel = el.querySelector('[data-tel]');
+  if (tel && !el.classList.contains('zelfde') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const van = +tel.dataset.van, naar = +tel.dataset.tel, t0 = performance.now() + 300;
+    const stap = (t) => {
+      const p = Math.min(1, Math.max(0, (t - t0) / 1400));
+      tel.textContent = nl(van + (naar - van) * (1 - Math.pow(1 - p, 4)));
+      if (p < 1 && tel.isConnected) requestAnimationFrame(stap);
+    };
+    requestAnimationFrame(stap);
+  }
+
+  const strip = el.querySelector('.week');
+  strip.scrollLeft = weekScroll;
+  if (!weekScroll) {
+    const k = strip.children[Math.max(0, sel - 1)];
+    if (k) strip.scrollLeft = k.offsetLeft - 18;
+  }
+
+  el.onclick = async (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.dag) {
+      weekScroll = strip.scrollLeft;
+      state.gekozen = +b.dataset.dag;
+      ctx.render();
+    } else if (b.dataset.modus) {
+      const m = +b.dataset.modus;
+      if (m === state.modus) return;
+      weekScroll = strip.scrollLeft;
+      try {
+        await ctx.opslag.modus(m);
+        ctx.toast(`Week ingedeeld voor ${m} krachttrainingen`);
+      } catch (err) {
+        ctx.fout(err);
+      }
+      ctx.render();
+    } else if (b.dataset.act === 'meten') {
+      meetBlad(ctx);
+    } else if (b.dataset.blok) {
+      try {
+        await ctx.opslag.nieuwBlok(b.dataset.blok === 'alt');
+        ctx.toast(b.dataset.blok === 'alt' ? 'Nieuw blok met de alternatieven' : 'Nieuw blok gestart');
+      } catch (err) {
+        ctx.fout(err);
+      }
+      ctx.render();
+    } else if (b.dataset.act === 'verder') {
+      ctx.go('training');
+    } else if (b.dataset.act === 'start') {
+      if (!(state.actief && state.actief.letter === item && state.actief.datum === iso)) {
+        state.actief = nieuweTraining(ctx, item, iso);
+        ctx.opslag.actief();
+      }
+      weekScroll = 0;
+      ctx.go('training');
+    }
+  };
+}

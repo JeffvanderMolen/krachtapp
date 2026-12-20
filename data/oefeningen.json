@@ -1,0 +1,671 @@
+{
+ "versie": 1,
+ "oefeningen": [
+  {
+   "id": "goblet-squat",
+   "naam": "Goblet squat",
+   "groep": "Benen",
+   "apparaat": "Dumbbell",
+   "video": "goblet squat form",
+   "videoUrl": "",
+   "alt": "back-squat",
+   "tips": [
+    "Houd de dumbbell verticaal tegen je borst.",
+    "Zak tot je dijen minstens horizontaal zijn, knieën in lijn met je tenen.",
+    "Duw door je hele voet omhoog, borst blijft trots."
+   ]
+  },
+  {
+   "id": "dumbbell-squat",
+   "naam": "Dumbbell squat",
+   "groep": "Benen",
+   "apparaat": "Dumbbells",
+   "video": "dumbbell squat form",
+   "videoUrl": "",
+   "alt": "goblet-squat",
+   "tips": [
+    "Dumbbells naast je lichaam, armen gestrekt.",
+    "Heupen naar achteren en omlaag, rug recht.",
+    "Adem uit als je omhoog komt."
+   ]
+  },
+  {
+   "id": "db-bench",
+   "naam": "Dumbbell bench press",
+   "groep": "Borst",
+   "apparaat": "Dumbbells en bank",
+   "video": "dumbbell bench press form",
+   "videoUrl": "",
+   "alt": "bench",
+   "tips": [
+    "Schouderbladen samen en omlaag, voeten plat op de grond.",
+    "Laat zakken tot naast je borst, ellebogen op ongeveer 45 graden.",
+    "Druk omhoog tot bijna gestrekt."
+   ]
+  },
+  {
+   "id": "cable-chest",
+   "naam": "Kabel chest press",
+   "groep": "Borst",
+   "apparaat": "Kabelstation",
+   "video": "standing cable chest press form",
+   "videoUrl": "",
+   "alt": "db-bench",
+   "tips": [
+    "Stap een halve pas naar voren voor spanning op de kabels.",
+    "Druk de handgrepen naar voren en iets naar elkaar toe.",
+    "Laat rustig terugkomen tot je borst rekt."
+   ]
+  },
+  {
+   "id": "rdl",
+   "naam": "Romanian deadlift",
+   "groep": "Hamstrings en billen",
+   "apparaat": "Dumbbells",
+   "video": "dumbbell romanian deadlift form",
+   "videoUrl": "",
+   "alt": "pull-through",
+   "tips": [
+    "Lichte buiging in de knieën, die blijft gelijk.",
+    "Duw je heupen naar achteren, dumbbells glijden langs je benen.",
+    "Stop als je hamstrings rekken, rug blijft recht."
+   ]
+  },
+  {
+   "id": "pull-through",
+   "naam": "Kabel pull through",
+   "groep": "Billen",
+   "apparaat": "Kabelstation, touw laag",
+   "video": "cable pull through form",
+   "videoUrl": "",
+   "alt": "rdl",
+   "tips": [
+    "Sta met je rug naar het kabelstation, touw tussen je benen.",
+    "Scharnier vanuit je heupen, rug recht.",
+    "Knijp je billen aan om rechtop te komen."
+   ]
+  },
+  {
+   "id": "cable-row",
+   "naam": "Seated row",
+   "groep": "Rug",
+   "apparaat": "Pulldown/row machine",
+   "video": "seated cable row machine form",
+   "videoUrl": "",
+   "alt": "db-row",
+   "tips": [
+    "Zit rechtop, borst vooruit.",
+    "Trek de handgreep naar je navel, ellebogen langs je lichaam.",
+    "Knijp je schouderbladen samen en laat rustig terug."
+   ]
+  },
+  {
+   "id": "db-row",
+   "naam": "Eenarmige dumbbell row",
+   "groep": "Rug",
+   "apparaat": "Dumbbell en bank",
+   "video": "one arm dumbbell row form",
+   "videoUrl": "",
+   "alt": "cable-row",
+   "tips": [
+    "Hand en knie op de bank, rug plat.",
+    "Trek de dumbbell naar je heup, niet naar je schouder.",
+    "Laat volledig zakken voor een goede rek."
+   ]
+  },
+  {
+   "id": "plank",
+   "naam": "Plank",
+   "groep": "Core",
+   "apparaat": "Geen",
+   "video": "plank form",
+   "videoUrl": "",
+   "alt": "dead-bug",
+   "eenheid": "s",
+   "lichaamsgewicht": true,
+   "tips": [
+    "Ellebogen onder je schouders.",
+    "Rechte lijn van hoofd tot hielen, billen aangespannen.",
+    "Blijf rustig ademen."
+   ]
+  },
+  {
+   "id": "dead-bug",
+   "naam": "Dead bug",
+   "groep": "Core",
+   "apparaat": "Geen",
+   "video": "dead bug exercise form",
+   "videoUrl": "",
+   "alt": "plank",
+   "lichaamsgewicht": true,
+   "tips": [
+    "Onderrug plat tegen de grond.",
+    "Strek tegenovergestelde arm en been langzaam uit.",
+    "Adem uit tijdens het uitstrekken."
+   ]
+  },
+  {
+   "id": "bss",
+   "naam": "Bulgarian split squat",
+   "groep": "Benen",
+   "apparaat": "Dumbbells en bank",
+   "video": "dumbbell bulgarian split squat form",
+   "videoUrl": "",
+   "alt": "db-lunge",
+   "tips": [
+    "Achterste voet op de bank, voorste voet ruim naar voren.",
+    "Zak recht omlaag tot je achterste knie bijna de grond raakt.",
+    "Duw op via je voorste hiel."
+   ]
+  },
+  {
+   "id": "db-lunge",
+   "naam": "Dumbbell lunges",
+   "groep": "Benen",
+   "apparaat": "Dumbbells",
+   "video": "dumbbell lunge form",
+   "videoUrl": "",
+   "alt": "bss",
+   "tips": [
+    "Stap ruim naar voren.",
+    "Beide knieën op ongeveer 90 graden.",
+    "Duw terug via je voorste hiel."
+   ]
+  },
+  {
+   "id": "incline-db",
+   "naam": "Incline dumbbell press",
+   "groep": "Borst en schouders",
+   "apparaat": "Dumbbells en schuine bank",
+   "video": "incline dumbbell press form",
+   "videoUrl": "",
+   "alt": "pushup-feet",
+   "tips": [
+    "Bank op ongeveer 30 graden.",
+    "Laat zakken tot de bovenkant van je borst.",
+    "Druk omhoog en iets naar binnen."
+   ]
+  },
+  {
+   "id": "pushup-feet",
+   "naam": "Push ups met voeten hoog",
+   "groep": "Borst",
+   "apparaat": "Bank",
+   "video": "decline push up form",
+   "videoUrl": "",
+   "alt": "incline-db",
+   "lichaamsgewicht": true,
+   "tips": [
+    "Voeten op de bank, handen iets breder dan je schouders.",
+    "Lichaam als een plank.",
+    "Borst tot net boven de grond."
+   ]
+  },
+  {
+   "id": "lat-pulldown",
+   "naam": "Lat pulldown",
+   "groep": "Rug",
+   "apparaat": "Pulldown/row machine",
+   "video": "lat pulldown form",
+   "videoUrl": "",
+   "alt": "cable-pulldown-1",
+   "tips": [
+    "Pak de stang iets breder dan je schouders.",
+    "Trek de stang naar je bovenborst, borst omhoog.",
+    "Laat langzaam terug tot je armen gestrekt zijn."
+   ]
+  },
+  {
+   "id": "cable-pulldown-1",
+   "naam": "Kabel pulldown met één arm",
+   "groep": "Rug",
+   "apparaat": "Kabelstation, hoog",
+   "video": "single arm cable lat pulldown form",
+   "videoUrl": "",
+   "alt": "lat-pulldown",
+   "tips": [
+    "Kniel of sta onder de hoge kabel.",
+    "Trek je elleboog omlaag naar je zij.",
+    "Houd je romp stil."
+   ]
+  },
+  {
+   "id": "db-shoulder",
+   "naam": "Dumbbell shoulder press",
+   "groep": "Schouders",
+   "apparaat": "Dumbbells en bank",
+   "video": "seated dumbbell shoulder press form",
+   "videoUrl": "",
+   "alt": "arnold",
+   "tips": [
+    "Zit rechtop met je rug tegen de bank.",
+    "Start met de dumbbells op oorhoogte.",
+    "Druk omhoog zonder je onderrug hol te trekken."
+   ]
+  },
+  {
+   "id": "arnold",
+   "naam": "Arnold press",
+   "groep": "Schouders",
+   "apparaat": "Dumbbells en bank",
+   "video": "arnold press form",
+   "videoUrl": "",
+   "alt": "db-shoulder",
+   "tips": [
+    "Start met je handpalmen naar je toe voor je kin.",
+    "Draai je handen naar buiten terwijl je omhoog drukt.",
+    "Draai terug op weg naar beneden."
+   ]
+  },
+  {
+   "id": "cable-crunch",
+   "naam": "Cable crunch",
+   "groep": "Core",
+   "apparaat": "Kabelstation, touw hoog",
+   "video": "cable crunch form",
+   "videoUrl": "",
+   "alt": "dead-bug",
+   "tips": [
+    "Kniel voor de kabel, touw naast je hoofd.",
+    "Rol je romp naar beneden, ellebogen naar je knieën.",
+    "Heupen blijven stil, je buik doet het werk."
+   ]
+  },
+  {
+   "id": "db-deadlift",
+   "naam": "Dumbbell deadlift",
+   "groep": "Hele lichaam",
+   "apparaat": "Dumbbells",
+   "video": "dumbbell deadlift form",
+   "videoUrl": "",
+   "alt": "sumo",
+   "tips": [
+    "Dumbbells naast je voeten, voeten op heupbreedte.",
+    "Rug recht, duw de grond weg met je benen.",
+    "Sta rechtop en knijp je billen aan."
+   ]
+  },
+  {
+   "id": "sumo",
+   "naam": "Dumbbell sumo deadlift",
+   "groep": "Hele lichaam",
+   "apparaat": "Dumbbell",
+   "video": "dumbbell sumo deadlift form",
+   "videoUrl": "",
+   "alt": "db-deadlift",
+   "tips": [
+    "Brede stand, tenen naar buiten.",
+    "Eén zware dumbbell tussen je benen.",
+    "Borst omhoog, duw je knieën naar buiten."
+   ]
+  },
+  {
+   "id": "walking-lunge",
+   "naam": "Walking lunge",
+   "groep": "Benen",
+   "apparaat": "Dumbbells",
+   "video": "dumbbell walking lunge form",
+   "videoUrl": "",
+   "alt": "step-up",
+   "tips": [
+    "Romp rechtop.",
+    "Achterste knie net boven de grond.",
+    "Korte pauze bij elke stap voor balans."
+   ]
+  },
+  {
+   "id": "step-up",
+   "naam": "Step ups",
+   "groep": "Benen",
+   "apparaat": "Bank en dumbbells",
+   "video": "dumbbell step up form",
+   "videoUrl": "",
+   "alt": "walking-lunge",
+   "tips": [
+    "Hele voet op de bank.",
+    "Duw omhoog via de bovenste voet, niet afzetten met de onderste.",
+    "Kom gecontroleerd terug."
+   ]
+  },
+  {
+   "id": "pushup",
+   "naam": "Push ups",
+   "groep": "Borst en armen",
+   "apparaat": "Geen",
+   "video": "push up form",
+   "videoUrl": "",
+   "alt": "floor-press",
+   "lichaamsgewicht": true,
+   "tips": [
+    "Handen iets breder dan je schouders.",
+    "Lichaam als een plank, billen aangespannen.",
+    "Borst tot net boven de grond."
+   ]
+  },
+  {
+   "id": "floor-press",
+   "naam": "Dumbbell floor press",
+   "groep": "Borst en armen",
+   "apparaat": "Dumbbells",
+   "video": "dumbbell floor press form",
+   "videoUrl": "",
+   "alt": "pushup",
+   "tips": [
+    "Lig op de grond met gebogen knieën.",
+    "Laat zakken tot je bovenarmen de grond raken.",
+    "Druk krachtig omhoog."
+   ]
+  },
+  {
+   "id": "raise-curl",
+   "naam": "Lateral raise en biceps curl",
+   "groep": "Schouders en armen",
+   "apparaat": "Dumbbells",
+   "video": "dumbbell lateral raise form",
+   "videoUrl": "",
+   "video2": "dumbbell bicep curl form",
+   "alt": "cable-raise-curl",
+   "tips": [
+    "Lateral raise: armen zijwaarts tot schouderhoogte, lichte buiging in de ellebogen.",
+    "Curl: ellebogen tegen je zij, niet zwaaien.",
+    "Doe de twee direct na elkaar, pas daarna rust."
+   ]
+  },
+  {
+   "id": "cable-raise-curl",
+   "naam": "Kabel lateral raise en curl",
+   "groep": "Schouders en armen",
+   "apparaat": "Kabelstation, laag",
+   "video": "cable lateral raise form",
+   "videoUrl": "",
+   "video2": "cable bicep curl form",
+   "alt": "raise-curl",
+   "tips": [
+    "Lateral raise met één arm tegelijk aan de lage kabel.",
+    "Curl met de stang aan de lage kabel.",
+    "Langzaam terug, constante spanning."
+   ]
+  },
+  {
+   "id": "db-swing",
+   "naam": "Dumbbell swing",
+   "groep": "Billen en conditie",
+   "apparaat": "Dumbbell",
+   "video": "dumbbell swing form",
+   "videoUrl": "",
+   "alt": "pull-through",
+   "tips": [
+    "Houd de dumbbell met twee handen aan één kopse kant.",
+    "De kracht komt uit je heupen, niet uit je armen.",
+    "Zwaai tot borsthoogte, rug blijft recht."
+   ]
+  },
+  {
+   "id": "back-squat",
+   "naam": "Barbell back squat",
+   "groep": "Benen",
+   "apparaat": "Stang in rek",
+   "video": "barbell back squat form",
+   "videoUrl": "",
+   "alt": "goblet-squat",
+   "tips": [
+    "Zet de veiligheidsstangen van het rek net onder je laagste punt, zeker als je alleen traint.",
+    "Stang op je bovenrug, voeten op schouderbreedte, knieën mee met je tenen.",
+    "Zak tot minstens horizontaal en duw door je hele voet omhoog."
+   ]
+  },
+  {
+   "id": "bench",
+   "naam": "Barbell bench press",
+   "groep": "Borst",
+   "apparaat": "Stang in rek en bank",
+   "video": "barbell bench press form",
+   "videoUrl": "",
+   "alt": "db-bench",
+   "tips": [
+    "Zet de veiligheidsstangen op borsthoogte, of train zonder spotter met dumbbells.",
+    "Schouderbladen samen, stang zakt naar je onderborst.",
+    "Ellebogen op ongeveer 45 graden, druk omhoog en iets naar achteren."
+   ]
+  },
+  {
+   "id": "bb-rdl",
+   "naam": "Barbell Romanian deadlift",
+   "groep": "Hamstrings en billen",
+   "apparaat": "Stang",
+   "video": "barbell romanian deadlift form",
+   "videoUrl": "",
+   "alt": "rdl",
+   "tips": [
+    "Start staand met de stang uit het rek op heuphoogte.",
+    "Duw je heupen naar achteren, stang glijdt langs je benen.",
+    "Stop als je hamstrings rekken, rug blijft recht."
+   ]
+  },
+  {
+   "id": "deadlift",
+   "naam": "Barbell deadlift",
+   "groep": "Hele lichaam",
+   "apparaat": "Stang en schijven",
+   "video": "conventional deadlift form",
+   "videoUrl": "",
+   "alt": "db-deadlift",
+   "tips": [
+    "Stang boven het midden van je voet, schenen bijna tegen de stang.",
+    "Rug recht en strak, duw de grond weg met je benen.",
+    "Laat de stang gecontroleerd zakken langs dezelfde lijn."
+   ]
+  },
+  {
+   "id": "ohp",
+   "naam": "Barbell overhead press",
+   "groep": "Schouders",
+   "apparaat": "Stang in rek",
+   "video": "barbell overhead press form",
+   "videoUrl": "",
+   "alt": "db-shoulder",
+   "tips": [
+    "Pak de stang net breder dan je schouders, start op schouderhoogte uit het rek.",
+    "Billen en buik aanspannen, niet achterover hangen.",
+    "Druk recht omhoog, hoofd even naar achteren en dan door."
+   ]
+  },
+  {
+   "id": "leg-curl",
+   "naam": "Leg curl",
+   "groep": "Hamstrings",
+   "apparaat": "Leg curl/extension machine",
+   "video": "leg curl machine form",
+   "videoUrl": "",
+   "alt": "pull-through",
+   "tips": [
+    "Stel de rol in net boven je enkels.",
+    "Buig je knieën volledig en knijp kort aan.",
+    "Laat in 2 à 3 tellen terug."
+   ]
+  },
+  {
+   "id": "leg-ext",
+   "naam": "Leg extension",
+   "groep": "Voorkant bovenbenen",
+   "apparaat": "Leg curl/extension machine",
+   "video": "leg extension machine form",
+   "videoUrl": "",
+   "alt": "step-up",
+   "tips": [
+    "Knie in lijn met het draaipunt van de machine.",
+    "Strek je benen volledig en houd 1 tel vast.",
+    "Laat rustig zakken, niet laten vallen."
+   ]
+  }
+ ],
+ "trainingen": {
+  "A": {
+   "naam": "Kracht A",
+   "focus": "Nadruk kracht",
+   "oefeningen": [
+    {
+     "id": "back-squat",
+     "sets": 4,
+     "min": 6,
+     "max": 8,
+     "rust": 150
+    },
+    {
+     "id": "bench",
+     "sets": 4,
+     "min": 6,
+     "max": 8,
+     "rust": 120
+    },
+    {
+     "id": "bb-rdl",
+     "sets": 3,
+     "min": 8,
+     "max": 8,
+     "rust": 90
+    },
+    {
+     "id": "cable-row",
+     "sets": 3,
+     "min": 8,
+     "max": 10,
+     "rust": 90
+    },
+    {
+     "id": "leg-curl",
+     "sets": 3,
+     "min": 10,
+     "max": 12,
+     "rust": 60
+    },
+    {
+     "id": "plank",
+     "sets": 3,
+     "min": 30,
+     "max": 45,
+     "rust": 45
+    }
+   ]
+  },
+  "B": {
+   "naam": "Kracht B",
+   "focus": "Nadruk spieropbouw",
+   "oefeningen": [
+    {
+     "id": "bss",
+     "sets": 3,
+     "min": 8,
+     "max": 10,
+     "rust": 90,
+     "per": "per been"
+    },
+    {
+     "id": "incline-db",
+     "sets": 3,
+     "min": 8,
+     "max": 12,
+     "rust": 90
+    },
+    {
+     "id": "lat-pulldown",
+     "sets": 3,
+     "min": 10,
+     "max": 12,
+     "rust": 90
+    },
+    {
+     "id": "db-shoulder",
+     "sets": 3,
+     "min": 8,
+     "max": 10,
+     "rust": 90
+    },
+    {
+     "id": "leg-ext",
+     "sets": 3,
+     "min": 12,
+     "max": 15,
+     "rust": 60
+    },
+    {
+     "id": "cable-crunch",
+     "sets": 3,
+     "min": 12,
+     "max": 12,
+     "rust": 45
+    }
+   ]
+  },
+  "C": {
+   "naam": "Kracht C",
+   "focus": "Veelzijdig en functioneel",
+   "oefeningen": [
+    {
+     "id": "deadlift",
+     "sets": 4,
+     "min": 5,
+     "max": 5,
+     "rust": 150
+    },
+    {
+     "id": "ohp",
+     "sets": 3,
+     "min": 6,
+     "max": 8,
+     "rust": 120
+    },
+    {
+     "id": "walking-lunge",
+     "sets": 3,
+     "min": 10,
+     "max": 10,
+     "rust": 90,
+     "per": "per been"
+    },
+    {
+     "id": "db-row",
+     "sets": 3,
+     "min": 10,
+     "max": 10,
+     "rust": 60,
+     "per": "per arm"
+    },
+    {
+     "id": "pushup",
+     "sets": 3,
+     "min": 8,
+     "max": 15,
+     "rust": 60
+    },
+    {
+     "id": "raise-curl",
+     "sets": 3,
+     "min": 12,
+     "max": 12,
+     "rust": 60
+    }
+   ]
+  }
+ },
+ "weekplan": {
+  "3": [
+   "A",
+   "run-rustig",
+   "B",
+   "rust",
+   "C",
+   "run-lang",
+   "rust"
+  ],
+  "2": [
+   "A",
+   "rust",
+   "run-rustig",
+   "B",
+   "rust",
+   "run-lang",
+   "rust"
+  ]
+ }
+}

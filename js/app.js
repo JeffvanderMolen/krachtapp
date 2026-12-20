@@ -1,0 +1,347 @@
+// Start van de app en routering tussen schermen.
+import * as P from './plan.js';
+import * as DB from './db.js';
+import { zetSprite } from './ui/icons.js';
+import { vandaag } from './ui/vandaag.js';
+import { week } from './ui/week.js';
+import { training } from './ui/training.js';
+import { instellingen } from './ui/instellingen.js';
+import { binnenkort } from './ui/binnenkort.js';
+
+// Toestand in het geheugen. Alles wat moet blijven, staat ook in IndexedDB (zie `opslag`).
+const state = {
+  data: null,
+  modus: 3,
+  week: [],
+  weekVan: '', // maandag (jjjj-mm-dd) waarvoor `week` geldt
+  gekozen: P.dagIndex(new Date()),
+  blokstart: '', // maandag waarop het huidige blok begon
+  sinds: '', // eerste dag dat de app gebruikt werd: eerdere dagen tellen niet als gemist
+  alternatieven: false, // dit blok met de alternatieven
+  gewichten: { ...P.STANDAARD_GEWICHTEN },
+  videos: {}, // eigen filmpje per oefening
+  log: [], // trainingslog
+  lichaam: [], // metingen
+  actief: null, // de training die nu loopt
+  doorgeschoven: [], // meldingen van deze keer openen
+};
+
+const main = document.getElementById('main');
+const laag = document.getElementById('laag');
+const ghostEl = document.getElementById('ghost');
+const toastEl = document.getElementById('toast');
+
+let toastTimer;
+function toast(tekst) {
+  toastEl.textContent = tekst;
+  toastEl.classList.add('aan');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove('aan'), 2800);
+}
+
+function ghost(tekst) {
+  if (ghostEl.textContent !== tekst) ghostEl.textContent = tekst;
+}
+
+/* ---------- afgeleide gegevens ---------- */
+
+// Laatste prestatie per oefening, alleen afgevinkte sets.
+function maakLogboek() {
+  const lb = {};
+  [...state.log]
+    .sort((a, b) => a.tijdstempel - b.tijdstempel)
+    .forEach((r) => {
+      const sets = r.sets.filter((s) => s.klaar).map((s) => ({ kg: s.kg, herh: s.herhalingen }));
+      if (sets.length) lb[r.oefening] = { sets };
+    });
+  state.logboek = lb;
+}
+
+// Datums (gepland) waarop een training is gedaan.
+function maakGedaan() {
+  state.gedaan = new Set(state.log.map((r) => r.gepland || r.datum));
+}
+
+const opties = () => {
+  const bw = P.blokWeek(state.blokstart, P.maandagVan(new Date()));
+  return { licht: bw === P.LICHTE_WEEK, alternatieven: state.alternatieven, blokWeek: bw };
+};
+
+/* ---------- opslag ---------- */
+
+const opslag = {
+  async weekplan() {
+    await DB.zet('weekplan', { week: state.weekVan, modus: state.modus, dagen: state.week });
+  },
+  async modus(m) {
+    state.modus = m;
+    state.week = P.standaardWeek(state.data, m);
+    await DB.zetInstelling('modus', m);
+    await opslag.weekplan();
+  },
+  // De lopende training (met rust) bewaren, zodat hij een herstart van de app overleeft.
+  actief: (() => {
+    let t;
+    return () => {
+      clearTimeout(t);
+      t = setTimeout(() => DB.zetInstelling('actief', state.actief).catch(fout), 150);
+    };
+  })(),
+  async training(A) {
+    const nu = Date.now();
+    const vandaagIso = P.isoDatum(new Date());
+    const perOefening = {};
+    A.items.forEach((it) =>
+      it.sets.forEach((s) => {
+        if (!s.klaar) return;
+        (perOefening[s.ex] ||= []).push({ kg: s.kg, herhalingen: s.herh, klaar: true });
+      })
+    );
+    const records = Object.entries(perOefening).map(([oefening, sets], i) => ({
+      id: `${vandaagIso}-${A.letter}-${oefening}-${nu}`,
+      datum: vandaagIso,
+      gepland: A.datum,
+      training: A.letter,
+      oefening,
+      sets,
+      tijdstempel: nu + i,
+    }));
+    await DB.zet('trainingslog', records);
+    await DB.zetInstelling('actief', null);
+    state.log.push(...records);
+    state.actief = null;
+    maakLogboek();
+    maakGedaan();
+    return records.length;
+  },
+  async meting(rec) {
+    const bestaand = state.lichaam.find((r) => r.datum === rec.datum) || { datum: rec.datum };
+    const nieuw = { ...bestaand, ...rec };
+    await DB.zet('lichaam', nieuw);
+    state.lichaam = state.lichaam.filter((r) => r.datum !== rec.datum).concat(nieuw);
+  },
+  async nieuwBlok(alternatieven) {
+    state.blokstart = P.isoDatum(P.maandagVan(new Date()));
+    state.alternatieven = alternatieven;
+    await DB.zet('instellingen', [
+      { sleutel: 'blokstart', waarde: state.blokstart },
+      { sleutel: 'alternatieven', waarde: alternatieven },
+    ]);
+  },
+  async gewichten(g) {
+    state.gewichten = { ...P.STANDAARD_GEWICHTEN, ...g };
+    P.stelGewichtenIn(state.gewichten);
+    await DB.zetInstelling('gewichten', state.gewichten);
+  },
+  async video(id, url) {
+    if (url) state.videos[id] = url;
+    else delete state.videos[id];
+    state.data.ex[id].videoUrl = url || '';
+    await DB.zetInstelling('videos', state.videos);
+  },
+};
+
+function fout(e) {
+  console.error(e);
+  toast('Opslaan lukte niet. Probeer het nog eens.');
+}
+
+/* ---------- week ---------- */
+
+// Nieuwe week: haal het plan op of maak het. Een gemiste training schuift door.
+async function controleerWeek() {
+  const nu = new Date();
+  const ma = P.isoDatum(P.maandagVan(nu));
+  if (state.weekVan !== ma) {
+    state.weekVan = ma;
+    const r = await DB.haal('weekplan', ma);
+    state.week = r ? r.dagen : P.standaardWeek(state.data, state.modus);
+    if (!r) await opslag.weekplan();
+    state.gekozen = P.dagIndex(nu);
+  }
+  const maandag = P.maandagVan(nu);
+  const gedaanIdx = new Set(state.week.map((_, i) => i).filter((i) => state.gedaan.has(P.isoDatum(P.plusDagen(maandag, i)))));
+  // Dagen van voor het eerste gebruik tellen niet als gemist.
+  state.week.forEach((_, i) => {
+    if (P.isoDatum(P.plusDagen(maandag, i)) < state.sinds) gedaanIdx.add(i);
+  });
+  // Een lopende training telt als niet gemist.
+  if (state.actief) {
+    const i = Math.round((new Date(state.actief.datum) - new Date(ma)) / 86400000);
+    if (i >= 0 && i < 7) gedaanIdx.add(i);
+  }
+  const { week: w, verschoven } = P.schuifDoor(state.week, P.dagIndex(nu), gedaanIdx);
+  if (verschoven.length) {
+    state.week = w;
+    await opslag.weekplan();
+    const v = verschoven[0];
+    toast(`Kracht ${v.letter} gemist, schuift door naar ${P.DAGNAMEN[v.naar]}`);
+  }
+}
+
+/* ---------- routering ---------- */
+
+const routes = {
+  vandaag,
+  week,
+  training,
+  instellingen,
+  eten: binnenkort('eten'),
+  voortgang: binnenkort('voortgang'),
+};
+
+let opruimen = null;
+let vorigeRoute = '';
+async function render() {
+  if (!state.data) return;
+  await controleerWeek();
+  const naam = location.hash.slice(1) || 'vandaag';
+  if (naam === 'training' && !state.actief) {
+    location.replace('#vandaag');
+    return;
+  }
+  if (opruimen) opruimen();
+  opruimen = null;
+  laag.innerHTML = '';
+  laag.onclick = null;
+  main.onclick = main.onkeydown = main.onchange = main.onsubmit = null;
+  // Opnieuw tekenen op hetzelfde scherm: geen intro-animatie.
+  main.classList.toggle('zelfde', naam === vorigeRoute);
+  vorigeRoute = naam;
+  const scherm = routes[naam] || vandaag;
+  opruimen = scherm(main, ctx) || null;
+}
+
+function go(naam) {
+  if (location.hash === '#' + naam) render();
+  else location.hash = naam;
+}
+
+const ctx = { state, P, DB, render, go, toast, ghost, laag, opslag, opties, fout };
+
+addEventListener('hashchange', () => {
+  render();
+  scrollTo(0, 0);
+});
+
+// Komt de app terug uit de achtergrond op een nieuwe dag, teken dan opnieuw.
+let laatsteDag = P.isoDatum(new Date());
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  const nu = P.isoDatum(new Date());
+  if (nu !== laatsteDag && location.hash !== '#training') {
+    laatsteDag = nu;
+    state.gekozen = P.dagIndex(new Date());
+    render();
+  }
+});
+
+/* ---------- laden ---------- */
+
+export async function laadUitDatabase() {
+  const [sinds, modus, blokstart, alternatieven, gewichten, videos, actief, log, lichaam] = await Promise.all([
+    DB.instelling('sinds', ''),
+    DB.instelling('modus', 3),
+    DB.instelling('blokstart', ''),
+    DB.instelling('alternatieven', false),
+    DB.instelling('gewichten', P.STANDAARD_GEWICHTEN),
+    DB.instelling('videos', {}),
+    DB.instelling('actief', null),
+    DB.alle('trainingslog'),
+    DB.alle('lichaam'),
+  ]);
+  state.sinds = sinds;
+  if (!state.sinds) {
+    state.sinds = P.isoDatum(new Date());
+    await DB.zetInstelling('sinds', state.sinds);
+  }
+  state.modus = modus === 2 ? 2 : 3;
+  state.blokstart = blokstart;
+  if (!state.blokstart) {
+    state.blokstart = P.isoDatum(P.maandagVan(new Date()));
+    await DB.zetInstelling('blokstart', state.blokstart);
+  }
+  state.alternatieven = !!alternatieven;
+  state.gewichten = { ...P.STANDAARD_GEWICHTEN, ...gewichten };
+  P.stelGewichtenIn(state.gewichten);
+  state.videos = videos || {};
+  state.data.oefeningen.forEach((x) => (x.videoUrl = state.videos[x.id] || x.videoUrl || ''));
+  state.actief = actief;
+  state.log = log;
+  state.lichaam = lichaam;
+  state.weekVan = '';
+  maakLogboek();
+  maakGedaan();
+}
+ctx.herlaad = async () => {
+  await laadUitDatabase();
+  await render();
+};
+
+async function start() {
+  zetSprite();
+  try {
+    const r = await fetch('data/oefeningen.json');
+    if (!r.ok) throw new Error(r.status);
+    state.data = await r.json();
+    state.data.ex = Object.fromEntries(state.data.oefeningen.map((x) => [x.id, x]));
+  } catch (e) {
+    main.innerHTML = '<p class="laden">De oefeningen konden niet laden. Vernieuw de pagina.</p>';
+    return;
+  }
+  try {
+    await laadUitDatabase();
+  } catch (e) {
+    console.error(e);
+    main.innerHTML = `<p class="laden">De opslag op dit toestel opent niet: ${String(e.message || e)}</p>`;
+    return;
+  }
+  DB.vraagBlijvendeOpslag();
+  await render();
+  registreerServiceWorker();
+}
+
+/* ---------- offline en updates ---------- */
+
+// De service worker bewaart de app-bestanden op het toestel. Staat er een nieuwe versie klaar,
+// dan verschijnt een melding. Pas na "Vernieuwen" neemt de nieuwe versie het over.
+function registreerServiceWorker() {
+  if (!('serviceWorker' in navigator)) return;
+  const melding = document.getElementById('update');
+  let wachtend = null;
+  const toon = (sw) => {
+    wachtend = sw;
+    melding.hidden = false;
+    requestAnimationFrame(() => melding.classList.add('aan'));
+  };
+  document.getElementById('vernieuw').onclick = () => {
+    if (!wachtend) return location.reload();
+    melding.querySelector('span').textContent = 'Bijwerken…';
+    wachtend.postMessage('activeer');
+  };
+  let herladen = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (herladen) return;
+    herladen = true;
+    location.reload();
+  });
+  navigator.serviceWorker
+    .register('sw.js')
+    .then((reg) => {
+      if (reg.waiting && navigator.serviceWorker.controller) toon(reg.waiting);
+      reg.addEventListener('updatefound', () => {
+        const nieuw = reg.installing;
+        nieuw?.addEventListener('statechange', () => {
+          // Alleen een melding als er al een versie draaide (niet bij de eerste installatie).
+          if (nieuw.state === 'installed' && navigator.serviceWorker.controller) toon(nieuw);
+        });
+      });
+      // Bij terugkeer in de app even kijken of er iets nieuws is.
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) reg.update().catch(() => {});
+      });
+    })
+    .catch((e) => console.warn('Service worker niet geregistreerd', e));
+}
+
+start();
