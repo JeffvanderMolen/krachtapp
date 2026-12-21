@@ -327,7 +327,36 @@ function go(naam) {
 
 const ctx = { state, P, E, DB, H, render, go, toast, ghost, laag, opslag, opties, fout };
 
-addEventListener('hashchange', () => {
+/* ---------- stappen via een link ---------- */
+
+// #stappen=8412 bewaart de stappen van vandaag; met &datum=2026-12-21 die van een andere dag.
+async function stappenUitLink() {
+  const m = /^#stappen=([^&]*)(?:&datum=(\d{4}-\d{2}-\d{2}))?$/.exec(location.hash);
+  if (!m) return false;
+  history.replaceState(null, '', '#home');
+  const vandaag = P.isoDatum(new Date());
+  const datum = m[2] || vandaag;
+  const n = P.leesStappen(m[1]);
+  if (n == null || n > 100000 || datum > vandaag) {
+    toast('De stappen in de link kloppen niet');
+    return true;
+  }
+  try {
+    await opslag.meting({ datum, stappen: n });
+    const dag = datum === vandaag ? 'vandaag' : datumVanIso(datum).toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' });
+    toast(`${n.toLocaleString('nl-NL')} stappen bewaard voor ${dag}`);
+  } catch (err) {
+    fout(err);
+  }
+  return true;
+}
+const datumVanIso = (iso) => {
+  const [j, mnd, d] = iso.split('-').map(Number);
+  return new Date(j, mnd - 1, d);
+};
+
+addEventListener('hashchange', async () => {
+  if (location.hash.startsWith('#stappen=')) await stappenUitLink();
   render();
   scrollTo(0, 0);
 });
@@ -436,8 +465,9 @@ async function start() {
     return;
   }
   DB.vraagBlijvendeOpslag();
-  // De app opent altijd op Home.
-  if (location.hash && location.hash !== '#home') history.replaceState(null, '', '#home');
+  // Stappen uit een link (zet zelf het adres terug op Home). Verder opent de app altijd op Home.
+  const viaLink = await stappenUitLink();
+  if (!viaLink && location.hash && location.hash !== '#home') history.replaceState(null, '', '#home');
   await render();
   registreerServiceWorker();
 }

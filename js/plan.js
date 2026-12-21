@@ -396,3 +396,11 @@ export function openstaand({ nu, week, lichaam, looplog, sinds }) {
   }
   return uit;
 }
+
+// Een getal uit een link, ook als een iOS-opdracht het opmaakt als 8.412, 8,412 of 8412,0.
+export function leesStappen(tekst) {
+  let s = decodeURIComponent(String(tekst)).replace(/\s/g, '');
+  s = s.replace(/[.,](?=\d{3}(?:\D|$))/g, ''); // scheidingsteken voor duizendtallen
+  s = s.replace(/[.,]\d*$/, ''); // decimalen weg
+  return /^\d+$/.test(s) ? Number(s) : null;
+}
