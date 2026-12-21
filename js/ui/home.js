@@ -190,12 +190,11 @@ function gewichtWidget(ctx, nu, taak) {
     ${taak ? '<button class="knop vol klein press" data-meet="gewicht">Wegen</button>' : `<em class="d">${gem ? nl(gem.kg) : '–'}<small>kg</small></em>`}</div>`;
 }
 
-function stappenWidget(ctx, nu, taak) {
+function stappenWidget(ctx, nu, invullen) {
   const { state, P } = ctx;
-  const vandaag = P.isoDatum(nu), gisteren = P.isoDatum(P.plusDagen(nu, -1));
-  const rec = state.lichaam.find((r) => r.datum === vandaag && r.stappen != null) || state.lichaam.find((r) => r.datum === gisteren && r.stappen != null);
-  return `<div class="kaart w-rij"><span class="wat"><small>Stappen ${rec && rec.datum === vandaag ? 'vandaag' : 'gisteren'}</small><b>doel 8.000 tot 10.000</b></span>
-    ${taak ? `<button class="knop vol klein press" data-open="stappen">Invullen</button>` : `<em class="d">${rec ? rec.stappen.toLocaleString('nl-NL') : '–'}</em>`}</div>`;
+  const rec = state.lichaam.find((r) => r.datum === P.isoDatum(nu) && r.stappen != null);
+  return `<div class="kaart w-rij"><span class="wat"><small>Stappen vandaag</small><b>doel 8.000 tot 10.000</b></span>
+    ${invullen || !rec ? `<button class="knop vol klein press" data-meet="stappen">Invullen</button>` : `<em class="d">${rec.stappen.toLocaleString('nl-NL')}</em>`}</div>`;
 }
 
 function hardlopenWidget(ctx, nu, taak) {
@@ -266,8 +265,8 @@ export function home(el, ctx) {
   const loopTaak = open.find((o) => o.soort === 'loop');
   const gewichtTaak = open.find((o) => o.soort === 'gewicht');
   const stappenTaak = open.find((o) => o.soort === 'stappen');
-  // Staan de stappen van vandaag er al (bijvoorbeeld via de link), dan toont de widget dat getal
-  // en gaat de vraag om gisteren naar Nog te doen.
+  // De stappenwidget is voor vandaag: het getal, of Invullen als het er nog niet staat.
+  // De vraag om gisteren staat altijd in Nog te doen.
   const stappenVandaag = state.lichaam.some((r) => r.datum === P.isoDatum(nu) && r.stappen != null);
   // Wat nergens anders bij past, bij de indeling van dit moment.
   const restVoor = (aan) => {
@@ -276,7 +275,7 @@ export function home(el, ctx) {
     if (tailleTaak && !eersteKeer && !aan.has('taille')) rest.push(tailleTaak);
     if (loopTaak && !aan.has('weekritme') && !aan.has('hardlopen')) rest.push(loopTaak);
     if (gewichtTaak && !eersteKeer && !aan.has('gewicht')) rest.push(gewichtTaak);
-    if (stappenTaak && (!aan.has('stappen') || stappenVandaag)) rest.push(stappenTaak);
+    if (stappenTaak) rest.push(stappenTaak);
     if (backupNodig) rest.push({ soort: 'backup' });
     return rest;
   };
@@ -303,7 +302,7 @@ export function home(el, ctx) {
       case 'volgende-stap': return volgendeStapWidget(ctx, nu);
       case 'nog-te-doen': return takenWidget(restVoor(aan));
       case 'gewicht': return gewichtWidget(ctx, nu, eersteKeer ? null : gewichtTaak);
-      case 'stappen': return stappenWidget(ctx, nu, stappenVandaag ? null : stappenTaak);
+      case 'stappen': return stappenWidget(ctx, nu, !stappenVandaag);
       case 'hardlopen': return hardlopenWidget(ctx, nu, aan.has('weekritme') ? null : loopTaak);
       default: return '';
     }

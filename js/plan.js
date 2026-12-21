@@ -399,8 +399,20 @@ export function openstaand({ nu, week, lichaam, looplog, sinds }) {
 
 // Een getal uit een link, ook als een iOS-opdracht het opmaakt als 8.412, 8,412 of 8412,0.
 export function leesStappen(tekst) {
-  let s = decodeURIComponent(String(tekst)).replace(/\s/g, '');
+  let s = String(tekst);
+  try { s = decodeURIComponent(s); } catch { /* geen geldige codering: neem de tekst zoals hij is */ }
+  s = s.replace(/\s/g, '');
   s = s.replace(/[.,](?=\d{3}(?:\D|$))/g, ''); // scheidingsteken voor duizendtallen
   s = s.replace(/[.,]\d*$/, ''); // decimalen weg
   return /^\d+$/.test(s) ? Number(s) : null;
+}
+
+// Stappen uit wat er op het klembord staat: een kaal getal ("8412", "8.412 stappen")
+// of de oude link (...#stappen=8412). Geeft null als er geen aantal in staat.
+export function stappenUitTekst(tekst) {
+  const t = String(tekst || '');
+  const link = /stappen=([^&\s]+)/.exec(t);
+  if (link) return leesStappen(link[1]);
+  const getal = /\d[\d.,\u00a0 ]*/.exec(t);
+  return getal ? leesStappen(getal[0].trim()) : null;
 }

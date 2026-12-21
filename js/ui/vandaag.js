@@ -12,6 +12,8 @@ const nl = (n, d = 1) => (Math.round(n * 10 ** d) / 10 ** d).toString().replace(
 export function meetBlad(ctx, iso = ctx.P.isoDatum(new Date()), focusVeld = 'taille') {
   const { state, P } = ctx;
   const gisteren = iso !== P.isoDatum(new Date());
+  // Plakken vraagt de klembord-API; die werkt alleen via https (dus niet op de testserver op wifi).
+  const kanPlakken = !!(navigator.clipboard && navigator.clipboard.readText && window.isSecureContext);
   const nu = state.lichaam.find((r) => r.datum === iso) || {};
   const veld = (naam, label, eenheid, waarde, hint) => `
     <label class="veld"><span>${label}</span>
@@ -24,7 +26,7 @@ export function meetBlad(ctx, iso = ctx.P.isoDatum(new Date()), focusVeld = 'tai
       ${veld('taille', 'Taille, op navelhoogte en nuchter', 'cm', nu.taille, 'bijvoorbeeld 98,5')}
       ${veld('gewicht', 'Gewicht', 'kg', nu.gewicht, 'bijvoorbeeld 91,4')}
       <label class="veld"><span>Stappen</span>
-        <span class="invoer"><input name="stappen" inputmode="numeric" autocomplete="off" value="${nu.stappen ?? ''}" placeholder="doel 8.000 tot 10.000"><em>stappen</em></span>
+        <span class="invoer"><input name="stappen" inputmode="numeric" autocomplete="off" value="${nu.stappen ?? ''}" placeholder="doel 8.000 tot 10.000"><em>stappen</em>${kanPlakken ? '<button type="button" class="knop plak press" data-plak>Plak</button>' : ''}</span>
       </label>
       <p class="fout" role="alert" hidden></p>
       <div class="blad-knoppen"><button type="button" class="knop glass press" data-annuleer>Annuleren</button><button class="knop glass tint press">Bewaren</button></div>
@@ -34,6 +36,31 @@ export function meetBlad(ctx, iso = ctx.P.isoDatum(new Date()), focusVeld = 'tai
   const form = blad.querySelector('form');
   form.querySelector(`[name=${focusVeld}]`).focus();
   blad.querySelector('[data-annuleer]').onclick = sluit;
+  // Plak het aantal stappen dat een iOS-opdracht naar het klembord kopieerde.
+  const plak = blad.querySelector('[data-plak]');
+  if (plak) plak.onclick = async () => {
+    const foutEl = form.querySelector('.fout');
+    let tekst = '';
+    try {
+      tekst = await navigator.clipboard.readText();
+    } catch {
+      foutEl.textContent = 'Plakken lukte niet. Houd het vak Stappen ingedrukt en kies Plak.';
+      foutEl.hidden = false;
+      return;
+    }
+    const n = P.stappenUitTekst(tekst);
+    if (n == null || n > 100000) {
+      foutEl.textContent = 'Op je klembord staat geen aantal stappen. Draai je opdracht opnieuw.';
+      foutEl.hidden = false;
+      return;
+    }
+    foutEl.hidden = true;
+    const veld = form.querySelector('[name=stappen]');
+    veld.value = n.toLocaleString('nl-NL');
+    veld.closest('.invoer').classList.remove('geplakt');
+    void veld.offsetWidth;
+    veld.closest('.invoer').classList.add('geplakt');
+  };
   form.onsubmit = async (e) => {
     e.preventDefault();
     const f = new FormData(form);
