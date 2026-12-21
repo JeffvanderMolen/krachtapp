@@ -24,6 +24,12 @@ export function instellingen(el, ctx) {
     <div class="bar"><a class="circle glass press" href="#home" aria-label="Terug naar Home">${icon('terug')}</a></div>
     <h1 class="d rise">Instellingen</h1>
 
+    <section class="kaart rise">
+      <h2 class="d">Home</h2>
+      <p>Kies welke widgets op Home staan en in welke volgorde. Kan ook door op Home een widget een halve seconde vast te houden.</p>
+      <button class="knop vlak press" data-act="home-aanpassen">Home aanpassen</button>
+    </section>
+
     <section class="kaart rise" style="animation-delay:.05s">
       <h2 class="d">Blok</h2>
       <p>Week ${Math.min(opt.blokWeek, P.BLOKWEKEN)} van ${P.BLOKWEKEN}, gestart op ${blokDatum}. Week ${P.LICHTE_WEEK} is een lichte week met een derde minder sets.${state.alternatieven ? ' Dit blok gebruik je de alternatieven.' : ''}</p>
@@ -269,6 +275,10 @@ export function instellingen(el, ctx) {
   el.onclick = async (e) => {
     const b = e.target.closest('button');
     if (!b) return;
+    if (b.dataset.act === 'home-aanpassen') {
+      state.homeAanpassen = true;
+      return ctx.go('home');
+    }
     if (b.dataset.act === 'export') maakBackup();
     else if (b.dataset.act === 'import') invoer.click();
     else if (b.dataset.film) filmBlad(b.dataset.film);

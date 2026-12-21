@@ -5,6 +5,7 @@ import * as E from './eten.js';
 import { zetSprite } from './ui/icons.js';
 import { vandaag } from './ui/vandaag.js';
 import { home } from './ui/home.js';
+import * as H from './home-indeling.js';
 import { week } from './ui/week.js';
 import { training } from './ui/training.js';
 import { instellingen } from './ui/instellingen.js';
@@ -91,6 +92,10 @@ const opties = () => {
 /* ---------- opslag ---------- */
 
 const opslag = {
+  async homeIndeling(indeling) {
+    state.homeIndeling = indeling;
+    await DB.zetInstelling(H.SLEUTEL, indeling);
+  },
   async weekplan() {
     await DB.zet('weekplan', { week: state.weekVan, modus: state.modus, dagen: state.week });
   },
@@ -296,6 +301,8 @@ async function render() {
   laag.innerHTML = '';
   laag.onclick = null;
   main.onclick = main.onkeydown = main.onchange = main.onsubmit = null;
+  main.onpointerdown = main.onpointermove = main.onpointerup = main.onpointercancel = main.oncontextmenu = null;
+  if (naam !== 'home') state.homeAanpassen = false;
   // Opnieuw tekenen op hetzelfde scherm: geen intro-animatie.
   main.classList.toggle('zelfde', naam === vorigeRoute);
   vorigeRoute = naam;
@@ -317,7 +324,7 @@ function go(naam) {
   else location.hash = naam;
 }
 
-const ctx = { state, P, E, DB, render, go, toast, ghost, laag, opslag, opties, fout };
+const ctx = { state, P, E, DB, H, render, go, toast, ghost, laag, opslag, opties, fout };
 
 addEventListener('hashchange', () => {
   render();
@@ -381,6 +388,10 @@ export async function laadUitDatabase() {
   state.eetlog = eetlog;
   state.weekmenu = menu;
   state.looplog = lopen;
+  // Indeling van Home. Migratie: een lege, kapotte of oudere indeling wordt geldig gemaakt en teruggeschreven.
+  const indeling = await DB.instelling(H.SLEUTEL, null);
+  state.homeIndeling = H.normaliseer(indeling);
+  if (!indeling || indeling.versie !== H.VERSIE) await DB.zetInstelling(H.SLEUTEL, state.homeIndeling);
   state.gerechten = [...state.gerechtenBasis, ...eigenGerechten.map((g) => ({ ...g, eigen: true }))];
   state.producten = E.voegSamen(state.productenBasis, eigenProducten);
   state.weekVan = '';

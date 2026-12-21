@@ -1,5 +1,5 @@
-// Scherm Home: in één oogopslag, zonder scrollen. Taille, vandaag, de week, eiwit en avondeten.
-// Open taken staan in de kaart waar ze bij horen; alleen wat nergens past krijgt één smalle regel bovenaan.
+// Scherm Home: een lijst van widgets die Jeffrey zelf indeelt (lang drukken of via Instellingen).
+// Open taken staan in de widget waar ze bij horen; wat nergens past komt in de widget Nog te doen.
 import { icon, esc } from './icons.js';
 import { zweef } from './nav.js';
 import { meetBlad, loopBlad } from './vandaag.js';
@@ -16,7 +16,7 @@ const hoofd = (t) => t.replace(/^./, (c) => c.toUpperCase());
 /* ---------- onderdelen ---------- */
 
 // Taille: getal links, trendlijn ernaast. Een open meting staat als knop in de kaart.
-function tailleKaart(ctx, taak) {
+export function tailleKaart(ctx, taak) {
   const { state, P } = ctx;
   const reeks = P.tailleReeks(state.lichaam);
   const knop = taak ? `<button class="knop vol press" data-meet="taille">${taak.dag === 'maandag' ? 'Meet vandaag' : 'Meet nu'}</button>` : '';
@@ -57,7 +57,7 @@ function tailleKaart(ctx, taak) {
 }
 
 // Vandaag in één regel, met de knop die erbij hoort.
-function vandaagRegel(ctx, nu) {
+export function vandaagRegel(ctx, nu) {
   const { state, P } = ctx;
   const vi = P.dagIndex(nu);
   const iso = P.isoDatum(nu);
@@ -102,7 +102,7 @@ function vandaagRegel(ctx, nu) {
 }
 
 // De week als strip, met reeks. Een loop die nog ingevuld moet worden staat hier.
-function weekKaart(ctx, nu, loopTaak) {
+export function weekKaart(ctx, nu, loopTaak) {
   const { state, P } = ctx;
   const ma = P.maandagVan(nu);
   const vi = P.dagIndex(nu);
@@ -133,30 +133,90 @@ function weekKaart(ctx, nu, loopTaak) {
   </section>`;
 }
 
-// Eiwit als ring, en wat er vanavond op tafel staat.
-function etenDuo(ctx, nu) {
+// Eiwit vandaag als kleine ring.
+function eiwitWidget(ctx, nu) {
   const { state, P, E } = ctx;
-  const iso = P.isoDatum(nu);
   const w = E.laatsteGewicht(state.lichaam);
   const doel = w && E.eiwitDoel(w.kg, state.eten.eiwitfactor);
-  const eiwit = E.eiwitOpDag(state.eetlog, iso);
-  const r = 38, omtrek = 2 * Math.PI * r, deel = doel ? Math.min(1, eiwit / doel) : 0;
-  const ring = `<svg viewBox="0 0 92 92" aria-hidden="true">
-    <circle cx="46" cy="46" r="${r}" fill="none" stroke="var(--line)" stroke-width="8"/>
-    ${deel ? `<circle cx="46" cy="46" r="${r}" fill="none" stroke="var(--acc)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${(omtrek * deel).toFixed(1)} ${omtrek.toFixed(1)}" transform="rotate(-90 46 46)"/>` : ''}
-    <text x="46" y="56" text-anchor="middle">${nl(eiwit, 0)}</text></svg>`;
+  const eiwit = E.eiwitOpDag(state.eetlog, P.isoDatum(nu));
+  const r = 24, o = 2 * Math.PI * r, deel = doel ? Math.min(1, eiwit / doel) : 0;
+  const ring = `<svg viewBox="0 0 54 54" aria-hidden="true"><circle cx="27" cy="27" r="${r}" fill="none" stroke="var(--line)" stroke-width="5"/>
+    ${deel ? `<circle cx="27" cy="27" r="${r}" fill="none" stroke="var(--acc)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(o * deel).toFixed(1)} ${o.toFixed(1)}" transform="rotate(-90 27 27)"/>` : ''}
+    <text x="27" y="35" text-anchor="middle">${nl(eiwit, 0)}</text></svg>`;
+  const tekst = doel
+    ? `<b>${nl(eiwit, 0)} van ${doel}\u00A0g eiwit</b><span>${eiwit >= doel ? 'doel gehaald' : `nog ${nl(doel - eiwit, 0)}\u00A0g vandaag`}</span>`
+    : `<b>${nl(eiwit, 0)}\u00A0g eiwit vandaag</b><span>vul je gewicht in voor een doel</span>`;
+  return `<a class="kaart w-rij press" href="#eten" aria-label="Eiwit vandaag">${ring}<span class="wat">${tekst}</span>${icon('verder')}</a>`;
+}
 
-  const ma = P.isoDatum(P.maandagVan(nu));
-  const id = E.menuVan(state.weekmenu, ma)[P.dagIndex(nu)];
+// Wat er vanavond op tafel staat, uit het weekmenu.
+function avondWidget(ctx, nu) {
+  const { state, P, E } = ctx;
+  const id = E.menuVan(state.weekmenu, P.isoDatum(P.maandagVan(nu)))[P.dagIndex(nu)];
   const g = id && state.gerechten.find((x) => x.id === id);
+  if (!g) return `<a class="kaart w-rij press" href="#weekmenu"><span class="wat"><small>Avondeten</small><b class="leeg">Nog niet gekozen</b></span><span class="w-actie">Kiezen</span></a>`;
   const opProduct = new Map(state.producten.map((p) => [p.id, p]));
-  const portie = g ? Math.round(E.portieVoorJou(g, state.eten, opProduct).eiwit) : 0;
-  return `<div class="h-duo">
-    <a class="kaart h-ring press" href="#eten" aria-label="Eiwit vandaag: ${nl(eiwit, 0)}${doel ? ` van ${doel}` : ''} gram">${ring}<small>${doel ? `van ${doel}\u00A0g eiwit` : 'g eiwit vandaag'}</small></a>
-    <a class="kaart h-avond press" href="#weekmenu"><small>Avondeten</small>${
-      g ? `<b>${esc(g.naam)}</b><em class="d">${portie}<small>g eiwit voor jou</small></em>` : '<b class="leeg">Nog niet gekozen</b><span>Kies in Weekmenu</span>'
-    }</a>
-  </div>`;
+  const portie = Math.round(E.portieVoorJou(g, state.eten, opProduct).eiwit);
+  return `<a class="kaart w-rij press" href="#weekmenu"><span class="wat"><small>Avondeten</small><b>${esc(g.naam)}</b></span><em class="d">${portie}<small>g eiwit</small></em></a>`;
+}
+
+// De eerstvolgende krachttraining: welke oefeningen worden zwaarder?
+function volgendeStapWidget(ctx, nu) {
+  const { state, P } = ctx;
+  const vi = P.dagIndex(nu);
+  const i = state.week.findIndex((x, d) => d >= vi && P.isTraining(x) && !state.gedaan.has(P.isoDatum(P.plusDagen(P.maandagVan(nu), d))));
+  const letter = i >= 0 ? state.week[i] : null;
+  if (!letter) return '';
+  const lijst = P.oefeningenVoor(state.data, letter, state.modus, ctx.opties());
+  const stappen = lijst
+    .map((o) => ({ o, ex: state.data.ex[o.id], v: P.voorstel(state.data.ex[o.id], o, state.logboek[o.id]) }))
+    .filter((x) => x.v.omhoog)
+    .slice(0, 2);
+  const kop = `<h2>Volgende stap · Kracht ${letter}${i === vi ? ', vandaag' : `, ${P.DAGNAMEN[i]}`}</h2>`;
+  if (!stappen.length) return `<section class="kaart w-stap">${kop}<p>Nog niets zwaarder. Haal je bij alle sets het hoogste aantal, dan gaat het gewicht omhoog.</p></section>`;
+  return `<section class="kaart w-stap">${kop}<ul>${stappen
+    .map(
+      ({ ex, v }) => `<li><span class="wat"><b>${esc(ex.naam)}</b><small>${esc(v.vorigeTekst ? `vorige keer ${v.vorigeTekst}` : 'alles gehaald')}</small></span>${
+        ex.lichaamsgewicht ? `<em class="d">+${P.inSeconden(ex) ? '5<small>s</small>' : '1'}</em>` : `<em class="d">${P.kg(v.kg)}<small>kg</small></em>`
+      }</li>`
+    )
+    .join('')}</ul></section>`;
+}
+
+function gewichtWidget(ctx, nu, taak) {
+  const { state, P } = ctx;
+  const gem = P.gemiddeldGewicht(state.lichaam, P.maandagVan(nu));
+  return `<div class="kaart w-rij"><span class="wat"><small>Gewicht, weekgemiddelde</small><b>${gem ? `${gem.aantal} van 3 deze week` : 'mik op 3 keer per week'}</b></span>
+    ${taak ? '<button class="knop vol klein press" data-meet="gewicht">Wegen</button>' : `<em class="d">${gem ? nl(gem.kg) : '–'}<small>kg</small></em>`}</div>`;
+}
+
+function stappenWidget(ctx, nu, taak) {
+  const { state, P } = ctx;
+  const vandaag = P.isoDatum(nu), gisteren = P.isoDatum(P.plusDagen(nu, -1));
+  const rec = state.lichaam.find((r) => r.datum === vandaag && r.stappen != null) || state.lichaam.find((r) => r.datum === gisteren && r.stappen != null);
+  return `<div class="kaart w-rij"><span class="wat"><small>Stappen ${rec && rec.datum === vandaag ? 'vandaag' : 'gisteren'}</small><b>doel 8.000 tot 10.000</b></span>
+    ${taak ? `<button class="knop vol klein press" data-open="stappen">Invullen</button>` : `<em class="d">${rec ? rec.stappen.toLocaleString('nl-NL') : '–'}</em>`}</div>`;
+}
+
+function hardlopenWidget(ctx, nu, taak) {
+  const { state, P } = ctx;
+  const ma = P.maandagVan(nu);
+  const km = V.kmPerWeek(state.looplog, [P.isoDatum(ma)])[0]?.waarde || 0;
+  const gepland = state.week.filter(P.isLoop).length;
+  const gedaan = state.week.map((_, i) => P.isoDatum(P.plusDagen(ma, i))).filter((d) => P.loopVan(state.looplog, d)).length;
+  return `<div class="kaart w-rij"><span class="wat"><small>Hardlopen deze week</small><b>${gedaan} van ${gepland} ${gepland === 1 ? 'loop' : 'lopen'}</b></span>
+    ${taak ? '<button class="knop vol klein press" data-loop>Invullen</button>' : `<em class="d">${nl(km)}<small>km</small></em>`}</div>`;
+}
+
+// Wat nergens anders bij past. Leeg: dan verschijnt de widget niet.
+function takenWidget(taken) {
+  if (!taken.length) return '';
+  const knop = (o) =>
+    o.soort === 'taille' ? '<button class="press" data-meet="taille">Taille meten</button>'
+      : o.soort === 'loop' ? '<button class="press" data-loop>Loop invullen</button>'
+        : o.soort === 'gewicht' ? '<button class="press" data-open="gewicht">Wegen</button>'
+          : '<button class="press" data-open="stappen">Stappen gisteren</button>';
+  return `<section class="kaart w-taken"><h2>Nog te doen</h2><div>${taken.map(knop).join('')}</div></section>`;
 }
 
 // Zonder metingen: een korte startlijst.
@@ -186,63 +246,172 @@ function startLijst(ctx, agendaGezien) {
 
 /* ---------- scherm ---------- */
 
+const omlaag = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+
 export function home(el, ctx) {
-  const { state, P, DB } = ctx;
+  const { state, P, DB, H } = ctx;
   const nu = new Date();
   const vi = P.dagIndex(nu);
   const opt = ctx.opties();
   const open = P.openstaand({ nu, week: state.week, lichaam: state.lichaam, looplog: state.looplog, sinds: state.sinds });
   const eersteKeer = !state.lichaam.some((r) => r.taille != null || r.gewicht != null);
 
-  // Taille op maandag zonder meting: in de taillekaart.
-  const tailleOpen = open.find((o) => o.soort === 'taille');
+  // Taken verdelen over de widgets waar ze bij horen; de rest gaat naar Nog te doen.
   const maandagVraag = vi === 0 && !P.tailleReeks(state.lichaam).some((r) => r.week === P.isoDatum(P.maandagVan(nu)));
-  const tailleTaak = maandagVraag ? { dag: 'maandag' } : tailleOpen ? { dag: 'later' } : null;
+  const tailleOpen = open.find((o) => o.soort === 'taille');
+  const tailleTaak = maandagVraag ? { soort: 'taille', dag: 'maandag' } : tailleOpen ? { ...tailleOpen, dag: 'later' } : null;
   const loopTaak = open.find((o) => o.soort === 'loop');
-  // Wegen en stappen hebben (nog) geen eigen kaart: één smalle regel bovenaan.
-  const los = open.filter((o) => o.soort === 'gewicht' || o.soort === 'stappen');
-  const regel =
-    los.length && !eersteKeer
-      ? `<div class="h-regel" role="group" aria-label="Nog te doen"><span>Nog te doen</span>${los
-          .map((o) => `<button class="press" data-open="${o.soort}">${o.soort === 'gewicht' ? 'Wegen' : 'Stappen gisteren'}</button>`)
-          .join('')}</div>`
-      : '';
+  const gewichtTaak = open.find((o) => o.soort === 'gewicht');
+  const stappenTaak = open.find((o) => o.soort === 'stappen');
+  // Wat nergens anders bij past, bij de indeling van dit moment.
+  const restVoor = (aan) => {
+    const rest = [];
+    // Zonder metingen staan taille en wegen in de startlijst.
+    if (tailleTaak && !eersteKeer && !aan.has('taille')) rest.push(tailleTaak);
+    if (loopTaak && !aan.has('weekritme') && !aan.has('hardlopen')) rest.push(loopTaak);
+    if (gewichtTaak && !eersteKeer && !aan.has('gewicht')) rest.push(gewichtTaak);
+    if (stappenTaak && !aan.has('stappen')) rest.push(stappenTaak);
+    return rest;
+  };
   const meldingen = [P.tempoMelding(state.lichaam, P.maandagVan(nu)), P.tailleStilstand(P.tailleReeks(state.lichaam))].filter(Boolean);
 
   const datum = nu.toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' });
   const blok = `week ${Math.min(opt.blokWeek, P.BLOKWEKEN)} van ${P.BLOKWEKEN}`;
-  const laatste = P.tailleReeks(state.lichaam).at(-1);
-  ctx.ghost(laatste ? String(Math.floor(laatste.taille)) : 'K');
 
-  const render = (agendaGezien) => {
+  // De html van één widget; leeg als hij nu niets te tonen heeft.
+  const widget = (id, aan, agendaGezien) => {
+    switch (id) {
+      case 'taille':
+        // Zonder metingen neemt de startlijst de plek van de taillekaart in.
+        if (eersteKeer) return startLijst(ctx, agendaGezien);
+        return tailleKaart(ctx, tailleTaak) + (meldingen.length ? `<p class="h-melding">${icon('let')}${esc(meldingen[0])}</p>` : '');
+      case 'vandaag': return vandaagRegel(ctx, nu);
+      case 'weekritme': return weekKaart(ctx, nu, loopTaak);
+      case 'avondeten': return avondWidget(ctx, nu);
+      case 'eiwit': return eiwitWidget(ctx, nu);
+      case 'volgende-stap': return volgendeStapWidget(ctx, nu);
+      case 'nog-te-doen': return takenWidget(restVoor(aan));
+      case 'gewicht': return gewichtWidget(ctx, nu, eersteKeer ? null : gewichtTaak);
+      case 'stappen': return stappenWidget(ctx, nu, stappenTaak);
+      case 'hardlopen': return hardlopenWidget(ctx, nu, aan.has('weekritme') ? null : loopTaak);
+      default: return '';
+    }
+  };
+  const widgetsHtml = (agendaGezien) => {
+    const ids = H.aanLijst(state.homeIndeling || H.standaard());
+    const aan = new Set(ids);
+    // Staat de taillekaart uit, dan staat de startlijst bovenaan.
+    return (eersteKeer && !aan.has('taille') ? startLijst(ctx, agendaGezien) : '') +
+    ids
+      .map((id) => {
+        const h = widget(id, aan, agendaGezien);
+        return h ? `<div class="widget" data-w="${id}">${h}</div>` : '';
+      })
+      .join('');
+  };
+
+  let agenda = false;
+  let negeerKlikTot = 0;
+
+  /* ---------- gewone stand ---------- */
+
+  function toonHome() {
+    const laatste = P.tailleReeks(state.lichaam).at(-1);
+    ctx.ghost(laatste ? String(Math.floor(laatste.taille)) : 'K');
     el.innerHTML = `<section class="scherm home"><div class="wrap">
       <div class="bar"><span>${hoofd(datum)} · ${blok}</span>
-        <a class="circle glass press" href="#instellingen" aria-label="Instellingen en backup">${icon('instel')}</a></div>
-      ${regel}
-      ${eersteKeer ? startLijst(ctx, agendaGezien) : tailleKaart(ctx, tailleTaak)}
-      ${meldingen.length && !eersteKeer ? `<p class="h-melding">${icon('let')}${esc(meldingen[0])}</p>` : ''}
-      ${vandaagRegel(ctx, nu)}
-      ${weekKaart(ctx, nu, loopTaak)}
-      ${eersteKeer ? '' : etenDuo(ctx, nu)}
+        <a class="circle glass press" href="#instellingen" aria-label="Instellingen, backup en Home aanpassen">${icon('instel')}</a></div>
+      ${widgetsHtml(agenda)}
     </div></section>${zweef('home')}`;
+    // Onthoud waar het menu begint: de aanpasmodus laat zien wat op het eerste scherm past.
+    const tabs = el.querySelector('.tabs');
+    if (tabs && scrollY === 0) state.homeMenuTop = tabs.getBoundingClientRect().top;
+  }
+
+  /* ---------- aanpasmodus ---------- */
+
+  function pastTot() {
+    const m = document.createElement('div');
+    m.className = 'h-meet';
+    m.style.width = `${el.clientWidth}px`;
+    m.innerHTML = `<section class="scherm home"><div class="wrap"><div class="bar"><span>.</span><span class="circle"></span></div>${widgetsHtml(agenda)}</div></section>`;
+    document.body.append(m);
+    const top = m.getBoundingClientRect().top;
+    const grens = state.homeMenuTop || innerHeight - 116;
+    const ids = [...m.querySelectorAll('.widget')].filter((w) => w.getBoundingClientRect().bottom - top <= grens).map((w) => w.dataset.w);
+    const alle = [...m.querySelectorAll('.widget')].map((w) => w.dataset.w);
+    m.remove();
+    // Het laatste id dat nog past, of null als alles past.
+    return ids.length < alle.length ? ids.at(-1) || null : null;
+  }
+
+  function toonAanpas() {
+    ctx.ghost('');
+    const ind = state.homeIndeling;
+    const actief = H.aanLijst(ind);
+    const uit = ind.widgets.filter((w) => !w.aan).map((w) => w.id);
+    const laatstePast = pastTot();
+    const rij = (id, i) => `<li class="aw" data-id="${id}">
+      <button class="greep" aria-label="Sleep ${H.NAAM[id]}">${icon('grip')}</button>
+      <span class="wat"><b>${H.NAAM[id]}</b><small>${H.UITLEG[id]}</small></span>
+      <button class="rk press" data-op="${id}" aria-label="${H.NAAM[id]} omhoog"${i === 0 ? ' disabled' : ''}>${icon('omhoog')}</button>
+      <button class="rk press" data-neer="${id}" aria-label="${H.NAAM[id]} omlaag"${i === actief.length - 1 ? ' disabled' : ''}>${omlaag}</button>
+      <button class="rk uit press" data-uit="${id}" aria-label="${H.NAAM[id]} verbergen">${icon('min')}</button>
+    </li>${id === laatstePast ? '<li class="einde-scherm" aria-hidden="true">Einde scherm, hieronder scrollen</li>' : ''}`;
+    el.innerHTML = `<section class="scherm aanpas"><div class="wrap">
+      <h1 class="d">Home</h1>
+      <p class="ondertitel">Sleep aan het handvat of gebruik de pijlen.</p>
+      <h2 class="aw-kop">Op Home</h2>
+      ${actief.length ? `<ul class="aw-lijst" id="aw">${actief.map(rij).join('')}</ul>` : '<p class="aw-leeg">Home is leeg. Voeg hieronder widgets toe.</p>'}
+      ${uit.length ? `<h2 class="aw-kop">Toevoegen</h2><ul class="aw-lijst">${uit
+        .map((id) => `<li class="aw af"><span class="greep" aria-hidden="true"></span><span class="wat"><b>${H.NAAM[id]}</b><small>${H.UITLEG[id]}</small></span>
+          <button class="rk aan press" data-aan="${id}" aria-label="${H.NAAM[id]} toevoegen">${icon('plus')}</button></li>`)
+        .join('')}</ul>` : ''}
+      <button class="knop vlak press herstel" data-act="herstel">Standaard herstellen</button>
+    </div></section>
+    <div class="zweef"><div class="wrap"><button class="knop glass tint press klaar-knop" data-act="klaar">Klaar</button></div></div>`;
+  }
+
+  const teken = () => (state.homeAanpassen ? toonAanpas() : toonHome());
+  const bewaar = async (nieuw, focus) => {
+    try {
+      await ctx.opslag.homeIndeling(nieuw);
+    } catch (err) {
+      ctx.fout(err);
+    }
+    toonAanpas();
+    if (focus) el.querySelector(focus)?.focus();
   };
-  render(false);
-  if (eersteKeer) DB.instelling('agenda-gezien', false).then((g) => g && render(true), () => {});
+  const openAanpas = () => {
+    state.homeAanpassen = true;
+    scrollTo(0, 0);
+    toonAanpas();
+  };
+
+  teken();
+  if (eersteKeer && !state.homeAanpassen) DB.instelling('agenda-gezien', false).then((g) => { agenda = g; if (g && !state.homeAanpassen) toonHome(); }, () => {});
+
+  /* ---------- tikken ---------- */
 
   el.onclick = (e) => {
+    if (Date.now() < negeerKlikTot) {
+      e.preventDefault();
+      return;
+    }
+    if (state.homeAanpassen) return klikAanpas(e);
     if (e.target.closest('[data-agenda]')) {
       // De link opent het agendabestand; onthoud dat deze stap gezien is.
-      DB.zetInstelling('agenda-gezien', true).then(() => render(true), ctx.fout);
+      DB.zetInstelling('agenda-gezien', true).then(() => { agenda = true; toonHome(); }, ctx.fout);
       return;
     }
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.meet) return meetBlad(ctx, P.isoDatum(nu), b.dataset.meet);
     if (b.dataset.open) {
-      const o = los.find((x) => x.soort === b.dataset.open);
-      return meetBlad(ctx, o.soort === 'stappen' ? o.datum : P.isoDatum(nu), o.soort);
+      const o = open.find((x) => x.soort === b.dataset.open);
+      return meetBlad(ctx, o && o.soort === 'stappen' ? o.datum : P.isoDatum(nu), b.dataset.open);
     }
-    if (b.dataset.loop !== undefined) return loopBlad(ctx, loopTaak.datum, loopTaak.plan);
+    if (b.dataset.loop !== undefined) return loopTaak && loopBlad(ctx, loopTaak.datum, loopTaak.plan);
     if (b.dataset.dag) {
       state.gekozen = +b.dataset.dag;
       state.dagVast = true;
@@ -266,5 +435,108 @@ export function home(el, ctx) {
       state.gekozen = vi;
       ctx.go('vandaag');
     }
+  };
+
+  function klikAanpas(e) {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const ind = state.homeIndeling;
+    const ids = H.aanLijst(ind);
+    if (b.dataset.act === 'klaar') {
+      state.homeAanpassen = false;
+      scrollTo(0, 0);
+      return toonHome();
+    }
+    if (b.dataset.act === 'herstel') return bewaar(H.standaard());
+    if (b.dataset.op) return bewaar(H.verplaats(ind, b.dataset.op, ids.indexOf(b.dataset.op) - 1), `[data-op="${b.dataset.op}"]:not(:disabled)`);
+    if (b.dataset.neer) return bewaar(H.verplaats(ind, b.dataset.neer, ids.indexOf(b.dataset.neer) + 1), `[data-neer="${b.dataset.neer}"]:not(:disabled)`);
+    if (b.dataset.uit) return bewaar(H.zetUit(ind, b.dataset.uit));
+    if (b.dataset.aan) return bewaar(H.zetAan(ind, b.dataset.aan));
+  }
+
+  /* ---------- lang drukken en slepen (pointer events, zonder library) ---------- */
+
+  let druk = null;
+  let sleep = null;
+
+  el.onpointerdown = (e) => {
+    if (!state.homeAanpassen) {
+      // Lang drukken: een halve seconde stil houden op een widget opent de aanpasmodus.
+      const w = e.target.closest('.widget');
+      if (!w || e.button > 0) return;
+      w.classList.add('drukt');
+      const stop = () => {
+        clearTimeout(druk?.t);
+        w.classList.remove('drukt');
+        druk = null;
+      };
+      druk = {
+        x: e.clientX, y: e.clientY, stop,
+        t: setTimeout(() => {
+          stop();
+          negeerKlikTot = Date.now() + 700; // de klik van het loslaten telt niet
+          navigator.vibrate?.(15);
+          openAanpas();
+        }, 500),
+      };
+      return;
+    }
+    // Slepen aan het handvat. Alleen het handvat houdt scrollen tegen (touch-action: none in de css).
+    const g = e.target.closest('.greep');
+    const rij = g && g.closest('.aw:not(.af)');
+    if (!rij) return;
+    e.preventDefault();
+    try {
+      g.setPointerCapture(e.pointerId);
+    } catch {
+      /* geen echte aanwijzer */
+    }
+    const rijen = [...el.querySelectorAll('#aw .aw')];
+    const van = rijen.indexOf(rij);
+    sleep = { rij, rijen, van, naar: van, startY: e.clientY + scrollY, y: e.clientY, stap: rij.getBoundingClientRect().height + 8 };
+    rij.classList.add('sleept');
+    el.querySelector('.einde-scherm')?.classList.add('weg');
+    const rand = () => {
+      if (!sleep) return;
+      // Dichtbij de boven- of onderkant scrolt de pagina mee.
+      if (sleep.y < 90) scrollBy(0, -8);
+      else if (sleep.y > innerHeight - 170) scrollBy(0, 8);
+      tekenSleep();
+      sleep.raf = requestAnimationFrame(rand);
+    };
+    sleep.raf = requestAnimationFrame(rand);
+  };
+
+  function tekenSleep() {
+    const s = sleep;
+    const dy = s.y + scrollY - s.startY;
+    s.rij.style.transform = `translateY(${dy}px)`;
+    s.naar = Math.max(0, Math.min(s.rijen.length - 1, s.van + Math.round(dy / s.stap)));
+    s.rijen.forEach((r, i) => {
+      if (r === s.rij) return;
+      const schuif = s.van < s.naar && i > s.van && i <= s.naar ? -s.stap : s.van > s.naar && i < s.van && i >= s.naar ? s.stap : 0;
+      r.style.transform = schuif ? `translateY(${schuif}px)` : '';
+    });
+  }
+
+  el.onpointermove = (e) => {
+    if (druk && Math.hypot(e.clientX - druk.x, e.clientY - druk.y) > 8) druk.stop();
+    if (sleep) {
+      sleep.y = e.clientY;
+      tekenSleep();
+    }
+  };
+  el.onpointerup = el.onpointercancel = () => {
+    druk?.stop();
+    if (!sleep) return;
+    cancelAnimationFrame(sleep.raf);
+    const { rij, van, naar } = sleep;
+    sleep = null;
+    if (van === naar) return toonAanpas();
+    bewaar(H.verplaats(state.homeIndeling, rij.dataset.id, naar));
+  };
+  // Geen menu met "kopiëren" of een linkvoorbeeld bij lang drukken.
+  el.oncontextmenu = (e) => {
+    if (e.target.closest('.widget, .greep')) e.preventDefault();
   };
 }
