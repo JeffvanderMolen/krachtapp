@@ -655,8 +655,8 @@
    "B",
    "rust",
    "C",
-   "run-lang",
-   "rust"
+   "rust",
+   "run-lang"
   ],
   "2": [
    "A",

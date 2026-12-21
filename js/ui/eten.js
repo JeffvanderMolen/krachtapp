@@ -1,5 +1,6 @@
 // Scherm Eten: per maaltijd producten met een hoeveelheid, en een eiwitteller voor de dag.
 // Geen calorieën en geen handmethode: alles in g, ml, el, tl, stuks of schep.
+import { meetBlad } from './vandaag.js';
 import { icon, esc } from './icons.js';
 import { zweef } from './nav.js';
 import { openBlad } from './blad.js';
@@ -76,10 +77,15 @@ export function eten(el, ctx) {
   const start = `<button class="start glass tint press" data-voeg="${nu}">${nuNaam} toevoegen<span class="circle">${icon('plus')}</span></button>`;
 
   el.innerHTML = `<section class="scherm eten"><div class="wrap">
-    <div class="bar rise">
-      <button class="circle glass press" data-dag="-1" aria-label="Vorige dag">${icon('terug')}</button>
-      <span>${dagWoord} · ${datumTekst}</span>
-      <button class="circle glass press" data-dag="1" aria-label="Volgende dag"${dag === vandaagIso ? ' disabled' : ''}>${icon('verder')}</button>
+    <div class="bar eten-bar">
+      <span>${dag < P.isoDatum(P.plusDagen(new Date(), -2)) ? `${dagWoord} · ` : ''}${datumTekst}</span>
+      <div class="seg m-seg dag-seg" role="group" aria-label="Dag">${[-2, -1, 0]
+        .map((n) => {
+          const iso = P.isoDatum(P.plusDagen(new Date(), n));
+          const naam = n === 0 ? 'Vandaag' : n === -1 ? 'Gisteren' : P.DAGNAMEN[P.dagIndex(P.plusDagen(new Date(), n))].slice(0, 2).replace(/^./, (c) => c.toUpperCase());
+          return `<button class="press" data-dagiso="${iso}" aria-pressed="${iso === dag}"${n === -2 ? ` aria-label="${P.DAGNAMEN[P.dagIndex(P.plusDagen(new Date(), n))]}"` : ''}>${naam}</button>`;
+        })
+        .join('')}</div>
     </div>
     ${etenSub('eten')}
     <div class="teller rise" style="animation-delay:.06s">
@@ -88,18 +94,22 @@ export function eten(el, ctx) {
         doel
           ? `<p>${binnen ? `Doel van ${doel} g gehaald.` : `Nog <b>${nl(Math.max(0, doel - eiwit))} g</b> tot je doel van ${doel} g.`}</p>
              <div class="balk${binnen ? ' vol' : ''}" role="progressbar" aria-label="Eiwit van je doel" aria-valuemin="0" aria-valuemax="${doel}" aria-valuenow="${eiwit}"><i style="--deel:${deel}"></i></div>`
-          : `<p>Vul bij Meten op Vandaag je gewicht in, dan rekent de app je eiwitdoel uit.</p>`
+          : `<p>Vul je gewicht in, dan rekent de app je eiwitdoel uit.</p>
+             <button class="knop vlak press" data-weeg>${icon('plus')}Gewicht invullen</button>`
       }
     </div>
     ${blokken}
   </div></section>${zweef('eten', start)}`;
 
   el.onclick = (e) => {
-    const d = e.target.closest('[data-dag]');
-    if (d && !d.disabled) {
-      const nieuw = P.isoDatum(P.plusDagen(datum, Number(d.dataset.dag)));
-      state.etenDag = nieuw > vandaagIso ? vandaagIso : nieuw;
+    const d = e.target.closest('[data-dagiso]');
+    if (d) {
+      state.etenDag = d.dataset.dagiso;
       ctx.render();
+      return;
+    }
+    if (e.target.closest('[data-weeg]')) {
+      meetBlad(ctx, vandaagIso, 'gewicht');
       return;
     }
     const mb = e.target.closest('[data-menu]');

@@ -1,4 +1,4 @@
-// Scherm Training loggen: één oefening per scherm, omhoog vegen naar de volgende.
+// Scherm Training loggen: één oefening per scherm, opzij vegen of de pijlknoppen naar de volgende.
 // De rusttimer werkt met een eindtijd (tijdstempel), zodat hij klopt na een tijd op de achtergrond.
 import { icon, esc } from './icons.js';
 import { vraag } from './blad.js';
@@ -51,7 +51,7 @@ export function training(el, ctx) {
     const omhoog = v.omhoog
       ? `<span class="chip">${e.lichaamsgewicht ? (sec ? '+5 s' : '+1') : '+' + P.kg(P.stapGrootte(e))}</span>`
       : '';
-    const volgende = A.items[i + 1] ? `Veeg omhoog: ${esc(ex(A.items[i + 1]).naam.toLowerCase())}` : 'Veeg omhoog om af te ronden';
+    const volgende = A.items[i + 1] ? `Hierna ${esc(ex(A.items[i + 1]).naam.toLowerCase())}` : 'Hierna afronden';
     return `<div class="wrap">
       <h2 class="d">${esc(e.naam)}</h2>
       <p class="meta">${i + 1} van ${A.items.length} · ${it.doel.sets} × ${P.bereik(it.doel)}${sec ? ' s' : ''}${it.doel.per ? ' ' + esc(it.doel.per) : ''} · rust ${P.tijd(it.doel.rust)}</p>
@@ -72,7 +72,11 @@ export function training(el, ctx) {
         <button class="glass press" data-act="wissel">${icon('wissel')}${esc(D.ex[e.alt].naam)}</button>
       </div>
       ${it.tips ? `<ul class="tips">${e.tips.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
-      <p class="veeg">${icon('omhoog')}${volgende}</p>
+      <div class="ex-nav">
+        <button class="circle press" data-naar="${i - 1}" aria-label="Vorige oefening"${i === 0 ? ' disabled' : ''}>${icon('terug')}</button>
+        <p>${volgende}</p>
+        <button class="circle press" data-naar="${i + 1}" aria-label="${A.items[i + 1] ? 'Volgende oefening' : 'Naar afronden'}">${icon('verder')}</button>
+      </div>
     </div>`;
   }
 
@@ -83,6 +87,7 @@ export function training(el, ctx) {
       <p>${k} van ${totaal()} sets afgevinkt.</p>
       <button class="knop glass tint press" data-act="afronden">Training afronden</button>
       <button class="knop glass press stoppen" data-act="stoppen">Stoppen zonder bewaren</button>
+      <button class="knop vlak press" data-naar="${A.items.length - 1}">${icon('terug')}Terug naar ${esc(ex(A.items[A.items.length - 1]).naam.toLowerCase())}</button>
     </div>`;
   }
 
@@ -267,7 +272,7 @@ export function training(el, ctx) {
 
   function naarOefening(i) {
     const art = reel.querySelector(`[data-ex="${i}"]`);
-    if (art) reel.scrollTo({ top: art.offsetTop, behavior: stil() ? 'auto' : 'smooth' });
+    if (art) reel.scrollTo({ left: art.offsetLeft, behavior: stil() ? 'auto' : 'smooth' });
   }
 
   const kijker = new IntersectionObserver(
@@ -319,6 +324,7 @@ export function training(el, ctx) {
     const art = b.closest('[data-ex]');
     const i = art ? +art.dataset.ex : huidig;
 
+    if (b.dataset.naar !== undefined) return naarOefening(+b.dataset.naar);
     if (b.dataset.kg) return wijzig('kg', +b.dataset.kg);
     if (b.dataset.herh) return wijzig('herh', +b.dataset.herh);
 
@@ -439,7 +445,7 @@ export function training(el, ctx) {
   tekenDock();
   if (huidig > 0) {
     const art = reel.querySelector(`[data-ex="${huidig}"]`);
-    if (art) reel.scrollTop = art.offsetTop;
+    if (art) reel.scrollLeft = art.offsetLeft;
   }
   if (A.rust) {
     // Terug in een lopende rust (bijvoorbeeld na Vandaag bekijken).

@@ -21,7 +21,7 @@ export function instellingen(el, ctx) {
   const oefeningen = [...state.data.oefeningen].sort((a, b) => (gebruikt.has(b.id) - gebruikt.has(a.id)) || a.naam.localeCompare(b.naam, 'nl'));
 
   el.innerHTML = `<section class="scherm instel"><div class="wrap">
-    <div class="bar"><a class="circle glass press" href="#vandaag" aria-label="Terug naar Vandaag">${icon('terug')}</a></div>
+    <div class="bar"><a class="circle glass press" href="#home" aria-label="Terug naar Home">${icon('terug')}</a></div>
     <h1 class="d rise">Instellingen</h1>
 
     <section class="kaart rise" style="animation-delay:.05s">

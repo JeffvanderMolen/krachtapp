@@ -4,6 +4,7 @@ import * as DB from './db.js';
 import * as E from './eten.js';
 import { zetSprite } from './ui/icons.js';
 import { vandaag } from './ui/vandaag.js';
+import { home } from './ui/home.js';
 import { week } from './ui/week.js';
 import { training } from './ui/training.js';
 import { instellingen } from './ui/instellingen.js';
@@ -238,7 +239,9 @@ async function controleerWeek() {
     state.weekVan = ma;
     const r = await DB.haal('weekplan', ma);
     state.week = r ? r.dagen : P.standaardWeek(state.data, state.modus);
-    if (!r) await opslag.weekplan();
+    const oud = r && r.modus === 3 && P.isOudeStandaard(r.dagen);
+    if (oud) state.week = P.standaardWeek(state.data, 3);
+    if (!r || oud) await opslag.weekplan();
     state.gekozen = P.dagIndex(nu);
   }
   const maandag = P.maandagVan(nu);
@@ -264,6 +267,7 @@ async function controleerWeek() {
 /* ---------- routering ---------- */
 
 const routes = {
+  home,
   vandaag,
   week,
   training,
@@ -282,9 +286,9 @@ let vorigeRoute = '';
 async function render() {
   if (!state.data || !state.gedaan) return; // nog aan het laden
   await controleerWeek();
-  const naam = location.hash.slice(1) || 'vandaag';
+  const naam = location.hash.slice(1) || 'home';
   if ((naam === 'training' && !state.actief) || (naam === 'finisher' && !state.finisher) || (naam === 'gerecht' && !state.gerechtId)) {
-    location.replace('#vandaag');
+    location.replace('#home');
     return;
   }
   if (opruimen) opruimen();
@@ -295,7 +299,7 @@ async function render() {
   // Opnieuw tekenen op hetzelfde scherm: geen intro-animatie.
   main.classList.toggle('zelfde', naam === vorigeRoute);
   vorigeRoute = naam;
-  const scherm = routes[naam] || vandaag;
+  const scherm = routes[naam] || home;
   opruimen = scherm(main, ctx) || null;
   // De navigatie binnen Eten scrolt op een smal scherm: zet de actieve knop in beeld, zonder de pagina te verschuiven.
   // Rijen die opzij scrollen (navigatie in Eten, filters): zet de actieve knop in beeld, zonder de pagina te verschuiven.
@@ -416,6 +420,8 @@ async function start() {
     return;
   }
   DB.vraagBlijvendeOpslag();
+  // De app opent altijd op Home.
+  if (location.hash && location.hash !== '#home') history.replaceState(null, '', '#home');
   await render();
   registreerServiceWorker();
 }

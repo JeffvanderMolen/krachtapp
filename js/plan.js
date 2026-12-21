@@ -37,6 +37,11 @@ export function standaardWeek(data, modus) {
   return [...data.weekplan[String(modus)]];
 }
 
+// Tot versie 14 stond de lange loop in modus 3 op zaterdag, direct na Kracht C.
+// Een opgeslagen week die nog precies zo is, krijgt de nieuwe standaard.
+const OUDE_STANDAARD_3 = ['A', 'run-rustig', 'B', 'rust', 'C', 'run-lang', 'rust'];
+export const isOudeStandaard = (dagen) => dagen.length === 7 && dagen.every((x, i) => x === OUDE_STANDAARD_3[i]);
+
 // Verwissel wat er op twee dagen staat. Geeft een nieuwe week terug.
 export function verplaats(week, van, naar) {
   const w = [...week];
@@ -310,6 +315,27 @@ export function finisherFase(start, nu) {
   return inRonde < werk
     ? { fase: 'werk', ronde: ronde + 1, over: werk - inRonde, duur: werk }
     : { fase: 'rust', ronde: ronde + 1, over: werk + rust - inRonde, duur: rust };
+}
+
+/* ---------- trainingsduur ---------- */
+
+// Geschatte duur van een training, in minuten, inclusief rust en eventueel de finisher.
+// Aanname per set: 3 seconden per herhaling plus 15 seconden om klaar te gaan staan.
+// Na elke set volgt de rust van de oefening, behalve na de allerlaatste set.
+export const DUUR = { perHerhaling: 3, klaarstaan: 15 };
+export function trainingsduur(lijst, exVan, letter) {
+  let sec = 0;
+  let sets = 0;
+  lijst.forEach((o) => {
+    const gem = (o.min + o.max) / 2;
+    const set = inSeconden(exVan(o.id)) ? gem : gem * DUUR.perHerhaling;
+    sec += o.sets * (set + DUUR.klaarstaan + o.rust);
+    sets += o.sets;
+  });
+  if (lijst.length) sec -= lijst[lijst.length - 1].rust;
+  const kracht = Math.round(sec / 60);
+  const fin = heeftFinisher(letter) ? Math.round((FINISHER.klaarmaken + FINISHER.rondes * (FINISHER.werk + FINISHER.rust)) / 60) : 0;
+  return { kracht, finisher: fin, totaal: kracht + fin, sets };
 }
 
 /* ---------- lopen ---------- */

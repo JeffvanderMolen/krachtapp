@@ -56,9 +56,8 @@ button{border:0;background:none;cursor:pointer;touch-action:manipulation}
 @keyframes float{to{transform:translateY(40px) rotate(-3deg)}}
 #main{position:relative;z-index:1}
 
-.rise{animation:rise .7s var(--uit) both}
-@keyframes rise{from{opacity:0;transform:translateY(16px)}}
-.zelfde .rise{animation:none}
+/* Inhoud staat er meteen bij openen: geen inloopanimatie (review 21 december 2026). */
+.rise{animation:none}
 
 /* ---------- gedeeld ---------- */
 .scherm{padding:calc(14px + var(--top)) 18px calc(200px + var(--bottom))}
@@ -145,9 +144,9 @@ button{border:0;background:none;cursor:pointer;touch-action:manipulation}
 
 /* ---------- Training ---------- */
 .training{position:fixed;inset:0;z-index:1}
-.reel{height:100%;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none}
+.reel{height:100%;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior:contain;scrollbar-width:none}
 .reel::-webkit-scrollbar{display:none}
-.ex{position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden}
+.ex{position:relative;flex:0 0 100%;height:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow-x:hidden;overflow-y:auto;scrollbar-width:none}
 .ex>.wrap{height:100%;padding:calc(80px + var(--top)) 18px 0;display:flex;flex-direction:column}
 .boven{position:fixed;top:calc(10px + var(--top));left:0;right:0;z-index:30;pointer-events:none}
 .boven .wrap{display:flex;justify-content:space-between;align-items:center;padding:0 14px;pointer-events:auto;gap:8px}
@@ -173,13 +172,16 @@ button{border:0;background:none;cursor:pointer;touch-action:manipulation}
 .links{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
 .links .glass{min-height:48px;border-radius:999px;padding:0 16px;display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:15px;text-decoration:none}
 .tips{margin-top:12px;padding-left:20px;font-size:16px;display:grid;gap:6px}
-.veeg{margin-top:auto;margin-bottom:calc(176px + var(--bottom));display:flex;align-items:center;justify-content:center;gap:6px;color:var(--mute);font-weight:600;font-size:14px;min-height:24px}
-.veeg .i{animation:duw 1.8s ease-in-out infinite}
-@keyframes duw{50%{transform:translateY(-5px)}}
+/* Wisselen van oefening: opzij vegen of de pijlknoppen. Effen knoppen, want ze schuiven mee met de inhoud. */
+.ex-nav{margin-top:auto;margin-bottom:calc(150px + var(--bottom));display:flex;align-items:center;gap:10px}
+.ex-nav p{flex:1;min-width:0;text-align:center;color:var(--mute);font-weight:600;font-size:14px;line-height:1.25}
+.ex-nav .circle{background:var(--surf);color:var(--ink)}
+.ex-nav .circle:disabled{opacity:.3}
 .ex.eind>.wrap{justify-content:center;padding-bottom:calc(120px + var(--bottom))}
 .eind h2{font-size:72px}
 .eind p{color:var(--mute);font-weight:600;margin-top:10px;font-size:18px}
 .eind .knop{margin-top:24px;min-height:64px;font:800 24px "Saira XC",sans-serif;width:100%}
+.eind .knop.vlak{min-height:52px;font:600 16px -apple-system,sans-serif;margin-top:14px}
 
 .dock{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:0 12px calc(12px + var(--bottom));pointer-events:none;transition:transform .5s var(--uit),opacity .3s}
 .dock.weg{transform:translateY(130%);opacity:0}
@@ -224,10 +226,8 @@ button{border:0;background:none;cursor:pointer;touch-action:manipulation}
 
 
 /* ---------- stap 4: metingen, blok, formulieren, instellingen ---------- */
-.draw{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.6s .3s cubic-bezier(.65,0,.35,1) forwards}
-@keyframes draw{to{stroke-dashoffset:0}}
-.pop{transform:scale(0);transform-origin:center;transform-box:fill-box;animation:pop .5s 1.75s var(--veer) forwards}
-@keyframes pop{to{transform:scale(1)}}
+.draw{stroke-dasharray:1;stroke-dashoffset:0}
+.pop{transform-origin:center;transform-box:fill-box}
 .zelfde .draw{animation:none;stroke-dashoffset:0}.zelfde .pop{animation:none;transform:none}
 .taille svg{grid-column:1/-1;width:100%;height:84px;overflow:visible;margin-top:6px}
 .taille .chip{grid-column:1/-1;justify-self:start;margin-top:4px}
@@ -384,7 +384,7 @@ button{border:0;background:none;cursor:pointer;touch-action:manipulation}
 .teller p{color:var(--mute);font-weight:600;margin-top:10px}
 .teller p b{color:var(--ink)}
 .balk{height:14px;border-radius:7px;background:var(--line);margin-top:14px;overflow:hidden}
-.balk i{display:block;height:100%;border-radius:7px;background:var(--acc);transform-origin:left;transform:scaleX(var(--deel));animation:vul-balk 1.2s .25s var(--uit) both}
+.balk i{display:block;height:100%;border-radius:7px;background:var(--acc);transform-origin:left;transform:scaleX(var(--deel));animation:vul-balk .45s var(--uit) both}
 @keyframes vul-balk{from{transform:scaleX(0)}}
 .zelfde .balk i{animation:none}
 .balk.vol i{background:var(--ink)}
@@ -581,3 +581,86 @@ button{border:0;background:none;cursor:pointer;touch-action:manipulation}
 .beste .naam small{color:var(--mute);font-size:13px;font-weight:600}
 .beste em{font-style:normal;font-size:26px;white-space:nowrap}
 .beste em small{font:600 14px -apple-system,sans-serif;color:var(--mute);margin-left:4px}
+
+/* Eten: dagkeuze zonder terugpijl */
+.eten-bar{flex-wrap:wrap}
+.dag-seg{flex:none}
+.dag-seg button{flex:none;min-width:56px;padding:0 12px}
+
+/* ---------- Menu met vijf plekken ---------- */
+.tabs.vijf{align-items:center;padding:6px}
+.tabs.vijf a{font-size:11px;min-width:0}
+.tabs.vijf a.midden{flex:0 0 70px;height:70px;min-height:70px;margin:-20px 2px 0;border-radius:50%;background:color-mix(in srgb,var(--acc) 88%,transparent);color:var(--acc-ink);font-weight:800;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 12px 26px -12px var(--acc)}
+.tabs.vijf a.midden .i{width:26px;height:26px;stroke-width:2.4}
+.tabs.vijf a.midden[aria-current=page]{background:var(--acc);color:var(--acc-ink)}
+.zweef .start{margin-bottom:12px}
+
+/* ---------- Home: één scherm, zonder scrollen ---------- */
+.scherm.home{padding-bottom:calc(24px + var(--bottom))}
+.home .bar span{font-size:14px}
+.home .kaart{margin-top:8px}
+.home .kaart h2,.h-week .kop h2{font:700 14px -apple-system,sans-serif;color:var(--mute)}
+.h-regel{display:flex;align-items:center;gap:8px;margin-top:6px;overflow-x:auto;scrollbar-width:none}
+.h-regel span{font-size:13px;font-weight:700;color:var(--mute);white-space:nowrap}
+.h-regel button{min-height:48px;padding:0 16px;border-radius:999px;background:var(--surf);font-weight:700;font-size:15px;white-space:nowrap;box-shadow:inset 0 0 0 2px var(--acc-soft)}
+.h-taille{display:flex;align-items:center;gap:12px;padding:12px 16px 12px 18px}
+.h-links{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left}
+.h-taille .n{font-size:64px;line-height:.85}
+.h-taille .n small{font:600 18px -apple-system,sans-serif;color:var(--mute);margin-left:4px}
+.h-taille .leeg{font-size:30px;color:var(--mute)}
+.h-taille p{font-size:14px;color:var(--mute)}
+.h-taille .chip{font-size:13px;padding:5px 10px}
+.h-rechts{flex:0 0 46%;display:flex;justify-content:flex-end}
+.h-rechts svg{width:100%;height:76px;overflow:visible}
+.knop.vol{background:var(--acc);color:var(--acc-ink);min-height:52px;padding:0 20px;font:800 21px "Saira XC",sans-serif;white-space:nowrap}
+.h-nu{display:flex;align-items:center;gap:12px;padding:12px 12px 12px 18px}
+.h-nu .wat{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;text-decoration:none;color:inherit;min-height:48px;justify-content:center}
+.h-nu small{font-size:13px;font-weight:700;color:var(--mute)}
+.h-nu b{font-size:34px;line-height:.9}
+.h-nu span{font-size:14px;color:var(--mute);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h-klaar{width:48px;height:48px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;flex:none}
+.h-week{padding:12px 14px 10px}
+.h-week .kop{display:flex;justify-content:space-between;align-items:baseline;padding:0 4px;margin:0}
+.h-week .kop b{font-size:26px}
+.h-week .kop b small{font:600 13px -apple-system,sans-serif;color:var(--mute);margin-left:4px}
+.h-dagen{list-style:none;padding:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:8px}
+.h-dagen button{width:100%;min-height:58px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:700;color:var(--mute);position:relative}
+.h-dagen i{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;font:800 19px "Saira XC",sans-serif;font-style:normal;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
+.h-dagen .rust i{box-shadow:none;color:var(--mute)}
+.h-dagen .klaar i{background:var(--ink);color:var(--bg);box-shadow:none}
+.h-dagen .nu{color:var(--acc-text)}
+.h-dagen .nu i{box-shadow:inset 0 0 0 2.5px var(--acc)}
+.h-dagen .nu.klaar i{box-shadow:none}
+.h-dagen .let-op{position:absolute;top:0;right:4px;width:8px;height:8px;border-radius:50%;background:var(--warn)}
+.h-week p{font-size:13px;color:var(--mute);font-weight:600;margin-top:4px;padding:0 4px}
+.h-taak{display:flex;align-items:center;gap:8px;width:100%;min-height:48px;margin-top:4px;padding:0 8px;border-radius:14px;background:var(--surf2);font-weight:700;font-size:15px;text-align:left}
+.h-taak span{flex:1}
+.h-taak .i{width:18px;height:18px;color:var(--acc-text)}
+.h-taak .i:last-child{color:var(--mute)}
+.h-duo{display:grid;grid-template-columns:118px 1fr;gap:8px;margin-top:8px}
+.h-duo .kaart{margin-top:0;text-decoration:none;color:inherit}
+.h-ring{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:10px 6px;text-align:center}
+.h-ring svg{width:74px;height:74px}
+.h-ring text{font:800 30px "Saira XC",sans-serif;fill:var(--ink)}
+.h-ring small{font-size:12px;color:var(--mute);font-weight:600}
+.h-avond{display:flex;flex-direction:column;gap:4px;padding:12px 16px}
+.h-avond small{font-size:13px;font-weight:700;color:var(--mute)}
+.h-avond b{font-weight:700;font-size:16px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.h-avond b.leeg{color:var(--mute)}
+.h-avond span{font-size:14px;color:var(--acc-text);font-weight:700;margin-top:auto}
+.h-avond em{font-style:normal;font-size:26px;margin-top:auto}
+.h-avond em small{font:600 13px -apple-system,sans-serif;color:var(--mute);margin-left:4px}
+.h-melding{display:flex;gap:8px;align-items:flex-start;margin-top:8px;font-size:14px;font-weight:600;color:var(--mute)}
+.h-melding .i{width:18px;height:18px;color:var(--warn);flex:none;margin-top:1px}
+.h-start{padding:18px 16px 12px}
+.h-start h2.d{font:800 40px/.9 "Saira XC",sans-serif;color:var(--ink)}
+.h-start ol{list-style:none;padding:0;margin-top:10px;display:grid;gap:6px}
+.h-check{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:6px 12px;border-radius:16px;background:var(--surf2);text-align:left;text-decoration:none;color:inherit}
+.h-check .nr{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:800 17px "Saira XC",sans-serif;box-shadow:inset 0 0 0 2px var(--line);flex:none}
+.h-check .nr .i{width:16px;height:16px;stroke-width:3}
+.h-check.af .nr{background:var(--ink);color:var(--bg);box-shadow:none}
+.h-check.af b{color:var(--mute)}
+.h-check .wat{flex:1;display:flex;flex-direction:column;min-width:0}
+.h-check .wat b{font-weight:700;font-size:16px}
+.h-check .wat small{font-size:13px;color:var(--mute);font-weight:600}
+.h-check>.i{color:var(--mute)}
