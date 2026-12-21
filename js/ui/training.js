@@ -20,7 +20,48 @@ export function nieuweTraining(ctx, letter, datum) {
       tips: false,
     };
   });
-  return { letter, datum, items, rust: null };
+  return { letter, datum, items, rust: null, start: Date.now() };
+}
+
+// Een training die langer dan 3 uur openstaat is waarschijnlijk vergeten af te ronden.
+export const TE_LANG_OPEN = 3 * 60 * 60 * 1000;
+export const teLangOpen = (A) => !!A && Date.now() - (A.start || 0) > TE_LANG_OPEN;
+
+// Kaart voor Home en Vandaag: afronden (de afgevinkte sets bewaren) of weggooien.
+export function openTrainingKaart(ctx) {
+  const A = ctx.state.actief;
+  if (!teLangOpen(A)) return '';
+  const sets = A.items.reduce((n, it) => n + it.sets.filter((s) => s.klaar).length, 0);
+  const start = new Date(A.start);
+  // Zonder echte starttijd (bewaard door een oudere versie) alleen de dag.
+  const dag = start.toLocaleDateString('nl-NL', { weekday: 'long' });
+  const wanneer = A.geschat ? dag : `${dag} om ${start.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}`;
+  return `<section class="kaart h-open" aria-label="Training staat nog open">
+    <h2>Training staat nog open</h2>
+    <p><b>Kracht ${esc(A.letter)}</b>, gestart ${wanneer}. ${sets ? `${sets} ${sets === 1 ? 'set' : 'sets'} afgevinkt. Afronden of weggooien?` : 'Nog geen sets afgevinkt.'}</p>
+    <div class="blad-knoppen">${sets ? '<button class="knop vol press" data-open-training="afronden">Afronden</button>' : ''}<button class="knop vlak press" data-open-training="weg">Weggooien</button></div>
+  </section>`;
+}
+
+export async function openTrainingActie(ctx, act) {
+  const { state, DB } = ctx;
+  const A = state.actief;
+  if (!A) return;
+  try {
+    if (act === 'afronden') {
+      await ctx.opslag.training(A);
+      ctx.toast(`Kracht ${A.letter} bewaard`);
+    } else {
+      const ok = await vraag(ctx, 'Weggooien?', `De sets van Kracht ${A.letter} worden niet bewaard.`, 'Weggooien', 'Annuleren');
+      if (!ok) return;
+      state.actief = null;
+      await DB.zetInstelling('actief', null);
+      ctx.toast('Training weggegooid');
+    }
+  } catch (err) {
+    ctx.fout(err);
+  }
+  ctx.render();
 }
 
 export function training(el, ctx) {

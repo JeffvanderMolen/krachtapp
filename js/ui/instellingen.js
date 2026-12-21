@@ -73,7 +73,7 @@ export function instellingen(el, ctx) {
       <p class="klein">Wat er verder openstaat, zoals wegen, een loop of je stappen, zie je op Vandaag onder Nog te doen.</p>
     </section>
 
-    <section class="kaart rise" style="animation-delay:.15s">
+    <section class="kaart rise" id="backup" style="animation-delay:.15s">
       <h2 class="d">Backup</h2>
       <p>Bewaar af en toe een backup in Bestanden of iCloud. Daarmee zet je alles terug op een nieuwe telefoon of na het wissen van de app.</p>
       <p class="klein" id="laatste"></p>
@@ -100,8 +100,21 @@ export function instellingen(el, ctx) {
 
   DB.instelling('laatsteBackup', '').then((d) => {
     const p = el.querySelector('#laatste');
-    if (p) p.textContent = d ? `Laatste backup: ${new Date(d).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' })}.` : 'Je hebt nog geen backup gemaakt.';
+    if (!p) return;
+    const dagen = d ? Math.floor((Date.now() - new Date(d).getTime()) / 86400000) : 0;
+    const geleden = dagen === 0 ? 'vandaag' : dagen === 1 ? 'gisteren' : `${dagen} dagen geleden`;
+    p.textContent = d
+      ? `Laatste backup: ${new Date(d).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' })}, ${geleden}. Na een maand herinnert Home je eraan.`
+      : 'Je hebt nog geen backup gemaakt. Na een maand herinnert Home je eraan.';
   });
+  // Vanaf de herinnering op Home: meteen naar de backup.
+  if (state.naarBackup) {
+    state.naarBackup = false;
+    setTimeout(() => {
+      el.querySelector('#backup')?.scrollIntoView({ block: 'center' });
+      el.querySelector('[data-act="export"]')?.focus({ preventScroll: true });
+    }, 50);
+  }
 
   // Versie en offline-status, af te lezen uit de opslag van de service worker.
   (async () => {
@@ -195,7 +208,10 @@ export function instellingen(el, ctx) {
         a.remove();
         setTimeout(() => URL.revokeObjectURL(a.href), 2000);
       }
-      await DB.zetInstelling('laatsteBackup', new Date().toISOString());
+      state.laatsteBackup = new Date().toISOString();
+      await DB.zetInstelling('laatsteBackup', state.laatsteBackup);
+      // Nog een keer vragen om blijvende opslag, nu na een tik van Jeffrey zelf.
+      DB.vraagBlijvendeOpslag();
       ctx.toast('Backup gemaakt');
       ctx.render();
     } catch (err) {

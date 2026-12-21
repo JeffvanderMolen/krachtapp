@@ -4,7 +4,7 @@
 // Alleen dan halen telefoons de nieuwe bestanden op en zien ze de melding "Nieuwe versie klaar".
 // De service worker raakt IndexedDB nooit aan: logs en metingen blijven bij een update staan.
 
-const VERSIE = 18;
+const VERSIE = 19;
 const CACHE = `krachtapp-v${VERSIE}`;
 
 const BESTANDEN = [
@@ -41,6 +41,7 @@ const BESTANDEN = [
   'fonts/saira-extra-condensed-600-latin-ext.woff2',
   'fonts/saira-extra-condensed-800-latin.woff2',
   'fonts/saira-extra-condensed-800-latin-ext.woff2',
+  'icons/icoon.svg',
   'icons/icoon-180.png',
   'icons/icoon-192.png',
   'icons/icoon-512.png',

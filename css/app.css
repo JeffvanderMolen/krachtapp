@@ -590,14 +590,15 @@ button{border:0;background:none;cursor:pointer;touch-action:manipulation}
 /* ---------- Menu met vijf plekken ---------- */
 .tabs.vijf{align-items:center;padding:6px}
 .tabs.vijf a{font-size:11px;min-width:0}
-.tabs.vijf a.midden{flex:0 0 70px;height:70px;min-height:70px;margin:-20px 2px 0;border-radius:50%;background:color-mix(in srgb,var(--acc) 88%,transparent);color:var(--acc-ink);font-weight:800;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 12px 26px -12px var(--acc)}
-.tabs.vijf a.midden .i{width:26px;height:26px;stroke-width:2.4}
+/* Vandaag: een gevulde pil binnen de balk, even hoog als de andere plekken en anderhalf keer zo breed. */
+.tabs.vijf a.midden{flex:1.5 1 0;flex-direction:row;gap:6px;margin:0 2px;background:var(--acc);color:var(--acc-ink);font-size:14px;font-weight:800}
+.tabs.vijf a.midden .i{width:20px;height:20px;stroke-width:2.4}
 .tabs.vijf a.midden[aria-current=page]{background:var(--acc);color:var(--acc-ink)}
 .zweef .start{margin-bottom:12px}
 
 /* ---------- Home: één scherm, zonder scrollen ---------- */
-/* Ruimte voor het menu en de verhoogde Vandaag-knop: past alles, dan scrolt Home niet; anders kan de laatste widget boven het menu komen. */
-.scherm.home{padding-bottom:calc(122px + var(--bottom))}
+/* Ruimte voor het menu: past alles, dan scrolt Home niet; anders komt de laatste widget vrij boven het menu. */
+.scherm.home{padding-bottom:calc(96px + var(--bottom))}
 .home .bar span{font-size:14px}
 .home .kaart{margin-top:8px}
 .home .kaart h2,.h-week .kop h2{font:700 14px -apple-system,sans-serif;color:var(--mute)}
@@ -637,11 +638,11 @@ button{border:0;background:none;cursor:pointer;touch-action:manipulation}
 .h-taak .i:last-child{color:var(--mute)}
 .h-melding{display:flex;gap:8px;align-items:flex-start;margin-top:8px;font-size:14px;font-weight:600;color:var(--mute)}
 .h-melding .i{width:18px;height:18px;color:var(--warn);flex:none;margin-top:1px}
-.h-start{padding:18px 16px 12px}
-.h-start h2.d{font:800 40px/.9 "Saira XC",sans-serif;color:var(--ink)}
-.h-start ol{list-style:none;padding:0;margin-top:10px;display:grid;gap:6px}
-.h-check{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:6px 12px;border-radius:16px;background:var(--surf2);text-align:left;text-decoration:none;color:inherit}
-.h-check .nr{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:800 17px "Saira XC",sans-serif;box-shadow:inset 0 0 0 2px var(--line);flex:none}
+.h-start{padding:14px 14px 10px}
+.h-start h2.d{font:800 30px/.9 "Saira XC",sans-serif;color:var(--ink)}
+.h-start ol{list-style:none;padding:0;margin-top:8px;display:grid;gap:4px}
+.h-check{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:4px 12px;border-radius:16px;background:var(--surf2);text-align:left;text-decoration:none;color:inherit}
+.h-check .nr{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:800 17px "Saira XC",sans-serif;box-shadow:inset 0 0 0 2px var(--line);flex:none}
 .h-check .nr .i{width:16px;height:16px;stroke-width:3}
 .h-check.af .nr{background:var(--ink);color:var(--bg);box-shadow:none}
 .h-check.af b{color:var(--mute)}
@@ -736,3 +737,10 @@ button{border:0;background:none;cursor:pointer;touch-action:manipulation}
 .aw .maat button{min-height:36px;padding:0 12px;border-radius:999px;font-weight:700;font-size:13px;color:var(--mute);position:relative}
 .aw .maat button::after{content:"";position:absolute;inset:-6px -2px}
 .aw .maat button.aan{background:var(--ink);color:var(--bg)}
+
+/* Training die te lang openstaat: bovenaan Home en Vandaag. */
+.h-open{margin:8px 0 12px;box-shadow:inset 0 0 0 2px var(--acc-soft)}
+.h-open h2{font:700 14px -apple-system,sans-serif;color:var(--mute)}
+.h-open p{font-size:15px;line-height:1.4;margin:4px 0 12px}
+.h-open .blad-knoppen{display:flex;gap:8px}
+.h-open .blad-knoppen .knop{flex:1;min-height:52px;height:52px;padding:0 12px}

@@ -3,7 +3,7 @@
 import { icon, esc } from './icons.js';
 import { zweef } from './nav.js';
 import { openBlad } from './blad.js';
-import { nieuweTraining } from './training.js';
+import { nieuweTraining, openTrainingKaart, openTrainingActie } from './training.js';
 
 const nl = (n, d = 1) => (Math.round(n * 10 ** d) / 10 ** d).toString().replace('.', ',');
 
@@ -236,6 +236,7 @@ export function vandaag(el, ctx) {
   el.innerHTML = `<section class="scherm"><div class="wrap">
     <div class="bar rise"><span>${dagWoord} · ${datumTekst} · ${blok}</span>
       <a class="circle glass press" href="#instellingen" aria-label="Instellingen en backup">${icon('instel')}</a></div>
+    ${openTrainingKaart(ctx)}
     ${nieuwBlok}
     <div class="titel">${titel}</div>
     ${lichtTekst}
@@ -246,6 +247,7 @@ export function vandaag(el, ctx) {
   el.onclick = async (e) => {
     const b = e.target.closest('button');
     if (!b) return;
+    if (b.dataset.openTraining) return openTrainingActie(ctx, b.dataset.openTraining);
     if (b.dataset.act === 'naar-vandaag') {
       state.gekozen = vi;
       ctx.render();

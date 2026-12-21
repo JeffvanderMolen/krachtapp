@@ -115,7 +115,8 @@ const opslag = {
   })(),
   async training(A) {
     const nu = Date.now();
-    const vandaagIso = P.isoDatum(new Date());
+    // De dag waarop de training begon, ook als hij pas na middernacht wordt afgerond.
+    const vandaagIso = P.isoDatum(new Date(A.start || nu));
     const perOefening = {};
     A.items.forEach((it) =>
       it.sets.forEach((s) => {
@@ -380,7 +381,10 @@ export async function laadUitDatabase() {
   P.stelGewichtenIn(state.gewichten);
   state.videos = videos || {};
   state.data.oefeningen.forEach((x) => (x.videoUrl = state.videos[x.id] || x.videoUrl || ''));
-  state.actief = actief;
+  // Oudere bewaarde trainingen hebben geen starttijd: van een eerdere dag telt het begin van die dag, anders nu.
+  state.actief = actief && !actief.start
+    ? { ...actief, geschat: true, start: actief.datum < P.isoDatum(new Date()) ? new Date(`${actief.datum}T00:00`).getTime() : Date.now() }
+    : actief;
   state.finisher = fin;
   state.log = log;
   state.lichaam = lichaam;
@@ -391,6 +395,7 @@ export async function laadUitDatabase() {
   // Indeling van Home. Migratie: een lege, kapotte of oudere indeling wordt geldig gemaakt en teruggeschreven.
   const indeling = await DB.instelling(H.SLEUTEL, null);
   state.homeIndeling = H.normaliseer(indeling);
+  state.laatsteBackup = await DB.instelling('laatsteBackup', '');
   if (!indeling || indeling.versie !== H.VERSIE) await DB.zetInstelling(H.SLEUTEL, state.homeIndeling);
   state.gerechten = [...state.gerechtenBasis, ...eigenGerechten.map((g) => ({ ...g, eigen: true }))];
   state.producten = E.voegSamen(state.productenBasis, eigenProducten);

@@ -3,7 +3,7 @@
 import { icon, esc } from './icons.js';
 import { zweef } from './nav.js';
 import { meetBlad, loopBlad } from './vandaag.js';
-import { nieuweTraining } from './training.js';
+import { nieuweTraining, openTrainingKaart, openTrainingActie } from './training.js';
 import * as V from '../voortgang.js';
 
 const nl = (n, d = 1) => (Math.round(n * 10 ** d) / 10 ** d).toString().replace('.', ',');
@@ -215,6 +215,7 @@ function takenWidget(taken) {
     o.soort === 'taille' ? '<button class="press" data-meet="taille">Taille meten</button>'
       : o.soort === 'loop' ? '<button class="press" data-loop>Loop invullen</button>'
         : o.soort === 'gewicht' ? '<button class="press" data-open="gewicht">Wegen</button>'
+          : o.soort === 'backup' ? '<button class="press" data-backup>Backup maken</button>'
           : '<button class="press" data-open="stappen">Stappen gisteren</button>';
   return `<section class="kaart w-taken"><h2>Nog te doen</h2><div>${taken.map(knop).join('')}</div></section>`;
 }
@@ -226,15 +227,17 @@ function startLijst(ctx, agendaGezien) {
   const stappen = [
     { af: heeft('gewicht'), act: 'data-meet="gewicht"', b: 'Gewicht invullen', s: 'Voor je eiwitdoel' },
     { af: heeft('taille'), act: 'data-meet="taille"', b: 'Taille meten', s: 'Op navelhoogte, nuchter' },
-    { af: agendaGezien, link: true, b: 'Maandag-herinnering in je agenda', s: 'Elke maandag om 7:00' },
+    { af: agendaGezien, link: true, b: 'Maandag in je agenda', s: 'Elke maandag om 7:00' },
     { af: state.gedaan.size > 0, act: 'data-act="start-dag"', b: 'Eerste training', s: 'De stang begint leeg, op 20 kg' },
   ];
+  // Compact: alleen de eerstvolgende open stap krijgt zijn uitleg, zodat Home ook de eerste keer op één scherm past.
+  const volgende = stappen.findIndex((x) => !x.af);
   return `<section class="kaart h-start" aria-label="Startlijst">
     <h2 class="d">Eerst je startpunt</h2>
     <ol>${stappen
       .map(
         (x, i) => {
-          const binnen = `<span class="nr">${x.af ? icon('check') : i + 1}</span><span class="wat"><b>${x.b}</b><small>${x.s}</small></span>${x.af ? '' : icon('verder')}`;
+          const binnen = `<span class="nr">${x.af ? icon('check') : i + 1}</span><span class="wat"><b>${x.b}</b>${i === volgende ? `<small>${x.s}</small>` : ''}</span>${x.af ? '' : icon('verder')}`;
           return x.link
             ? `<li><a class="h-check press${x.af ? ' af' : ''}" href="data/maandag-meten.ics" target="_blank" rel="noopener" data-agenda>${binnen}</a></li>`
             : `<li><button class="h-check press${x.af ? ' af' : ''}" ${x.act}>${binnen}</button></li>`;
@@ -271,8 +274,12 @@ export function home(el, ctx) {
     if (loopTaak && !aan.has('weekritme') && !aan.has('hardlopen')) rest.push(loopTaak);
     if (gewichtTaak && !eersteKeer && !aan.has('gewicht')) rest.push(gewichtTaak);
     if (stappenTaak && !aan.has('stappen')) rest.push(stappenTaak);
+    if (backupNodig) rest.push({ soort: 'backup' });
     return rest;
   };
+  // Eén keer per maand een backup: 30 dagen na de vorige, of na de start als er nog geen is.
+  const backupVanaf = state.laatsteBackup ? new Date(state.laatsteBackup) : state.sinds ? datumVan(state.sinds) : nu;
+  const backupNodig = !eersteKeer && nu - backupVanaf >= 30 * 86400000;
   const meldingen = [P.tempoMelding(state.lichaam, P.maandagVan(nu)), P.tailleStilstand(P.tailleReeks(state.lichaam))].filter(Boolean);
 
   const datum = nu.toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -288,7 +295,8 @@ export function home(el, ctx) {
       case 'vandaag': return vandaagRegel(ctx, nu);
       case 'weekritme': return weekKaart(ctx, nu, loopTaak);
       case 'avondeten': return avondWidget(ctx, nu);
-      case 'eiwit': return eiwitWidget(ctx, nu);
+      // Zonder gewicht is er nog geen eiwitdoel; stap 1 van de startlijst vraagt daar al om.
+      case 'eiwit': return eersteKeer && !state.lichaam.some((r) => r.gewicht != null) ? '' : eiwitWidget(ctx, nu);
       case 'volgende-stap': return volgendeStapWidget(ctx, nu);
       case 'nog-te-doen': return takenWidget(restVoor(aan));
       case 'gewicht': return gewichtWidget(ctx, nu, eersteKeer ? null : gewichtTaak);
@@ -304,8 +312,8 @@ export function home(el, ctx) {
     // Groot vult de hele breedte, klein de helft: twee kleine na elkaar staan naast elkaar.
     // De startlijst neemt de plek van de taille in en is altijd groot.
     const klein = (id) => H.maat(ind, id) === 'klein' && !(eersteKeer && id === 'taille');
-    // Staat de taillekaart uit, dan staat de startlijst bovenaan.
-    return (eersteKeer && !aan.has('taille') ? startLijst(ctx, agendaGezien) : '') +
+    // Staat de taillekaart uit, dan staat de startlijst bovenaan. Een vergeten training staat altijd helemaal boven.
+    return openTrainingKaart(ctx) + (eersteKeer && !aan.has('taille') ? startLijst(ctx, agendaGezien) : '') +
     `<div class="w-raster">${ids
       .map((id) => {
         const h = widget(id, aan, agendaGezien);
@@ -416,6 +424,11 @@ export function home(el, ctx) {
     }
     const b = e.target.closest('button');
     if (!b) return;
+    if (b.dataset.openTraining) return openTrainingActie(ctx, b.dataset.openTraining);
+    if (b.dataset.backup !== undefined) {
+      state.naarBackup = true;
+      return ctx.go('instellingen');
+    }
     if (b.dataset.meet) return meetBlad(ctx, P.isoDatum(nu), b.dataset.meet);
     if (b.dataset.open) {
       const o = open.find((x) => x.soort === b.dataset.open);
