@@ -60,6 +60,13 @@ export function instellingen(el, ctx) {
       <p class="klein">${state.producten.length} producten met eiwitwaarden in de lijst.</p>
     </section>
 
+    <section class="kaart rise" style="animation-delay:.14s">
+      <h2 class="d">Herinnering</h2>
+      <p>Zet de maandagmeting in de Agenda van je iPhone: elke maandag om 7:00 een melding om je taille te meten en je te wegen. De tijd pas je daarna aan in Agenda.</p>
+      <a class="knop vlak press" href="data/maandag-meten.ics" target="_blank" rel="noopener">${icon('plus')}Zet in mijn agenda</a>
+      <p class="klein">Wat er verder openstaat, zoals wegen, een loop of je stappen, zie je op Vandaag onder Nog te doen.</p>
+    </section>
+
     <section class="kaart rise" style="animation-delay:.15s">
       <h2 class="d">Backup</h2>
       <p>Bewaar af en toe een backup in Bestanden of iCloud. Daarmee zet je alles terug op een nieuwe telefoon of na het wissen van de app.</p>

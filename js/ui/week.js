@@ -21,7 +21,7 @@ export function week(el, ctx) {
   const rijen = state.week
     .map((x, i) => {
       const d = P.plusDagen(ma, i);
-      const klaar = state.gedaan.has(P.isoDatum(d));
+      const klaar = state.gedaan.has(P.isoDatum(d)) || (P.isLoop(x) && !!P.loopVan(state.looplog, P.isoDatum(d)));
       const t = P.isTraining(x) ? state.data.trainingen[x] : null;
       const onder = t ? t.focus : sub(x);
       return `<li class="rij${i === vi ? ' nu' : ''}${x === 'rust' ? ' rust' : ''}" data-i="${i}">

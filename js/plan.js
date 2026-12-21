@@ -311,3 +311,62 @@ export function finisherFase(start, nu) {
     ? { fase: 'werk', ronde: ronde + 1, over: werk - inRonde, duur: werk }
     : { fase: 'rust', ronde: ronde + 1, over: werk + rust - inRonde, duur: rust };
 }
+
+/* ---------- lopen ---------- */
+
+export const LOOP_SOORTEN = [['rustig', 'Rustig'], ['lang', 'Lang']];
+
+// Tempo in minuten per km, als "6:12". Null als het niet te berekenen is.
+export function tempo(km, minuten) {
+  if (!(km > 0) || !(minuten > 0)) return null;
+  const sec = Math.round((minuten * 60) / km);
+  return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+}
+
+export const loopVan = (looplog, iso) => looplog.find((r) => r.datum === iso) || null;
+
+// Controle van een ingevulde loop. Geeft een foutmelding of null.
+export function controleerLoop(km, minuten) {
+  if (km == null || minuten == null) return 'Vul de afstand en de tijd in.';
+  if (km < 0.5 || km > 60) return 'Afstand lijkt niet te kloppen. Vul kilometers in, bijvoorbeeld 5,2.';
+  if (minuten < 3 || minuten > 480) return 'Tijd lijkt niet te kloppen. Vul minuten in, bijvoorbeeld 34.';
+  const sec = (minuten * 60) / km;
+  if (sec < 150 || sec > 1200) return 'Afstand en tijd passen niet bij elkaar. Kijk ze nog even na.';
+  return null;
+}
+
+/* ---------- herinneringen in de app ---------- */
+
+// Wat staat er open vandaag? Alleen wat sinds het eerste gebruik had moeten gebeuren.
+// Geeft [{soort: taille | gewicht | loop | stappen, tekst, sub, datum?, plan?}]
+export function openstaand({ nu, week, lichaam, looplog, sinds }) {
+  const vi = dagIndex(nu);
+  const ma = maandagVan(nu);
+  const maIso = isoDatum(ma);
+  const vandaagIso = isoDatum(nu);
+  const gisterIso = isoDatum(plusDagen(nu, -1));
+  const dezeWeek = metingenIn(lichaam, ma).filter((r) => r.datum <= vandaagIso);
+  const uit = [];
+  // Taille hoort op maandag. Op maandag zelf vraagt de taillekaart erom; daarna staat hij hier.
+  if (vi >= 1 && maIso >= sinds && !dezeWeek.some((r) => r.taille != null)) {
+    uit.push({ soort: 'taille', tekst: 'Taille meten', sub: 'Deze week nog niet gedaan. Op navelhoogte en nuchter.' });
+  }
+  // Gewicht 3 keer per week: na maandag 1, na woensdag 2, na vrijdag 3.
+  const gewogen = dezeWeek.filter((r) => r.gewicht != null).length;
+  const nodig = vi >= 4 ? 3 : vi >= 2 ? 2 : 1;
+  if (gewogen < nodig && !dezeWeek.some((r) => r.datum === vandaagIso && r.gewicht != null)) {
+    uit.push({ soort: 'gewicht', tekst: 'Gewicht wegen', sub: `${gewogen} van 3 deze week` });
+  }
+  // Lopen van eerder deze week die nog niet zijn ingevuld.
+  week.forEach((x, i) => {
+    const d = isoDatum(plusDagen(ma, i));
+    if (i < vi && isLoop(x) && d >= sinds && !looplog.some((r) => r.datum === d)) {
+      uit.push({ soort: 'loop', tekst: `Loop van ${DAGNAMEN[i]} invullen`, sub: x === 'run-lang' ? 'Lange loop' : 'Rustige loop', datum: d, plan: x });
+    }
+  });
+  // Stappen van gisteren.
+  if (gisterIso >= sinds && !lichaam.some((r) => r.datum === gisterIso && r.stappen != null)) {
+    uit.push({ soort: 'stappen', tekst: 'Stappen van gisteren invullen', sub: 'Doel 8.000 tot 10.000', datum: gisterIso });
+  }
+  return uit;
+}

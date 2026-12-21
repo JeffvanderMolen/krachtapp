@@ -66,9 +66,9 @@ function tailleKaart(ctx, maandag) {
 
 /* ---------- meetblad ---------- */
 
-function meetBlad(ctx) {
+function meetBlad(ctx, iso = ctx.P.isoDatum(new Date()), focusVeld = 'taille') {
   const { state, P } = ctx;
-  const iso = P.isoDatum(new Date());
+  const gisteren = iso !== P.isoDatum(new Date());
   const nu = state.lichaam.find((r) => r.datum === iso) || {};
   const veld = (naam, label, eenheid, waarde, hint) => `
     <label class="veld"><span>${label}</span>
@@ -77,7 +77,7 @@ function meetBlad(ctx) {
   const { blad, sluit } = openBlad(
     ctx,
     `<form class="meet" novalidate>
-      <h2 class="d">Meten vandaag</h2>
+      <h2 class="d">${gisteren ? 'Meten gisteren' : 'Meten vandaag'}</h2>
       ${veld('taille', 'Taille, op navelhoogte en nuchter', 'cm', nu.taille, 'bijvoorbeeld 98,5')}
       ${veld('gewicht', 'Gewicht', 'kg', nu.gewicht, 'bijvoorbeeld 91,4')}
       <label class="veld"><span>Stappen</span>
@@ -89,7 +89,7 @@ function meetBlad(ctx) {
     'Meten'
   );
   const form = blad.querySelector('form');
-  form.querySelector('input').focus();
+  form.querySelector(`[name=${focusVeld}]`).focus();
   blad.querySelector('[data-annuleer]').onclick = sluit;
   form.onsubmit = async (e) => {
     e.preventDefault();
@@ -111,6 +111,91 @@ function meetBlad(ctx) {
       await ctx.opslag.meting(rec);
       sluit();
       ctx.toast('Bewaard');
+      ctx.render();
+    } catch (err) {
+      ctx.fout(err);
+    }
+  };
+}
+
+/* ---------- loopblad ---------- */
+
+// Minuten als tekst: 34 of 62:30.
+const minTekst = (m) => {
+  const sec = Math.round(m * 60);
+  return sec % 60 ? `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}` : String(sec / 60);
+};
+
+// "34", "34,5" of "34:30" naar minuten.
+const leesMinuten = (t, getal) => {
+  const m = String(t || '').trim().match(/^(\d{1,3}):([0-5]\d)$/);
+  return m ? +m[1] + +m[2] / 60 : getal(t);
+};
+
+function loopBlad(ctx, iso, gepland) {
+  const { state, P } = ctx;
+  const oud = P.loopVan(state.looplog, iso);
+  let soort = oud?.soort || (gepland === 'run-lang' ? 'lang' : 'rustig');
+  const { blad, sluit } = openBlad(
+    ctx,
+    `<form class="meet loop-form" novalidate>
+      <h2 class="d">${oud ? 'Loop aanpassen' : 'Loop invullen'}</h2>
+      <div class="seg m-seg" role="group" aria-label="Soort loop">${P.LOOP_SOORTEN.map(
+        ([s, naam]) => `<button type="button" class="press" data-soort="${s}" aria-pressed="${s === soort}">${naam}</button>`
+      ).join('')}</div>
+      <label class="veld"><span>Afstand</span>
+        <span class="invoer"><input name="km" inputmode="decimal" autocomplete="off" value="${oud ? nl(oud.km, 2) : ''}" placeholder="bijvoorbeeld 5,2"><em>km</em></span></label>
+      <label class="veld"><span>Tijd, in minuten of als 34:30</span>
+        <span class="invoer"><input name="minuten" inputmode="text" autocomplete="off" value="${oud ? minTekst(oud.minuten) : ''}" placeholder="bijvoorbeeld 34"><em>min</em></span></label>
+      <p class="uitkomst" aria-live="polite"></p>
+      <p class="fout" role="alert" hidden></p>
+      <div class="blad-knoppen">${oud ? '<button type="button" class="knop glass press" data-weg>Weghalen</button>' : '<button type="button" class="knop glass press" data-annuleer>Annuleren</button>'}<button class="knop glass tint press">Bewaren</button></div>
+    </form>`,
+    'Loop invullen'
+  );
+  const form = blad.querySelector('form');
+  const uit = form.querySelector('.uitkomst');
+  const lees = () => ({ km: P.getal(form.km.value), minuten: leesMinuten(form.minuten.value, P.getal) });
+  const toonTempo = () => {
+    const { km, minuten } = lees();
+    const t = P.tempo(km, minuten);
+    uit.innerHTML = t ? `<b class="d">${t}</b> per km` : '';
+  };
+  toonTempo();
+  form.oninput = toonTempo;
+  form.km.focus();
+  blad.querySelector('[data-annuleer]')?.addEventListener('click', sluit);
+  blad.querySelectorAll('[data-soort]').forEach((b) =>
+    b.addEventListener('click', () => {
+      soort = b.dataset.soort;
+      blad.querySelectorAll('[data-soort]').forEach((x) => x.setAttribute('aria-pressed', x === b));
+    })
+  );
+  blad.querySelector('[data-weg]')?.addEventListener('click', async () => {
+    try {
+      await ctx.opslag.loop(oud, true);
+      sluit();
+      ctx.toast('Loop weggehaald');
+      ctx.render();
+    } catch (err) {
+      ctx.fout(err);
+    }
+  });
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const { km, minuten } = lees();
+    const fout = P.controleerLoop(km, minuten);
+    const foutEl = form.querySelector('.fout');
+    if (fout) {
+      foutEl.textContent = fout;
+      foutEl.hidden = false;
+      return;
+    }
+    const rec = { id: `${iso}-loop`, datum: iso, soort, km: Math.round(km * 100) / 100, minuten: Math.round(minuten * 60) / 60, tijdstempel: Date.now() };
+    try {
+      await ctx.opslag.loop(rec);
+      sluit();
+      ctx.toast(`${nl(rec.km, 2)}\u00A0km bewaard`);
       ctx.render();
     } catch (err) {
       ctx.fout(err);
@@ -167,6 +252,14 @@ export function vandaag(el, ctx) {
       <p class="uitleg rise" style="animation-delay:.12s">${
         lang ? 'Je langste loop van de week, in een tempo waarin je nog kunt praten.' : 'Rustig tempo voor herstel en conditie. Je kunt onderweg nog praten.'
       }</p>`;
+    const loop = P.loopVan(state.looplog, iso);
+    if (loop) {
+      const t = P.tempo(loop.km, loop.minuten);
+      titel += `<span class="chip rise">${icon('check')}${nl(loop.km, 2)}\u00A0km in ${minTekst(loop.minuten)}\u00A0min${t ? ` · ${t} per km` : ''}</span>`;
+    }
+    if (iso <= P.isoDatum(nu)) {
+      start = `<button class="start glass tint press" data-act="loop">${loop ? 'Loop aanpassen' : 'Loop invullen'}<span class="circle">${icon(loop ? 'check' : 'plus')}</span></button>`;
+    }
     ctx.ghost('L');
   } else {
     titel = `<h1 class="d rise" style="animation-delay:.06s">Rust</h1>
@@ -207,12 +300,23 @@ export function vandaag(el, ctx) {
   const eiwitStat = `<a class="stat breed press" href="#eten"><small>Eiwit vandaag</small><b class="d">${nl(eNu)} <small>${eDoel ? `van ${eDoel} g` : 'g'}</small></b>${
     eDoel ? `<span class="balk${eNu >= eDoel ? ' vol' : ''}" aria-hidden="true"><i style="--deel:${Math.min(1, eNu / eDoel)}"></i></span>` : '<i>vul je gewicht in voor een doel</i>'
   }</a>`;
+  // Herinneringen: wat staat er open? Alleen op de dag van vandaag.
+  const open = sel === vi ? P.openstaand({ nu, week: state.week, lichaam: state.lichaam, looplog: state.looplog, sinds: state.sinds }) : [];
+  const openLijst = open.length
+    ? `<section class="open rise" style="animation-delay:.2s" aria-label="Nog te doen"><h2>Nog te doen</h2><ul>${open
+        .map(
+          (o, i) => `<li><button class="open-rij press" data-open="${i}"><span class="wat"><b>${esc(o.tekst)}</b><small>${esc(o.sub)}</small></span>${icon('verder')}</button></li>`
+        )
+        .join('')}</ul></section>`
+    : '';
   const meldingen = [P.tempoMelding(state.lichaam, ma), P.tailleStilstand(P.tailleReeks(state.lichaam))].filter(Boolean);
 
   const weekIso = state.week.map((_, i) => P.isoDatum(P.plusDagen(ma, i)));
   const krachtGedaan = state.week.filter((x, i) => P.isTraining(x) && state.gedaan.has(weekIso[i])).length;
   const finGedaan = weekIso.filter((d) => state.finishers.has(d)).length;
-  const weektal = `<p class="weektal"><b>${krachtGedaan} van ${state.modus}</b> krachttrainingen${
+  const lopenGepland = state.week.filter(P.isLoop).length;
+  const lopenGedaan = weekIso.filter((d) => P.loopVan(state.looplog, d)).length;
+  const weektal = `<p class="weektal"><b>${krachtGedaan} van ${state.modus}</b> krachttrainingen · <b>${lopenGedaan} van ${lopenGepland}</b> ${lopenGepland === 1 ? 'loop' : 'lopen'}${
     finGedaan ? ` · <b>${finGedaan}</b> ${finGedaan === 1 ? 'finisher' : 'finishers'}` : ''
   }</p>`;
 
@@ -220,7 +324,7 @@ export function vandaag(el, ctx) {
     .map((x, i) => {
       const [groot, klein] = kortLabel(x);
       const d = P.plusDagen(ma, i);
-      const klaar = state.gedaan.has(P.isoDatum(d));
+      const klaar = state.gedaan.has(P.isoDatum(d)) || (P.isLoop(x) && !!P.loopVan(state.looplog, P.isoDatum(d)));
       const fin = state.finishers.has(P.isoDatum(d));
       const let_op = waarsch.some((w) => w.dag === i);
       const cls = ['dag', 'press', i === vi ? 'nu' : '', x === 'rust' ? 'rust' : ''].join(' ');
@@ -238,6 +342,7 @@ export function vandaag(el, ctx) {
     <div class="titel">${titel}</div>
     ${lichtTekst}
 
+    ${openLijst}
     ${tailleKaart(ctx, ma)}
     ${meldingen.map((m) => `<p class="let">${icon('let')}${esc(m)}</p>`).join('')}
     <div class="stats rise" style="animation-delay:.3s">
@@ -294,6 +399,12 @@ export function vandaag(el, ctx) {
         ctx.fout(err);
       }
       ctx.render();
+    } else if (b.dataset.open) {
+      const o = open[+b.dataset.open];
+      if (o.soort === 'loop') loopBlad(ctx, o.datum, o.plan);
+      else meetBlad(ctx, o.soort === 'stappen' ? o.datum : undefined, o.soort);
+    } else if (b.dataset.act === 'loop') {
+      loopBlad(ctx, iso, item);
     } else if (b.dataset.act === 'meten') {
       meetBlad(ctx);
     } else if (b.dataset.blok) {

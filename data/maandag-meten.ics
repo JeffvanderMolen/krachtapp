@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Krachtapp//Herinnering//NL
+CALSCALE:GREGORIAN
+BEGIN:VEVENT
+UID:krachtapp-maandag-meten@krachtapp
+DTSTAMP:20261220T120000Z
+DTSTART:20261221T070000
+DURATION:PT10M
+RRULE:FREQ=WEEKLY;BYDAY=MO
+SUMMARY:Taille meten (Krachtapp)
+DESCRIPTION:Meet je taille op navelhoogte\, nuchter. Weeg je ook en vul beide in bij Vandaag in de Krachtapp.
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Taille meten
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

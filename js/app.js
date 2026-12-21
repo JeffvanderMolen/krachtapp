@@ -8,7 +8,7 @@ import { week } from './ui/week.js';
 import { training } from './ui/training.js';
 import { instellingen } from './ui/instellingen.js';
 import { finisher } from './ui/finisher.js';
-import { binnenkort } from './ui/binnenkort.js';
+import { voortgang } from './ui/voortgang.js';
 import { eten } from './ui/eten.js';
 import { gerechten, gerecht } from './ui/gerechten.js';
 import { weekmenu } from './ui/weekmenu.js';
@@ -42,6 +42,7 @@ const state = {
   gerechtFilter: null, // {labels, tekst}
   weekmenu: [], // {week (maandag), dag (0 is maandag), gerecht}
   menuWeek: '', // getoonde week op het scherm Weekmenu, leeg is deze week
+  looplog: [], // {id, datum, soort (rustig of lang), km, minuten, tijdstempel}
 };
 
 const main = document.getElementById('main');
@@ -156,6 +157,12 @@ const opslag = {
     state.finisher = null;
     maakGedaan();
   },
+  // Eén loop per dag: bewaren of (zonder km) weghalen.
+  async loop(rec, weg = false) {
+    if (weg) await DB.wis('looplog', rec.id);
+    else await DB.zet('looplog', rec);
+    state.looplog = state.looplog.filter((r) => r.id !== rec.id).concat(weg ? [] : [rec]);
+  },
   async meting(rec) {
     const bestaand = state.lichaam.find((r) => r.datum === rec.datum) || { datum: rec.datum };
     const nieuw = { ...bestaand, ...rec };
@@ -267,7 +274,7 @@ const routes = {
   gerecht,
   weekmenu,
   boodschappen,
-  voortgang: binnenkort('voortgang'),
+  voortgang,
 };
 
 let opruimen = null;
@@ -328,7 +335,7 @@ document.addEventListener('visibilitychange', () => {
 /* ---------- laden ---------- */
 
 export async function laadUitDatabase() {
-  const [sinds, modus, blokstart, alternatieven, gewichten, videos, actief, fin, log, lichaam, etenInst, eigenProducten, eetlog, eigenGerechten, menu] = await Promise.all([
+  const [sinds, modus, blokstart, alternatieven, gewichten, videos, actief, fin, log, lichaam, etenInst, eigenProducten, eetlog, eigenGerechten, menu, lopen] = await Promise.all([
     DB.instelling('sinds', ''),
     DB.instelling('modus', 3),
     DB.instelling('blokstart', ''),
@@ -344,6 +351,7 @@ export async function laadUitDatabase() {
     DB.alle('eetlog'),
     DB.alle('gerechten'),
     DB.alle('weekmenu'),
+    DB.alle('looplog'),
   ]);
   state.sinds = sinds;
   if (!state.sinds) {
@@ -368,6 +376,7 @@ export async function laadUitDatabase() {
   state.eten = E.metStandaard(etenInst);
   state.eetlog = eetlog;
   state.weekmenu = menu;
+  state.looplog = lopen;
   state.gerechten = [...state.gerechtenBasis, ...eigenGerechten.map((g) => ({ ...g, eigen: true }))];
   state.producten = E.voegSamen(state.productenBasis, eigenProducten);
   state.weekVan = '';
