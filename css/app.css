@@ -707,3 +707,32 @@ button{border:0;background:none;cursor:pointer;touch-action:manipulation}
 .zweef .klaar-knop{align-self:stretch;min-height:60px;font:800 26px "Saira XC",sans-serif}
 .h-meet{position:absolute;left:0;top:0;visibility:hidden;pointer-events:none}
 @media (prefers-reduced-motion:reduce){.aw,.widget{transition:none}}
+
+/* ---------- Home: groot en klein ---------- */
+.w-raster{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:8px}
+.w-raster>.widget{grid-column:1/-1;min-width:0}
+.w-raster>.widget.w-klein{grid-column:auto;display:flex;flex-direction:column}
+.widget.w-klein>.kaart{flex:1;min-width:0}
+/* Klein: alles onder elkaar, getal groot, knop over de hele breedte onderin. */
+.widget.w-klein .h-taille,.widget.w-klein .h-nu,.widget.w-klein .w-rij{flex-direction:column;align-items:stretch;gap:8px;padding:12px 12px 12px 14px}
+.widget.w-klein .h-taille .n{font-size:48px}
+.widget.w-klein .h-taille .chip{white-space:normal;font-size:12px;padding:4px 8px}
+.widget.w-klein .h-taille .h-rechts{flex:none;display:block}
+.widget.w-klein .h-taille .h-links{flex:1;justify-content:flex-start}
+.widget.w-klein .h-taille .h-rechts svg{display:none}
+.widget.w-klein .h-taille .h-rechts:not(:has(button)){display:none}
+.widget.w-klein .knop.vol{width:100%;min-height:48px;padding:0 10px;font-size:19px}
+.widget.w-klein .h-nu b{font-size:28px}
+.widget.w-klein .h-nu span{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.widget.w-klein .h-nu .h-klaar{align-self:flex-start}
+.widget.w-klein .w-rij{justify-content:space-between}
+.widget.w-klein .w-rij b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.widget.w-klein .w-rij>.i{display:none}
+.widget.w-klein .w-rij em{font-size:28px}
+.widget.w-klein .w-rij svg:not(.i){width:48px;height:48px}
+.widget.w-klein .h-melding{font-size:12px}
+/* Keuze groot of klein in de aanpasmodus: een smalle schakelaar onder de naam. */
+.aw .maat{display:inline-flex;margin-top:4px;padding:3px;border-radius:999px;background:var(--surf2);align-self:flex-start}
+.aw .maat button{min-height:36px;padding:0 12px;border-radius:999px;font-weight:700;font-size:13px;color:var(--mute);position:relative}
+.aw .maat button::after{content:"";position:absolute;inset:-6px -2px}
+.aw .maat button.aan{background:var(--ink);color:var(--bg)}

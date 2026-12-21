@@ -298,16 +298,20 @@ export function home(el, ctx) {
     }
   };
   const widgetsHtml = (agendaGezien) => {
-    const ids = H.aanLijst(state.homeIndeling || H.standaard());
+    const ind = state.homeIndeling || H.standaard();
+    const ids = H.aanLijst(ind);
     const aan = new Set(ids);
+    // Groot vult de hele breedte, klein de helft: twee kleine na elkaar staan naast elkaar.
+    // De startlijst neemt de plek van de taille in en is altijd groot.
+    const klein = (id) => H.maat(ind, id) === 'klein' && !(eersteKeer && id === 'taille');
     // Staat de taillekaart uit, dan staat de startlijst bovenaan.
     return (eersteKeer && !aan.has('taille') ? startLijst(ctx, agendaGezien) : '') +
-    ids
+    `<div class="w-raster">${ids
       .map((id) => {
         const h = widget(id, aan, agendaGezien);
-        return h ? `<div class="widget" data-w="${id}">${h}</div>` : '';
+        return h ? `<div class="widget${klein(id) ? ' w-klein' : ''}" data-w="${id}">${h}</div>` : '';
       })
-      .join('');
+      .join('')}</div>`;
   };
 
   let agenda = false;
@@ -353,14 +357,20 @@ export function home(el, ctx) {
     const laatstePast = pastTot();
     const rij = (id, i) => `<li class="aw" data-id="${id}">
       <button class="greep" aria-label="Sleep ${H.NAAM[id]}">${icon('grip')}</button>
-      <span class="wat"><b>${H.NAAM[id]}</b><small>${H.UITLEG[id]}</small></span>
+      <span class="wat"><b>${H.NAAM[id]}</b>${
+        H.KAN_KLEIN.has(id)
+          ? `<span class="maat" role="group" aria-label="Formaat ${H.NAAM[id]}">${['groot', 'klein']
+              .map((m) => `<button class="press${H.maat(ind, id) === m ? ' aan' : ''}" data-maat="${id}" data-naar="${m}" aria-pressed="${H.maat(ind, id) === m}">${m === 'groot' ? 'Groot' : 'Klein'}</button>`)
+              .join('')}</span>`
+          : `<small>${H.UITLEG[id]}</small>`
+      }</span>
       <button class="rk press" data-op="${id}" aria-label="${H.NAAM[id]} omhoog"${i === 0 ? ' disabled' : ''}>${icon('omhoog')}</button>
       <button class="rk press" data-neer="${id}" aria-label="${H.NAAM[id]} omlaag"${i === actief.length - 1 ? ' disabled' : ''}>${omlaag}</button>
       <button class="rk uit press" data-uit="${id}" aria-label="${H.NAAM[id]} verbergen">${icon('min')}</button>
     </li>${id === laatstePast ? '<li class="einde-scherm" aria-hidden="true">Einde scherm, hieronder scrollen</li>' : ''}`;
     el.innerHTML = `<section class="scherm aanpas"><div class="wrap">
       <h1 class="d">Home</h1>
-      <p class="ondertitel">Sleep aan het handvat of gebruik de pijlen.</p>
+      <p class="ondertitel">Sleep aan het handvat of gebruik de pijlen. Twee kleine widgets na elkaar staan naast elkaar.</p>
       <h2 class="aw-kop">Op Home</h2>
       ${actief.length ? `<ul class="aw-lijst" id="aw">${actief.map(rij).join('')}</ul>` : '<p class="aw-leeg">Home is leeg. Voeg hieronder widgets toe.</p>'}
       ${uit.length ? `<h2 class="aw-kop">Toevoegen</h2><ul class="aw-lijst">${uit
@@ -450,6 +460,10 @@ export function home(el, ctx) {
     if (b.dataset.act === 'herstel') return bewaar(H.standaard());
     if (b.dataset.op) return bewaar(H.verplaats(ind, b.dataset.op, ids.indexOf(b.dataset.op) - 1), `[data-op="${b.dataset.op}"]:not(:disabled)`);
     if (b.dataset.neer) return bewaar(H.verplaats(ind, b.dataset.neer, ids.indexOf(b.dataset.neer) + 1), `[data-neer="${b.dataset.neer}"]:not(:disabled)`);
+    if (b.dataset.maat) {
+      if (H.maat(ind, b.dataset.maat) === b.dataset.naar) return;
+      return bewaar(H.wisselMaat(ind, b.dataset.maat), `[data-maat="${b.dataset.maat}"][data-naar="${b.dataset.naar}"]`);
+    }
     if (b.dataset.uit) return bewaar(H.zetUit(ind, b.dataset.uit));
     if (b.dataset.aan) return bewaar(H.zetAan(ind, b.dataset.aan));
   }

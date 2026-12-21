@@ -1,8 +1,9 @@
 // Indeling van Home: welke widgets aan staan en in welke volgorde. Zonder schermcode, zodat het te testen is.
-// Bewaard in de instellingen onder de sleutel 'home-indeling' als { versie, widgets: [{ id, aan }] }.
+// Bewaard in de instellingen onder de sleutel 'home-indeling' als { versie, widgets: [{ id, aan, maat }] }.
+// Versie 1: volgorde en aan of uit. Versie 2: formaat per widget, 'groot' (hele breedte) of 'klein' (halve breedte).
 
 export const SLEUTEL = 'home-indeling';
-export const VERSIE = 1;
+export const VERSIE = 2;
 
 // Alle widgets, met een vaste id. Nieuwe widgets komen hier achteraan bij.
 export const WIDGETS = [
@@ -20,17 +21,22 @@ export const WIDGETS = [
 export const NAAM = Object.fromEntries(WIDGETS.map(([id, naam]) => [id, naam]));
 export const UITLEG = Object.fromEntries(WIDGETS.map(([id, , uitleg]) => [id, uitleg]));
 
+// Widgets die ook klein kunnen. Weekritme, Volgende stap en Nog te doen hebben de hele breedte nodig.
+export const KAN_KLEIN = new Set(['taille', 'vandaag', 'avondeten', 'eiwit', 'gewicht', 'stappen', 'hardlopen']);
+const maatVan = (id, maat) => (maat === 'klein' && KAN_KLEIN.has(id) ? 'klein' : 'groot');
+
 // Standaard aan, in deze volgorde. Volgende stap staat standaard uit (staat al in het trainingsscherm).
 export const STANDAARD = ['taille', 'vandaag', 'weekritme', 'avondeten', 'eiwit', 'nog-te-doen'];
 
 export function standaard() {
-  const aan = STANDAARD.map((id) => ({ id, aan: true }));
-  const uit = WIDGETS.map(([id]) => id).filter((id) => !STANDAARD.includes(id)).map((id) => ({ id, aan: false }));
+  const aan = STANDAARD.map((id) => ({ id, aan: true, maat: 'groot' }));
+  const uit = WIDGETS.map(([id]) => id).filter((id) => !STANDAARD.includes(id)).map((id) => ({ id, aan: false, maat: 'groot' }));
   return { versie: VERSIE, widgets: [...aan, ...uit] };
 }
 
 // Migratie: maakt van elke opgeslagen waarde (ook leeg, kapot of een oudere versie) een geldige indeling.
 // Onbekende id's vallen weg, dubbele tellen één keer, en widgets die er later bij kwamen staan achteraan uit.
+// Van versie 1 naar 2: elke widget houdt zijn plek en wordt groot, zodat Home er hetzelfde uitziet.
 export function normaliseer(opgeslagen) {
   if (!opgeslagen || !Array.isArray(opgeslagen.widgets)) return standaard();
   const bekend = new Set(WIDGETS.map(([id]) => id));
@@ -39,20 +45,25 @@ export function normaliseer(opgeslagen) {
   for (const w of opgeslagen.widgets) {
     if (!w || !bekend.has(w.id) || gezien.has(w.id)) continue;
     gezien.add(w.id);
-    widgets.push({ id: w.id, aan: w.aan === true });
+    widgets.push({ id: w.id, aan: w.aan === true, maat: maatVan(w.id, w.maat) });
   }
-  for (const [id] of WIDGETS) if (!gezien.has(id)) widgets.push({ id, aan: false });
+  for (const [id] of WIDGETS) if (!gezien.has(id)) widgets.push({ id, aan: false, maat: 'groot' });
   // Aan eerst, in hun volgorde; daarna uit.
   return { versie: VERSIE, widgets: [...widgets.filter((w) => w.aan), ...widgets.filter((w) => !w.aan)] };
 }
 
 export const aanLijst = (indeling) => indeling.widgets.filter((w) => w.aan).map((w) => w.id);
+export const maat = (indeling, id) => indeling.widgets.find((w) => w.id === id)?.maat || 'groot';
 
-// Zet de actieve widgets in een nieuwe volgorde (lijst van id's). Uitgezette blijven achteraan.
-function metVolgorde(indeling, ids) {
-  const uit = indeling.widgets.filter((w) => !w.aan);
-  return { versie: VERSIE, widgets: [...ids.map((id) => ({ id, aan: true })), ...uit] };
+// Bouwt een indeling uit actieve id's en de uitgezette id's; het formaat van elke widget blijft bewaard.
+function bouw(indeling, aanIds, uitIds) {
+  const m = (id) => maat(indeling, id);
+  return {
+    versie: VERSIE,
+    widgets: [...aanIds.map((id) => ({ id, aan: true, maat: m(id) })), ...uitIds.map((id) => ({ id, aan: false, maat: m(id) }))],
+  };
 }
+const uitLijst = (indeling) => indeling.widgets.filter((w) => !w.aan).map((w) => w.id);
 
 export function verplaats(indeling, id, naar) {
   const ids = aanLijst(indeling);
@@ -61,17 +72,23 @@ export function verplaats(indeling, id, naar) {
   const doel = Math.max(0, Math.min(ids.length - 1, naar));
   ids.splice(van, 1);
   ids.splice(doel, 0, id);
-  return metVolgorde(indeling, ids);
+  return bouw(indeling, ids, uitLijst(indeling));
 }
 
+// Uitgezet komt bovenaan de lijst Toevoegen.
 export function zetUit(indeling, id) {
-  const ids = aanLijst(indeling).filter((x) => x !== id);
-  const uit = [{ id, aan: false }, ...indeling.widgets.filter((w) => !w.aan && w.id !== id)];
-  return { versie: VERSIE, widgets: [...ids.map((x) => ({ id: x, aan: true })), ...uit] };
+  return bouw(indeling, aanLijst(indeling).filter((x) => x !== id), [id, ...uitLijst(indeling).filter((x) => x !== id)]);
 }
 
+// Aangezet komt achteraan op Home.
 export function zetAan(indeling, id) {
-  const ids = [...aanLijst(indeling).filter((x) => x !== id), id];
-  const uit = indeling.widgets.filter((w) => !w.aan && w.id !== id);
-  return { versie: VERSIE, widgets: [...ids.map((x) => ({ id: x, aan: true })), ...uit] };
+  return bouw(indeling, [...aanLijst(indeling).filter((x) => x !== id), id], uitLijst(indeling).filter((x) => x !== id));
+}
+
+// Wisselt tussen groot en klein; een widget die niet klein kan blijft groot.
+export function wisselMaat(indeling, id) {
+  return {
+    versie: VERSIE,
+    widgets: indeling.widgets.map((w) => (w.id === id ? { ...w, maat: maatVan(id, w.maat === 'klein' ? 'groot' : 'klein') } : w)),
+  };
 }
