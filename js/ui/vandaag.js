@@ -28,6 +28,7 @@ export function meetBlad(ctx, iso = ctx.P.isoDatum(new Date()), focusVeld = 'tai
       <label class="veld"><span>Stappen</span>
         <span class="invoer"><input name="stappen" inputmode="numeric" autocomplete="off" value="${nu.stappen ?? ''}" placeholder="doel 8.000 tot 10.000"><em>stappen</em>${kanPlakken ? '<button type="button" class="knop plak press" data-plak>Plak</button>' : ''}</span>
       </label>
+      <div class="plak-lijst" hidden></div>
       <p class="fout" role="alert" hidden></p>
       <div class="blad-knoppen"><button type="button" class="knop glass press" data-annuleer>Annuleren</button><button class="knop glass tint press">Bewaren</button></div>
     </form>`,
@@ -36,10 +37,14 @@ export function meetBlad(ctx, iso = ctx.P.isoDatum(new Date()), focusVeld = 'tai
   const form = blad.querySelector('form');
   form.querySelector(`[name=${focusVeld}]`).focus();
   blad.querySelector('[data-annuleer]').onclick = sluit;
-  // Plak het aantal stappen dat een iOS-opdracht naar het klembord kopieerde.
+  // Plak de stappen die een iOS-opdracht naar het klembord kopieerde: een lijst met een datum
+  // per regel (bij Bewaren gaan alle dagen erin), of een los getal voor de dag van dit blad.
   const plak = blad.querySelector('[data-plak]');
+  const lijstEl = blad.querySelector('.plak-lijst');
+  let geplakt = []; // dagen uit het klembord, behalve de dag van dit blad (die staat in het vak)
   if (plak) plak.onclick = async () => {
     const foutEl = form.querySelector('.fout');
+    const vandaagIso = P.isoDatum(new Date());
     let tekst = '';
     try {
       tekst = await navigator.clipboard.readText();
@@ -48,13 +53,32 @@ export function meetBlad(ctx, iso = ctx.P.isoDatum(new Date()), focusVeld = 'tai
       foutEl.hidden = false;
       return;
     }
-    const n = P.stappenUitTekst(tekst);
-    if (n == null || n > 100000) {
-      foutEl.textContent = 'Op je klembord staat geen aantal stappen. Draai je opdracht opnieuw.';
-      foutEl.hidden = false;
-      return;
+    const { dagen, overgeslagen } = P.stappenDagenUitTekst(tekst, vandaagIso);
+    let n = null;
+    geplakt = [];
+    if (dagen.length) {
+      const deze = dagen.find((d) => d.datum === iso);
+      n = deze ? deze.stappen : null;
+      geplakt = dagen.filter((d) => d.datum !== iso);
+      const dag = (d) => {
+        const [j, m, dd] = d.datum.split('-').map(Number);
+        const datum = new Date(j, m - 1, dd);
+        return d.datum === vandaagIso ? 'vandaag' : datum.toLocaleDateString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short' });
+      };
+      lijstEl.innerHTML = `<p>${dagen.length === 1 ? '1 dag' : `${dagen.length} dagen`} gevonden${overgeslagen ? `, ${overgeslagen} ${overgeslagen === 1 ? 'regel' : 'regels'} overgeslagen` : ''}. Bewaren zet ze allemaal in de app.</p>
+        <ul>${dagen.map((d) => `<li><span>${dag(d)}</span><b class="d">${d.stappen.toLocaleString('nl-NL')}</b></li>`).join('')}</ul>`;
+      lijstEl.hidden = false;
+    } else {
+      lijstEl.hidden = true;
+      n = P.stappenUitTekst(tekst);
+      if (n == null || n > 100000) {
+        foutEl.textContent = 'Op je klembord staan geen stappen. Draai je opdracht opnieuw.';
+        foutEl.hidden = false;
+        return;
+      }
     }
     foutEl.hidden = true;
+    if (n == null) return;
     const veld = form.querySelector('[name=stappen]');
     veld.value = n.toLocaleString('nl-NL');
     veld.closest('.invoer').classList.remove('geplakt');
@@ -76,11 +100,13 @@ export function meetBlad(ctx, iso = ctx.P.isoDatum(new Date()), focusVeld = 'tai
     if (taille != null) rec.taille = taille;
     if (gewicht != null) rec.gewicht = gewicht;
     if (stappen != null) rec.stappen = Math.round(stappen);
-    if (Object.keys(rec).length === 1) return meld('Vul minstens één waarde in.');
+    if (Object.keys(rec).length === 1 && !geplakt.length) return meld('Vul minstens één waarde in.');
     try {
-      await ctx.opslag.meting(rec);
+      if (Object.keys(rec).length > 1) await ctx.opslag.meting(rec);
+      for (const d of geplakt) await ctx.opslag.meting(d);
+      const dagen = geplakt.length + (rec.stappen != null && geplakt.length ? 1 : 0);
       sluit();
-      ctx.toast('Bewaard');
+      ctx.toast(dagen > 1 ? `Bewaard, stappen van ${dagen} dagen` : 'Bewaard');
       ctx.render();
     } catch (err) {
       ctx.fout(err);

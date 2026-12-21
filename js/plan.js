@@ -416,3 +416,44 @@ export function stappenUitTekst(tekst) {
   const getal = /\d[\d.,\u00a0 ]*/.exec(t);
   return getal ? leesStappen(getal[0].trim()) : null;
 }
+
+// Stappen van meerdere dagen uit het klembord: één regel per dag met een datum en een aantal,
+// bijvoorbeeld "2026-12-15 9120", "15-12-2026 9.120" of "15 dec. 2026 9120".
+// Geeft [{datum, stappen}] (oud naar nieuw); regels zonder datum of aantal tellen mee als overgeslagen.
+// Dagen in de toekomst of met meer dan 100.000 stappen slaat hij over. Een dag die vaker voorkomt: het hoogste aantal.
+const MAANDEN = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+const maandNummer = (t) => {
+  const k = t.toLowerCase().slice(0, 3);
+  const i = MAANDEN.indexOf(k === 'mar' ? 'mrt' : k === 'may' ? 'mei' : k === 'oct' ? 'okt' : k);
+  return i < 0 ? null : i + 1;
+};
+const geldigeDatum = (j, m, d) => {
+  const x = new Date(j, m - 1, d);
+  return x.getFullYear() === j && x.getMonth() === m - 1 && x.getDate() === d ? isoDatum(x) : null;
+};
+function datumInRegel(regel) {
+  let m = /(\d{4})-(\d{1,2})-(\d{1,2})/.exec(regel);
+  if (m) return { datum: geldigeDatum(+m[1], +m[2], +m[3]), rest: regel.replace(m[0], ' ') };
+  m = /(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/.exec(regel);
+  if (m) return { datum: geldigeDatum(+m[3], +m[2], +m[1]), rest: regel.replace(m[0], ' ') };
+  m = /(\d{1,2})\s+([a-zA-Z]{3,})\.?\s+(\d{4})/.exec(regel);
+  if (m && maandNummer(m[2])) return { datum: geldigeDatum(+m[3], maandNummer(m[2]), +m[1]), rest: regel.replace(m[0], ' ') };
+  return null;
+}
+export function stappenDagenUitTekst(tekst, vandaagIso) {
+  const perDag = new Map();
+  let overgeslagen = 0;
+  for (const regel of String(tekst || '').split(/[\r\n;]+/)) {
+    if (!regel.trim()) continue;
+    const gevonden = datumInRegel(regel);
+    // Een tijd achter de datum ("om 00:00") is geen aantal.
+    const n = gevonden && gevonden.datum ? stappenUitTekst(gevonden.rest.replace(/\d{1,2}:\d{2}(?::\d{2})?/g, ' ')) : null;
+    if (n == null || n > 100000 || gevonden.datum > vandaagIso) {
+      overgeslagen++;
+      continue;
+    }
+    perDag.set(gevonden.datum, Math.max(n, perDag.get(gevonden.datum) ?? 0));
+  }
+  const dagen = [...perDag].map(([datum, stappen]) => ({ datum, stappen })).sort((a, b) => (a.datum < b.datum ? -1 : 1));
+  return { dagen, overgeslagen };
+}

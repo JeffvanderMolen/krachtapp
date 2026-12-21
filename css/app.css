@@ -750,3 +750,9 @@ button{border:0;background:none;cursor:pointer;touch-action:manipulation}
 .invoer.geplakt{animation:geplakt .6s ease-out}
 @keyframes geplakt{from{box-shadow:0 0 0 3px var(--acc)}to{box-shadow:0 0 0 0 transparent}}
 @media (prefers-reduced-motion:reduce){.invoer.geplakt{animation:none}}
+.plak-lijst{margin:12px 2px 0}
+.plak-lijst p{margin:0 0 6px 4px;font-size:14px;color:var(--mute);font-weight:600}
+.plak-lijst ul{list-style:none;margin:0;padding:4px 16px;background:var(--line);border-radius:18px}
+.plak-lijst li{display:flex;justify-content:space-between;align-items:baseline;padding:7px 0;font-size:15px;font-weight:600}
+.plak-lijst li+li{border-top:1px solid var(--line)}
+.plak-lijst b{font-size:22px;font-weight:800}
