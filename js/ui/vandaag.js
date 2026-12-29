@@ -282,8 +282,8 @@ export function vandaag(el, ctx) {
     opt.blokWeek > P.BLOKWEKEN
       ? `<section class="kaart nieuw-blok rise" style="animation-delay:.2s">
           <h2 class="d">Blok klaar</h2>
-          <p>Acht weken zitten erop. Begin een nieuw blok met dezelfde oefeningen, of wissel voor de afwisseling naar de alternatieven.</p>
-          <div class="blad-knoppen"><button class="knop glass press" data-blok="zelfde">Zelfde oefeningen</button><button class="knop glass tint press" data-blok="alt">Alternatieven</button></div>
+          <p>Acht weken zitten erop. Bekijk wat het opleverde en kies hoe je verdergaat.</p>
+          <div class="blad-knoppen"><button class="knop glass tint press" data-rapport>Blokrapport</button></div>
         </section>`
       : '';
 
@@ -307,14 +307,9 @@ export function vandaag(el, ctx) {
       ctx.render();
     } else if (b.dataset.act === 'loop') {
       loopBlad(ctx, iso, item);
-    } else if (b.dataset.blok) {
-      try {
-        await ctx.opslag.nieuwBlok(b.dataset.blok === 'alt');
-        ctx.toast(b.dataset.blok === 'alt' ? 'Nieuw blok met de alternatieven' : 'Nieuw blok gestart');
-      } catch (err) {
-        ctx.fout(err);
-      }
-      ctx.render();
+    } else if (b.dataset.rapport !== undefined) {
+      state.blokOpen = state.blokVan = '';
+      ctx.go('blok');
     } else if (b.dataset.act === 'finisher') {
       state.finisher = nieuweFinisher(ctx, item, iso, T.plek);
       ctx.opslag.finisher().catch(ctx.fout);

@@ -1,6 +1,7 @@
 // Scherm Voortgang: taille, gewicht, krachttraining, lopen, sets per spiergroep en beste sets.
 // Grafieken zijn eigen SVG: één reeks per grafiek, één as, dunne lijnen, aantikken voor de waarde.
-import { esc } from './icons.js';
+import { icon, esc } from './icons.js';
+import { alleBlokken, blokPeriode } from './blok.js';
 import { zweef } from './nav.js';
 import * as V from '../voortgang.js';
 
@@ -186,15 +187,31 @@ export function voortgang(el, ctx) {
     0.26
   );
 
+  // Blokken: het rapport van elk blok, het nieuwste bovenaan
+  const blokKaart = kaart(
+    'Blokken van 8 weken',
+    `<div class="b-lijst">${alleBlokken(state, P)
+      .reverse()
+      .map((b) => `<button class="film-rij" data-rapport="${b.start}"><span>Blok ${b.nummer}<small>${b.klaar ? blokPeriode(b) : `loopt sinds ${kort(b.start)}`}</small></span><em>${b.klaar ? 'Rapport' : 'Tussenstand'}</em>${icon('verder')}</button>`)
+      .join('')}</div>`,
+    0.16
+  );
+
   ctx.ghost(String(reeks));
   el.innerHTML = `<section class="scherm voortgang"><div class="wrap">
     <h1 class="d rise">Voortgang</h1>
     <p class="ondertitel rise" style="animation-delay:.03s">De laatste 12 weken. Tik op een grafiek voor de waarde van een week.</p>
-    ${tailleKaart}${gewichtKaart}${krachtKaart}${loopKaart}${setsKaart}${besteKaart}
+    ${tailleKaart}${gewichtKaart}${krachtKaart}${blokKaart}${loopKaart}${setsKaart}${besteKaart}
   </div></section>${zweef('voortgang')}`;
 
   // Aantikken: de hele grafiek is het raakvlak; de dichtstbijzijnde week met een waarde wordt gekozen.
   el.onclick = (e) => {
+    const rapport = e.target.closest('[data-rapport]');
+    if (rapport) {
+      state.blokOpen = rapport.dataset.rapport;
+      state.blokVan = 'voortgang';
+      return ctx.go('blok');
+    }
     el.querySelectorAll('.tip').forEach((t) => (t.hidden = true));
     el.querySelectorAll('.raak.aan').forEach((t) => t.classList.remove('aan'));
     el.querySelectorAll('.keuze.aan').forEach((c) => c.classList.remove('aan'));

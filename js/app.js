@@ -15,6 +15,8 @@ import { toonEten } from './ui/nav.js';
 import { instellingen } from './ui/instellingen.js';
 import { finisher } from './ui/finisher.js';
 import { voortgang } from './ui/voortgang.js';
+import { blok } from './ui/blok.js';
+import { blokEind } from './voortgang.js';
 import { eten } from './ui/eten.js';
 import { gerechten, gerecht } from './ui/gerechten.js';
 import { weekmenu } from './ui/weekmenu.js';
@@ -35,6 +37,10 @@ const state = {
   weekVan: '', // maandag (jjjj-mm-dd) waarvoor `week` geldt
   gekozen: P.dagIndex(new Date()),
   blokstart: '', // maandag waarop het huidige blok begon
+  blokken: [], // eerdere blokken: {start, eind, alternatieven}
+  blokOpen: '', // start van het blok waarvan het rapport open staat, leeg is het huidige
+  blokVan: '', // het scherm waar je het rapport opende
+  weekplannen: [], // alle bewaarde weken, voor het blokrapport
   sinds: '', // eerste dag dat de app gebruikt werd: eerdere dagen tellen niet als gemist
   stilstand: {}, // keuzes bij stilstand per oefening, zie opslag.stilstand
   alternatieven: false, // dit blok met de alternatieven
@@ -140,7 +146,9 @@ const opslag = {
     await DB.zetInstelling(H.SLEUTEL, indeling);
   },
   async weekplan() {
-    await DB.zet('weekplan', { week: state.weekVan, modus: state.week.filter(P.isTraining).length, dagen: state.week, af: state.weekAf, keuzes: state.weekKeuzes });
+    const rec = { week: state.weekVan, modus: state.week.filter(P.isTraining).length, dagen: state.week, af: state.weekAf, keuzes: state.weekKeuzes };
+    await DB.zet('weekplan', rec);
+    state.weekplannen = state.weekplannen.filter((r) => r.week !== rec.week).concat({ ...rec, dagen: [...rec.dagen] });
   },
   // Nieuw profiel: geldt vanaf de volgende training. Logs blijven zoals ze zijn.
   async profiel(p) {
@@ -235,7 +243,14 @@ const opslag = {
     state.lichaam = state.lichaam.filter((r) => r.datum !== rec.datum).concat(nieuw);
   },
   async nieuwBlok(alternatieven) {
-    state.blokstart = P.isoDatum(P.maandagVan(new Date()));
+    const start = P.isoDatum(P.maandagVan(new Date()));
+    // Het oude blok bewaren voor het rapport. Twee keer in dezelfde week beginnen is één blok.
+    if (state.blokstart < start) {
+      const oud = { start: state.blokstart, eind: blokEind(state.blokstart, start), alternatieven: state.alternatieven };
+      state.blokken = [...state.blokken.filter((b) => b.start !== oud.start), oud];
+    }
+    state.blokstart = start;
+    state.blokOpen = '';
     state.alternatieven = alternatieven;
     // Een nieuw blok begint zonder wissels. De keuzes zelf blijven, zodat het tellen niet terugspringt.
     state.stilstand = Object.fromEntries(Object.entries(state.stilstand).map(([s, k]) => [s, { op: k.op }]));
@@ -243,6 +258,7 @@ const opslag = {
       { sleutel: 'blokstart', waarde: state.blokstart },
       { sleutel: 'alternatieven', waarde: alternatieven },
       { sleutel: 'stilstand', waarde: state.stilstand },
+      { sleutel: 'blokken', waarde: state.blokken },
     ]);
   },
   // Eén maaltijd van één dag bewaren. Zonder items verdwijnt het record.
@@ -362,6 +378,7 @@ const routes = {
   weekmenu,
   boodschappen,
   voortgang,
+  blok,
 };
 
 const ETEN_SCHERMEN = ['eten', 'gerechten', 'gerecht', 'weekmenu', 'boodschappen'];
@@ -512,6 +529,8 @@ export async function laadUitDatabase() {
     : actief;
   state.finisher = fin;
   state.log = log;
+  state.blokken = (await DB.instelling('blokken', null)) || [];
+  state.weekplannen = await DB.alle('weekplan');
   state.stilstand = (await DB.instelling('stilstand', null)) || {};
   state.lichaam = lichaam;
   state.eten = E.metStandaard(etenInst);

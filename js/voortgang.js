@@ -1,5 +1,5 @@
 // Rekenwerk voor het scherm Voortgang. Alleen pure functies, zodat het los te testen is.
-import { maandagVan, plusDagen, isoDatum, tailleReeks, bestePrestatie, logSleutel } from './plan.js';
+import { maandagVan, plusDagen, isoDatum, tailleReeks, bestePrestatie, logSleutel, isTraining, isLoop, zonderVooruitgang, STILSTAND, BLOKWEKEN, LICHTE_WEEK } from './plan.js';
 
 export const AANTAL_WEKEN = 12;
 // Een week telt mee voor de reeks bij minstens zoveel krachttrainingen (de laagste modus).
@@ -118,4 +118,95 @@ export function verschil(reeks) {
   const w = reeks.filter((r) => r.waarde != null);
   if (w.length < 2) return null;
   return { van: w[0], tot: w[w.length - 1], delta: w[w.length - 1].waarde - w[0].waarde };
+}
+
+/* ---------- blokrapport ---------- */
+
+const plus = (iso, n) => isoDatum(plusDagen(datumVan(iso), n));
+
+// De laatste dag van een blok: na 8 weken, of eerder als er al een nieuw blok begon.
+export const blokEind = (start, volgende = '') => {
+  const vol = plus(start, BLOKWEKEN * 7 - 1);
+  return volgende && plus(volgende, -1) < vol ? plus(volgende, -1) : vol;
+};
+
+// Eerdere blokken plus het huidige, genummerd, oudste eerst. klaar: de laatste dag is voorbij.
+export function blokken(eerdere, blokstart, vandaag) {
+  return [...eerdere.filter((b) => b.start !== blokstart), { start: blokstart, eind: blokEind(blokstart), nu: true }]
+    .sort((a, b) => (a.start < b.start ? -1 : 1))
+    .map((b, i) => ({ ...b, nummer: i + 1, klaar: vandaag > b.eind }));
+}
+
+// Alles voor het rapport van één blok {start, eind}. plannen: de bewaarde weekplannen.
+// vasteWeek: de week uit het profiel, voor weken waarin de app niet open is geweest.
+export function blokRapport(b, { log, lichaam, looplog, plannen, vasteWeek, sinds = '', vandaag, ex }) {
+  const tot = vandaag < b.eind ? vandaag : b.eind;
+  const wk = [];
+  for (let w = b.start; w <= tot; w = plus(w, 7)) wk.push(w);
+  const binnen = (iso) => iso >= b.start && iso <= b.eind;
+
+  // Eerste en laatste waarde. De maandagmeting vlak na het blok hoort er nog bij.
+  const verloop = (reeks) => {
+    const v = reeks.filter((r) => r.waarde != null);
+    if (!v.length) return null;
+    const eind = v[v.length - 1].waarde;
+    return v.length < 2 ? { van: null, tot: eind, delta: 0 } : { van: v[0].waarde, tot: eind, delta: eind - v[0].waarde };
+  };
+  const metingen = lichaam
+    .filter((r) => r.taille > 0 && r.datum >= b.start && r.datum <= plus(b.eind, 1))
+    .sort((x, y) => (x.datum < y.datum ? -1 : 1))
+    .map((r) => ({ waarde: r.taille }));
+
+  // Kracht: per oefening op dezelfde spullen de eerste en de laatste gewone training.
+  const lichteWeek = plus(b.start, (LICHTE_WEEK - 1) * 7);
+  const isLicht = (r) => r.licht ?? weekVan(r.datum) === lichteWeek;
+  const per = new Map();
+  [...log].sort((x, y) => x.tijdstempel - y.tijdstempel).forEach((r) => {
+    if (r.soort === 'finisher' || !ex[r.oefening] || r.datum > b.eind || !r.sets.some((s) => s.klaar)) return;
+    const s = logSleutel(ex[r.oefening], r.plek);
+    per.set(s, [...(per.get(s) || []), r]);
+  });
+  const kracht = [], stil = [];
+  for (const [sleutel, regels] of per) {
+    const id = regels[0].oefening, e = ex[id];
+    const plek = sleutel === id ? '' : regels[0].plek;
+    const gewoon = regels.filter((r) => binnen(r.datum) && !r.lichter && !isLicht(r));
+    if (!gewoon.length) continue;
+    if (gewoon.length > 1) {
+      const van = bestePrestatie(e, [gewoon[0]]), eind = bestePrestatie(e, [gewoon[gewoon.length - 1]]);
+      if (van && eind) {
+        const dKg = eind.kg - van.kg, dHerh = eind.herh - van.herh;
+        // Volgorde: de grootste stijger in procenten. Bij gelijk gewicht tellen herhalingen mee, een stuk lichter.
+        const score = dKg ? dKg / Math.max(van.kg, 1) : dHerh / (30 + van.herh);
+        kracht.push({ id, plek, van, tot: eind, dKg, dHerh, score });
+      }
+    }
+    // Stilstand alleen bij oefeningen die je aan het eind nog deed.
+    if (gewoon[gewoon.length - 1].datum > plus(tot, -21) && zonderVooruitgang(regels, isLicht) >= STILSTAND) stil.push({ id, plek });
+  }
+  kracht.sort((x, y) => y.score - x.score || ex[x.id].naam.localeCompare(ex[y.id].naam, 'nl'));
+
+  // Gepland en gedaan. Vandaag telt pas als gepland zodra het gedaan is.
+  const getraind = new Set(log.filter((r) => r.soort !== 'finisher' && binnen(r.datum) && r.sets?.some((s) => s.klaar)).map((r) => r.datum));
+  const lopen = looplog.filter((r) => binnen(r.datum));
+  const gelopen = new Set(lopen.map((r) => r.datum));
+  const plan = { trainingen: 0, lopen: 0 };
+  wk.forEach((w) => {
+    const dagen = plannen.find((p) => p.week === w)?.dagen || vasteWeek;
+    dagen.forEach((x, i) => {
+      const d = plus(w, i);
+      if (d < sinds || d > tot) return;
+      if (isTraining(x) && (d < vandaag || getraind.has(d))) plan.trainingen++;
+      if (isLoop(x) && (d < vandaag || gelopen.has(d))) plan.lopen++;
+    });
+  });
+  return {
+    weken: wk.length,
+    taille: verloop(metingen),
+    gewicht: verloop(gewichtPerWeek(lichaam, wk)),
+    kracht,
+    stil,
+    trainingen: { gedaan: getraind.size, gepland: plan.trainingen },
+    lopen: { gedaan: lopen.length, gepland: plan.lopen, km: lopen.reduce((a, r) => a + (r.km || 0), 0) },
+  };
 }
