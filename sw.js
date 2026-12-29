@@ -4,7 +4,7 @@
 // Alleen dan halen telefoons de nieuwe bestanden op en zien ze de melding "Nieuwe versie klaar".
 // De service worker raakt IndexedDB nooit aan: logs en metingen blijven bij een update staan.
 
-const VERSIE = 23;
+const VERSIE = 24;
 const CACHE = `krachtapp-v${VERSIE}`;
 
 const BESTANDEN = [
@@ -17,6 +17,7 @@ const BESTANDEN = [
   'js/eten.js',
   'js/voortgang.js',
   'js/plan.js',
+  'js/profiel.js',
   'js/ui/blad.js',
   'js/ui/boodschappen.js',
   'js/ui/voortgang.js',
@@ -25,6 +26,8 @@ const BESTANDEN = [
   'js/ui/gerechten.js',
   'js/ui/icons.js',
   'js/ui/instellingen.js',
+  'js/ui/intake.js',
+  'js/ui/profiel.js',
   'js/ui/leeg.js',
   'js/ui/nav.js',
   'js/ui/training.js',

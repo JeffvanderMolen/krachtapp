@@ -1,17 +1,18 @@
 // Scherm Training loggen: één oefening per scherm, opzij vegen of de pijlknoppen naar de volgende.
 // De rusttimer werkt met een eindtijd (tijdstempel), zodat hij klopt na een tijd op de achtergrond.
 import { icon, esc } from './icons.js';
-import { vraag } from './blad.js';
+import { vraag, openBlad } from './blad.js';
 import { leegHtml, koppel, zet, toon, laatLeeglopen as leeglopen } from './leeg.js';
 
 const stil = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// Maak een nieuwe training aan met het voorgestelde gewicht per oefening.
-export function nieuweTraining(ctx, letter, datum) {
+// Maak een nieuwe training aan voor dag 0 tot 6 van deze week, met het voorgestelde gewicht per oefening.
+export function nieuweTraining(ctx, dag, datum) {
   const { state, P } = ctx;
-  const items = P.oefeningenVoor(state.data, letter, state.modus, ctx.opties()).map((o) => {
+  const { letter, plek, finisher, lijst } = ctx.schema().dagen[dag];
+  const items = lijst.map((o) => {
     const ex = state.data.ex[o.id];
-    const v = P.voorstel(ex, o, state.logboek[o.id]);
+    const v = P.voorstel(ex, o, ctx.vorige(o.id, plek));
     return {
       id: o.id,
       cur: o.id,
@@ -20,7 +21,12 @@ export function nieuweTraining(ctx, letter, datum) {
       tips: false,
     };
   });
-  return { letter, datum, items, rust: null, start: Date.now() };
+  return { letter, plek, finisher, datum, items, rust: null, start: Date.now() };
+}
+
+// De finisher na een training, met een oefening die op die plek kan.
+export function nieuweFinisher(ctx, letter, gepland, plek = 'werk') {
+  return { letter, gepland, plek, variant: ctx.P.finisherKeuzes(ctx.state.data, ctx.state.profiel, plek)[0], start: 0 };
 }
 
 // Een training die langer dan 3 uur openstaat is waarschijnlijk vergeten af te ronden.
@@ -68,6 +74,11 @@ export function training(el, ctx) {
   const { state, P } = ctx;
   const A = state.actief;
   const D = state.data;
+  const zonderKg = (e) => (e.nodig.includes('band') ? 'Met band' : 'Eigen gewicht');
+  // Een training van voor het profiel heeft nog geen plek: dat was altijd de sportschool.
+  const plek = A.plek || 'werk';
+  const vieren = state.profiel.stijl !== 'rustig';
+  const vervanger = (it) => P.vervanger(D, D.ex[it.cur], state.profiel, plek, new Set(A.items.filter((x) => x !== it).map((x) => x.cur)));
   const ex = (it) => D.ex[it.cur];
   const totaal = () => A.items.reduce((n, it) => n + it.sets.length, 0);
   const klaar = () => A.items.reduce((n, it) => n + it.sets.filter((s) => s.klaar).length, 0);
@@ -79,7 +90,8 @@ export function training(el, ctx) {
 
   function oefeningHtml(it, i) {
     const e = ex(it);
-    const v = P.voorstel(e, it.doel, state.logboek[it.cur]);
+    const v = P.voorstel(e, it.doel, ctx.vorige(it.cur, plek));
+    const alt = vervanger(it);
     const sec = P.inSeconden(e);
     const n = volgendeSet(it);
     const s = it.sets[n >= 0 ? n : it.sets.length - 1];
@@ -87,7 +99,7 @@ export function training(el, ctx) {
     const groot = e.lichaamsgewicht
       ? sec
         ? `<b class="d">${s.herh}</b><span>sec</span>`
-        : `<b class="d woord">Eigen gewicht</b>`
+        : `<b class="d woord">${zonderKg(e)}</b>`
       : `<b class="d">${P.kg(s.kg)}</b><span>kg</span>`;
     const omhoog = v.omhoog
       ? `<span class="chip">${e.lichaamsgewicht ? (sec ? '+5 s' : '+1') : '+' + P.kg(P.stapGrootte(e))}</span>`
@@ -110,7 +122,7 @@ export function training(el, ctx) {
       <div class="links">
         <a class="glass press" href="${esc(P.videoLink(e))}" target="_blank" rel="noopener">${icon('film')}Filmpje</a>
         <button class="glass press" data-act="tips" aria-expanded="${it.tips}">${icon('lijst')}Tips</button>
-        <button class="glass press" data-act="wissel">${icon('wissel')}${esc(D.ex[e.alt].naam)}</button>
+        ${alt ? `<button class="glass press" data-act="wissel">${icon('wissel')}${esc(alt.naam)}</button>` : ''}
       </div>
       ${it.tips ? `<ul class="tips">${e.tips.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
       <div class="ex-nav">
@@ -187,7 +199,7 @@ export function training(el, ctx) {
     const s = it.sets[n >= 0 ? n : it.sets.length - 1];
     const sec = P.inSeconden(e);
     const gewicht = e.lichaamsgewicht
-      ? `<div class="stap vast">Eigen gewicht</div>`
+      ? `<div class="stap vast">${zonderKg(e)}</div>`
       : `<div class="stap"><button class="press" data-kg="-1" aria-label="Minder gewicht">${icon('min')}</button><output${P.kg(s.kg).length >= 5 ? ' class="lang"' : ''}>${P.kg(s.kg)}<small>kg</small></output><button class="press" data-kg="1" aria-label="Meer gewicht">${icon('plus')}</button></div>`;
     dockin.innerHTML = `${gewicht}
       <div class="stap"><button class="press" data-herh="-1" aria-label="${sec ? 'Minder seconden' : 'Minder herhalingen'}">${icon('min')}</button><output>${s.herh}<small>${sec ? 'sec' : 'herh.'}</small></output><button class="press" data-herh="1" aria-label="${sec ? 'Meer seconden' : 'Meer herhalingen'}">${icon('plus')}</button></div>
@@ -387,7 +399,9 @@ export function training(el, ctx) {
       if (j < 0) return;
       // Record? Vergelijk met alles wat eerder bewaard is en met de sets van deze training.
       const eerder = A.items.flatMap((x) => x.sets.filter((s) => s.klaar && s.ex === it.cur));
-      const record = P.recordTekst(ex(it), P.bestePrestatie(ex(it), state.log, eerder), it.sets[j]);
+      const sleutel = P.logSleutel(ex(it), plek);
+      const zelfde = state.log.filter((r) => r.oefening === it.cur && P.logSleutel(ex(it), r.plek) === sleutel);
+      const record = vieren ? P.recordTekst(ex(it), P.bestePrestatie(ex(it), zelfde, eerder), it.sets[j]) : '';
       it.sets[j].klaar = true;
       it.sets[j].ex = it.cur;
       if (record) it.sets[j].record = true;
@@ -441,9 +455,12 @@ export function training(el, ctx) {
   // de rest krijgt het voorstel van het alternatief (met de geschiedenis van dat alternatief).
   function wissel(i) {
     const it = A.items[i];
-    const nieuw = D.ex[ex(it).alt];
+    const nieuw = vervanger(it);
+    if (!nieuw) return;
+    it.basis ||= { ...it.doel };
+    it.doel = nieuw.id === it.id ? { ...it.basis } : P.doelVoor(it.basis, D.ex[it.id], nieuw);
     it.cur = nieuw.id;
-    const v = P.voorstel(nieuw, it.doel, state.logboek[nieuw.id]);
+    const v = P.voorstel(nieuw, it.doel, ctx.vorige(nieuw.id, plek));
     it.sets = it.sets.map((s) => (s.klaar ? s : { kg: v.kg, herh: v.herh, klaar: false }));
     it.tips = false;
     tekenOefening(i);
@@ -458,10 +475,9 @@ export function training(el, ctx) {
     }
     try {
       await ctx.opslag.training(A);
-      ctx.toast(`Kracht ${A.letter} bewaard`);
-      if (P.heeftFinisher(A.letter)) {
-        // Na A en C: de finisher aanbieden.
-        state.finisher = { letter: A.letter, gepland: A.datum, variant: P.FINISHER.oefeningen[0], start: 0 };
+      await resultaat();
+      if (A.finisher ?? P.heeftFinisher(A.letter)) {
+        state.finisher = nieuweFinisher(ctx, A.letter, A.datum, plek);
         ctx.opslag.finisher().catch(ctx.fout);
         ctx.go('finisher');
       } else {
@@ -470,6 +486,47 @@ export function training(el, ctx) {
     } catch (err) {
       ctx.fout(err);
     }
+  }
+
+  // Na de training: wat bij je stijl past. Cijfers toont je sets en kilo's, Records je nieuwe records, Rustig niets.
+  function resultaat() {
+    const gedaan = A.items.flatMap((it) => it.sets.filter((s) => s.klaar));
+    const records = gedaan.filter((s) => s.record);
+    const { stijl } = state.profiel;
+    let rijen = [];
+    if (stijl === 'cijfers') {
+      const kilos = gedaan.reduce((n, s) => n + (s.kg || 0) * (P.inSeconden(D.ex[s.ex]) ? 0 : s.herh), 0);
+      rijen = [
+        ['Sets', `${gedaan.length}<small>van ${totaal()}</small>`],
+        ...(kilos ? [['Gewicht maal herhalingen', `${Math.round(kilos).toLocaleString('nl-NL')}<small>kg</small>`]] : []),
+        ['Duur', `${Math.max(1, Math.round((Date.now() - A.start) / 60000))}<small>min</small>`],
+        ...(records.length ? [['Nieuwe records', records.length]] : []),
+      ];
+    } else if (stijl === 'records') {
+      // Per oefening alleen de laatste en dus beste recordset.
+      const per = new Map(records.map((s) => [s.ex, s]));
+      rijen = [...per].map(([id, s]) => {
+        const e = D.ex[id];
+        const sec = P.inSeconden(e);
+        return [esc(e.naam), e.lichaamsgewicht ? `${s.herh}<small>${sec ? 's' : 'keer'}</small>` : `${P.kg(s.kg)}<small>kg × ${s.herh}</small>`];
+      });
+    }
+    if (!rijen.length) {
+      ctx.toast(`Kracht ${A.letter} bewaard`);
+      return Promise.resolve();
+    }
+    return new Promise((klaar) => {
+      const { blad, sluit } = openBlad(
+        ctx,
+        `<h2 class="d">${stijl === 'records' ? 'Nieuwe records' : `Kracht ${A.letter} gedaan`}</h2><ul class="klaar-lijst">${rijen.map(([a, b]) => `<li><span>${a}</span><b>${b}</b></li>`).join('')}</ul>
+         <div class="blad-knoppen"><button class="knop glass tint press" data-dichtdoen>Verder</button></div>`,
+        'Resultaat',
+        klaar
+      );
+      const knop = blad.querySelector('[data-dichtdoen]');
+      knop.focus();
+      knop.onclick = sluit;
+    });
   }
 
   async function stoppen() {

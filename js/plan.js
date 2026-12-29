@@ -37,10 +37,6 @@ export function standaardWeek(data, modus) {
   return [...data.weekplan[String(modus)]];
 }
 
-// Tot versie 14 stond de lange loop in modus 3 op zaterdag, direct na Kracht C.
-// Een opgeslagen week die nog precies zo is, krijgt de nieuwe standaard.
-const OUDE_STANDAARD_3 = ['A', 'run-rustig', 'B', 'rust', 'C', 'run-lang', 'rust'];
-export const isOudeStandaard = (dagen) => dagen.length === 7 && dagen.every((x, i) => x === OUDE_STANDAARD_3[i]);
 
 // Verwissel wat er op twee dagen staat. Geeft een nieuwe week terug.
 export function verplaats(week, van, naar) {
@@ -456,4 +452,206 @@ export function stappenDagenUitTekst(tekst, vandaagIso) {
   }
   const dagen = [...perDag].map(([datum, stappen]) => ({ datum, stappen })).sort((a, b) => (a.datum < b.datum ? -1 : 1));
   return { dagen, overgeslagen };
+}
+
+/* ---------- regelsysteem: van profiel naar schema ----------
+   Het profiel staat in js/profiel.js. Kracht A, B en C zijn het startpunt. Per dag kijkt de app welke
+   oefening op die plek kan, wat ontzien moet worden en wat in de tijd past. */
+
+export const SPIEREN = ['Romp', 'Borst', 'Rug', 'Schouders', 'Armen', 'Benen', 'Hamstrings', 'Billen'];
+export const FOCUS_MAX = 4; // hoogstens zoveel extra sets per week voor een focusgebied
+export const WEINIG_SETS = 6; // minder sets per week dan dit noemt de app weinig
+const MAX_SETS = 5; // per oefening
+const LETTERS = ['A', 'B', 'C'];
+const FINISHER_KEUZES = [...FINISHER.oefeningen, 'step-back', 'bw-squat'];
+const FINISHER_MIN = Math.round((FINISHER.klaarmaken + FINISHER.rondes * (FINISHER.werk + FINISHER.rust)) / 60);
+
+const zonderGeen = (lijst) => (lijst || []).filter((x) => x !== 'geen');
+
+// Kan en mag deze oefening op deze plek? Kijkt naar spullen, niveau en wat ontzien moet worden.
+export function magOefening(ex, profiel, plek) {
+  const heb = profiel.app[plek] || [];
+  return (
+    ex.nodig.every((n) => heb.includes(n)) &&
+    ex.niveau <= Number(profiel.ervaring) &&
+    zonderGeen(profiel.mijden).every((m) => ex.belasting[m] !== 'hoog')
+  );
+}
+
+// Plek en minuten van een dag. Een dag zonder eigen keuze (na ruilen) krijgt de eerste plek en de meeste tijd.
+export function dagInstelling(profiel, dag) {
+  const d = profiel.perDag[dag];
+  if (d && profiel.plekken.includes(d.plek)) return d;
+  return { plek: profiel.plekken[0], min: Math.max(...profiel.dagen.map((i) => profiel.perDag[i]?.min || 0)) || 60 };
+}
+
+// De vaste weekindeling die bij het profiel hoort: letters op de trainingsdagen, lopen ertussen.
+export function weekUitProfiel(profiel) {
+  const week = Array(7).fill('rust');
+  [...profiel.dagen].sort((a, b) => a - b).forEach((d, i) => (week[d] = LETTERS[i % 3]));
+  if (!profiel.sporten.includes('hardlopen')) return week;
+  const vrij = (d) => week[d] === 'rust';
+  const naZwaar = (d) => d > 0 && (week[d - 1] === 'A' || week[d - 1] === 'C');
+  const eerste = (volgorde, ...eisen) => {
+    for (const eis of eisen) {
+      const d = volgorde.find((x) => vrij(x) && eis(x));
+      if (d !== undefined) return d;
+    }
+    return -1;
+  };
+  let rustig = profiel.loop;
+  // De lange loop het liefst in het weekend en niet na Kracht A of C.
+  if (profiel.loop > 1) {
+    const d = eerste([5, 6, 4, 3, 2, 1, 0], (x) => !naZwaar(x), () => true);
+    if (d >= 0) { week[d] = 'run-lang'; rustig--; }
+  }
+  // Rustige lopen: niet na een training en niet naast een andere loop, als dat kan.
+  const los = (x) => !isLoop(week[x - 1]) && !isLoop(week[x + 1]);
+  for (; rustig > 0; rustig--) {
+    const d = eerste([1, 2, 3, 4, 5, 6, 0], (x) => !isTraining(week[x - 1]) && los(x), los, () => true);
+    if (d < 0) break;
+    week[d] = 'run-rustig';
+  }
+  return week;
+}
+
+// De lopende week na een andere weekindeling. Wat gedaan is blijft staan (`gedaan`: dagen 0 tot 6), gemiste dagen
+// worden rust, en de trainingen die nog over zijn komen op de nieuwe dagen vanaf vandaag.
+export function weekNaWissel(profiel, oud, vandaagIdx, gedaan) {
+  const nieuw = weekUitProfiel(profiel);
+  const uit = oud.map((x, i) => (gedaan.has(i) ? x : i < vandaagIdx ? 'rust' : nieuw[i]));
+  const over = nieuw.filter(isTraining);
+  let lopen = profiel.sporten.includes('hardlopen') ? profiel.loop : 0;
+  gedaan.forEach((i) => {
+    if (isLoop(oud[i])) lopen--;
+    if (!isTraining(oud[i])) return;
+    const j = over.indexOf(oud[i]);
+    over.splice(j < 0 ? over.length - 1 : j, 1);
+  });
+  const vrij = (i) => i >= vandaagIdx && !gedaan.has(i);
+  uit.forEach((x, i) => { if (vrij(i) && isTraining(x)) uit[i] = over.shift() || 'rust'; });
+  // Te veel lopen over: eerst valt een rustige af.
+  for (const soort of ['run-rustig', 'run-lang'])
+    uit.forEach((x, i) => { if (vrij(i) && x === soort && uit.filter((y, k) => vrij(k) && isLoop(y)).length > Math.max(0, lopen)) uit[i] = 'rust'; });
+  return uit;
+}
+
+// Doelen opnieuw afstellen als een andere oefening de plek inneemt (seconden of herhalingen, per been of niet).
+export function doelVoor(doel, van, naar) {
+  const n = { ...doel };
+  if (inSeconden(naar) !== inSeconden(van)) Object.assign(n, inSeconden(naar) ? { min: 30, max: 45 } : { min: 8, max: 12 });
+  // Het vaste alternatief houdt de herhalingen van het schema.
+  else if (van.alt !== naar.id && !inSeconden(naar) && naar.lichaamsgewicht && !van.lichaamsgewicht) Object.assign(n, { min: Math.max(10, n.min), max: Math.max(15, n.max) });
+  n.per = naar.per || '';
+  return n;
+}
+
+// De beste vervanger met hetzelfde bewegingspatroon. Voorkeur: het vaste alternatief, dan dezelfde spiergroep.
+export function vervanger(data, ex, profiel, plek, bezet = new Set()) {
+  const kan = (e) => e && e.id !== ex.id && !bezet.has(e.id) && magOefening(e, profiel, plek);
+  if (kan(data.ex[ex.alt])) return data.ex[ex.alt];
+  const zelfde = data.oefeningen.filter((e) => e.patroon === ex.patroon && kan(e));
+  const punten = (e) => (e.spieren[0] === ex.spieren[0] ? 2 : 0) + (e.nodig.length ? 1 : 0);
+  return zelfde.sort((a, b) => punten(b) - punten(a))[0] || null;
+}
+
+// Eén training, nog zonder extra sets voor focusgebieden.
+function maakTraining(data, profiel, dag, letter, modus, alternatieven, tekort) {
+  const { plek, min } = dagInstelling(profiel, dag);
+  const doel = profiel.doelen[0];
+  const bezet = new Set();
+  const lijst = [];
+  oefeningenVoor(data, letter, modus).forEach((o, nr) => {
+    const vast = data.ex[o.id];
+    const basis = (alternatieven && data.ex[vast.alt]) || vast;
+    const e = [basis, vast].find((x) => magOefening(x, profiel, plek) && !bezet.has(x.id)) || vervanger(data, basis, profiel, plek, bezet);
+    if (!e) {
+      // Alleen noemen als het patroon helemaal ontbreekt, niet als er al een andere oefening voor staat.
+      if (!lijst.some((x) => data.ex[x.id].patroon === basis.patroon)) tekort.push({ patroon: basis.patroon, plek, dag });
+      return;
+    }
+    bezet.add(e.id);
+    let n = e.id === vast.id ? { ...o } : { ...o, ...doelVoor(o, vast, e), id: e.id };
+    if (!inSeconden(e)) {
+      if (doel === 'kracht' && nr < 2 && soortApparaat(e) === 'stang') n = { ...n, min: 4, max: 6, rust: 180 };
+      if (doel === 'spier') n = { ...n, min: Math.max(8, n.min), max: Math.max(12, n.max), rust: Math.min(90, n.rust) };
+      if (doel === 'conditie') n = { ...n, rust: Math.min(60, n.rust) };
+    }
+    lijst.push(n);
+  });
+  const finisher = doel === 'conditie' || (doel !== 'fit' && heeftFinisher(letter));
+  return { dag, letter, plek, min, lijst, finisher };
+}
+
+/**
+ * Het schema van een week. `week` is de echte week (ook na ruilen), standaard de vaste indeling van het profiel.
+ * opties: { licht, alternatieven }.
+ * Geeft { dagen: { [dag]: training }, extra, volume, tekort }. Een training heeft kracht, finisher en duur in minuten.
+ */
+export function maakSchema(data, profiel, week = weekUitProfiel(profiel), opties = {}) {
+  const tekort = [];
+  const modus = profiel.dagen.length === 2 ? 2 : 3;
+  const dagen = week
+    .map((x, d) => (isTraining(x) ? maakTraining(data, profiel, d, x, modus, opties.alternatieven, tekort) : null))
+    .filter(Boolean);
+  const kracht = (t) => trainingsduur(t.lijst, (id) => data.ex[id], '').kracht;
+  const duur = (t) => kracht(t) + (t.finisher ? FINISHER_MIN : 0);
+
+  for (const t of dagen) {
+    // Te zwaar bij de check-in: een set minder bij de laatste twee oefeningen. Te licht: een set erbij vooraan.
+    if (profiel.zwaarte < 0) t.lijst.slice(-2).forEach((o) => (o.sets = Math.max(2, o.sets - 1)));
+    if (profiel.zwaarte > 0 && t.lijst[0]) t.lijst[0].sets = Math.min(MAX_SETS, t.lijst[0].sets + 1);
+    // Past het niet, dan vervalt eerst de finisher, dan sets, en als laatste de achterste oefening.
+    if (duur(t) > t.min) t.finisher = false;
+    while (duur(t) > t.min && t.lijst.some((o) => o.sets > 2)) {
+      const meeste = Math.max(...t.lijst.map((o) => o.sets));
+      t.lijst.findLast((o) => o.sets === meeste).sets--;
+    }
+    while (duur(t) > t.min && t.lijst.length > 3) t.lijst.pop();
+    t.past = duur(t) <= t.min;
+  }
+
+  // Focusgebieden: om de beurt een set erbij, bij de oefening met de minste sets, zolang het in de tijd past.
+  const focus = zonderGeen(profiel.focus);
+  const extra = Object.fromEntries(focus.map((f) => [f, 0]));
+  for (let ronde = 0; ronde < FOCUS_MAX; ronde++) {
+    for (const f of focus) {
+      const alle = dagen.flatMap((t) => t.lijst.map((o) => ({ t, o })));
+      const hoofd = alle.filter(({ o }) => data.ex[o.id].spieren[0] === f);
+      const kan = (hoofd.length ? hoofd : alle.filter(({ o }) => data.ex[o.id].spieren.includes(f))).filter(({ o }) => o.sets < MAX_SETS);
+      for (const { t, o } of kan.sort((a, b) => a.o.sets - b.o.sets)) {
+        o.sets++;
+        if (duur(t) <= t.min) { extra[f]++; break; }
+        o.sets--;
+      }
+    }
+  }
+
+  // Een spier die meehelpt telt voor een halve set. Gerekend zonder de lichte week.
+  const volume = Object.fromEntries(SPIEREN.map((s) => [s, 0]));
+  dagen.forEach((t) => t.lijst.forEach((o) => data.ex[o.id].spieren.forEach((s, i) => (volume[s] += i ? o.sets / 2 : o.sets))));
+
+  for (const t of dagen) {
+    if (opties.licht) t.lijst.forEach((o) => (o.sets = Math.max(1, Math.round((o.sets * 2) / 3))));
+    t.kracht = kracht(t);
+    t.duur = duur(t);
+  }
+  return { dagen: Object.fromEntries(dagen.map((t) => [t.dag, t])), extra, volume, tekort };
+}
+
+// Welke oefeningen kunnen als finisher op deze plek? Hoogstens twee.
+export function finisherKeuzes(data, profiel, plek) {
+  const kan = FINISHER_KEUZES.filter((id) => magOefening(data.ex[id], profiel, plek));
+  return kan.length ? kan.slice(0, 2) : ['bw-squat'];
+}
+
+// Progressie vergelijkt alleen dezelfde oefening op dezelfde spullen. Gewichten thuis zijn andere spullen dan
+// die in de sportschool; een oefening met je eigen gewicht is overal hetzelfde.
+export const logSleutel = (ex, plek) => (!plek || plek === 'werk' || ex?.lichaamsgewicht ? ex?.id : `${ex.id}@${plek}`);
+
+export const CHECKIN_DAGEN = 28;
+export function checkinNodig(profiel, nu) {
+  if (!profiel.checkin) return false;
+  const [j, m, d] = profiel.checkin.split('-').map(Number);
+  return Math.round((new Date(nu.getFullYear(), nu.getMonth(), nu.getDate()) - new Date(j, m - 1, d)) / 86400000) >= CHECKIN_DAGEN;
 }

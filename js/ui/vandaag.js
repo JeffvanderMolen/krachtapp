@@ -3,7 +3,7 @@
 import { icon, esc } from './icons.js';
 import { zweef } from './nav.js';
 import { openBlad } from './blad.js';
-import { nieuweTraining, openTrainingKaart, openTrainingActie } from './training.js';
+import { nieuweFinisher, nieuweTraining, openTrainingKaart, openTrainingActie } from './training.js';
 
 const nl = (n, d = 1) => (Math.round(n * 10 ** d) / 10 ** d).toString().replace('.', ',');
 
@@ -221,28 +221,29 @@ export function vandaag(el, ctx) {
 
   let titel;
   let start = '';
-  if (P.isTraining(item)) {
+  const T = ctx.schema().dagen[sel];
+  if (T) {
     const t = state.data.trainingen[item];
-    const lijst = P.oefeningenVoor(state.data, item, state.modus, opt);
+    const lijst = T.lijst;
     const sets = lijst.reduce((n, o) => n + o.sets, 0);
-    const duur = P.trainingsduur(lijst, (id) => state.data.ex[id], item);
+    const plek = state.profiel.plekken.length > 1 ? `${ctx.R.PLEK[T.plek][0]} · ` : '';
     const rijen = lijst
       .map((o) => {
         const ex = state.data.ex[o.id];
-        const v = P.voorstel(ex, o, state.logboek[o.id]);
+        const v = P.voorstel(ex, o, ctx.vorige(o.id, T.plek));
         const eenheid = P.inSeconden(ex) ? ' s' : '';
         const gewicht = ex.lichaamsgewicht ? '' : `<b>${P.kg(v.kg)}<small>\u00A0kg</small></b>`;
         return `<li><span>${esc(ex.naam)}</span><span>${o.sets} × ${P.bereik(o)}${eenheid}${gewicht}</span></li>`;
       })
       .join('');
     titel = `<h1 class="d rise" style="animation-delay:.06s">Kracht <em>${item}</em></h1>
-      <p class="rise" style="animation-delay:.12s">${esc(t.focus)} · ${lijst.length} oefeningen · ${sets} sets · ±\u00A0${duur.kracht}\u00A0min met rust${duur.finisher ? ` · finisher ${duur.finisher}\u00A0min` : ''}</p>
+      <p class="rise" style="animation-delay:.12s">${plek}${esc(t.focus)} · ${lijst.length} oefeningen · ${sets} sets · ±\u00A0${T.kracht}\u00A0min met rust${T.finisher ? ` · finisher ${T.duur - T.kracht}\u00A0min` : ''}</p>
       ${gedaan ? `<span class="chip rise">${icon('check')}Gedaan</span>` : ''}${state.finishers.has(iso) ? ` <span class="chip rise">${icon('check')}Finisher</span>` : ''}
       <ol class="lijst rise" style="animation-delay:.18s">${rijen}</ol>`;
     const bezig = state.actief && state.actief.letter === item && state.actief.datum === iso;
     start = `<button class="start glass tint press" data-act="start">${bezig ? 'Ga verder met' : gedaan ? 'Nog eens' : 'Start'} Kracht ${item}<span class="circle">${icon('play')}</span></button>`;
-    // Na A of C: de finisher, als die nog niet gedaan is.
-    if (gedaan && !bezig && P.heeftFinisher(item) && !state.finishers.has(iso)) {
+    // Hoort er een finisher bij en is die nog niet gedaan?
+    if (gedaan && !bezig && T.finisher && !state.finishers.has(iso)) {
       start = `<button class="start glass tint press" data-act="finisher">Finisher · 6 min<span class="circle">${icon('play')}</span></button>`;
     }
     ctx.ghost(item);
@@ -288,7 +289,7 @@ export function vandaag(el, ctx) {
 
   el.innerHTML = `<section class="scherm"><div class="wrap">
     <div class="bar rise"><span>${dagWoord} · ${datumTekst} · ${blok}</span>
-      <a class="circle glass press" href="#instellingen" aria-label="Instellingen en backup">${icon('instel')}</a></div>
+      <a class="circle glass press" href="#profiel" aria-label="Profiel en backup">${icon('instel')}</a></div>
     ${openTrainingKaart(ctx)}
     ${nieuwBlok}
     <div class="titel">${titel}</div>
@@ -315,7 +316,7 @@ export function vandaag(el, ctx) {
       }
       ctx.render();
     } else if (b.dataset.act === 'finisher') {
-      state.finisher = { letter: item, gepland: iso, variant: P.FINISHER.oefeningen[0], start: 0 };
+      state.finisher = nieuweFinisher(ctx, item, iso, T.plek);
       ctx.opslag.finisher().catch(ctx.fout);
       ctx.go('finisher');
     } else if (b.dataset.act === 'verder-fin') {
@@ -324,7 +325,7 @@ export function vandaag(el, ctx) {
       ctx.go('training');
     } else if (b.dataset.act === 'start') {
       if (!(state.actief && state.actief.letter === item && state.actief.datum === iso)) {
-        state.actief = nieuweTraining(ctx, item, iso);
+        state.actief = nieuweTraining(ctx, sel, iso);
         ctx.opslag.actief();
       }
       ctx.go('training');

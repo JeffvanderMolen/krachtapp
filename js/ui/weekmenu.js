@@ -15,8 +15,9 @@ export function weekmenu(el, ctx) {
   if (!state.menuWeek) state.menuWeek = dezeWeek;
   const week = state.menuWeek;
   const ma = datumVan(week);
-  const menu = E.menuVan(state.weekmenu, week);
   const opId = new Map(state.gerechten.map((g) => [g.id, g]));
+  // Een gerecht dat niet meer bij je profiel past, telt als een lege avond.
+  const menu = E.menuVan(state.weekmenu, week).map((id) => (opId.has(id) ? id : null));
   const opProduct = new Map(state.producten.map((p) => [p.id, p]));
   const vandaagIdx = week === dezeWeek ? P.dagIndex(new Date()) : -1;
   const isDeze = week === dezeWeek;
@@ -68,7 +69,7 @@ export function weekmenu(el, ctx) {
     if (d) return kiesGerecht(ctx, week, Number(d.dataset.dag), menu[Number(d.dataset.dag)]);
     if (e.target.closest('[data-act=vul]')) {
       const vorige = E.menuVan(state.weekmenu, P.isoDatum(P.plusDagen(ma, -7)));
-      const nieuw = E.vulAan(menu, state.gerechten, vorige);
+      const nieuw = E.vulAan(menu, state.gerechten, vorige, Math.random, state.profiel.uitsluit.includes('vis') ? 1 : 2);
       try {
         for (let i = 0; i < 7; i++) if (!menu[i] && nieuw[i]) await ctx.opslag.menu(week, i, nieuw[i]);
       } catch (err) {

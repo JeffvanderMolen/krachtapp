@@ -1,11 +1,15 @@
-// Scherm Instellingen: blok, startgewichten, eten, eigen filmpjes en de backup.
+// Instellingen van de app, per onderdeel te openen vanuit Profiel (state.instelDeel):
+// blok en startgewichten, eten, herinnering, backup en versie, en eigen filmpjes.
 import { icon, esc } from './icons.js';
 import { openBlad, vraag } from './blad.js';
 
 const nl = (n) => String(n).replace('.', ',');
 
+const TITEL = { blok: 'Blok en gewichten', eten: 'Eiwit en porties', herinnering: 'Herinnering', backup: 'Backup', filmpjes: 'Filmpjes' };
+
 export function instellingen(el, ctx) {
   const { state, P, E, DB } = ctx;
+  const deel = TITEL[state.instelDeel] ? state.instelDeel : 'backup';
   const opt = ctx.opties();
   const blokDatum = (() => {
     const [j, m, d] = state.blokstart.split('-').map(Number);
@@ -21,22 +25,16 @@ export function instellingen(el, ctx) {
   const oefeningen = [...state.data.oefeningen].sort((a, b) => (gebruikt.has(b.id) - gebruikt.has(a.id)) || a.naam.localeCompare(b.naam, 'nl'));
 
   el.innerHTML = `<section class="scherm instel"><div class="wrap">
-    <div class="bar"><a class="circle glass press" href="#home" aria-label="Terug naar Home">${icon('terug')}</a></div>
-    <h1 class="d rise">Instellingen</h1>
+    <div class="bar"><a class="circle glass press" href="#profiel" aria-label="Terug">${icon('terug')}</a></div>
+    <h1 class="d rise">${TITEL[deel]}</h1>
 
-    <section class="kaart rise">
-      <h2 class="d">Home</h2>
-      <p>Kies welke widgets op Home staan en in welke volgorde. Kan ook door op Home een widget een halve seconde vast te houden.</p>
-      <button class="knop vlak press" data-act="home-aanpassen">Home aanpassen</button>
-    </section>
-
-    <section class="kaart rise" style="animation-delay:.05s">
+    <section class="kaart rise" style="animation-delay:.05s" data-deel="blok">
       <h2 class="d">Blok</h2>
       <p>Week ${Math.min(opt.blokWeek, P.BLOKWEKEN)} van ${P.BLOKWEKEN}, gestart op ${blokDatum}. Week ${P.LICHTE_WEEK} is een lichte week met een derde minder sets.${state.alternatieven ? ' Dit blok gebruik je de alternatieven.' : ''}</p>
       <div class="blad-knoppen"><button class="knop glass press" data-blok="zelfde">Nieuw blok</button><button class="knop glass press" data-blok="alt">Nieuw blok met alternatieven</button></div>
     </section>
 
-    <section class="kaart rise" style="animation-delay:.1s">
+    <section class="kaart rise" style="animation-delay:.1s" data-deel="blok">
       <h2 class="d">Startgewichten</h2>
       <p>Voor een oefening die je nog nooit deed. De stang begint altijd leeg op 20 kg en gaat per keer 2,5 kg omhoog.</p>
       <form class="gewichten" novalidate>
@@ -47,13 +45,13 @@ export function instellingen(el, ctx) {
       </form>
     </section>
 
-    <section class="kaart rise" style="animation-delay:.12s">
+    <section class="kaart rise" style="animation-delay:.12s" data-deel="eten">
       <h2 class="d">Eten</h2>
       <p id="eiwitdoel"></p>
       <form class="eten" novalidate>
         <label class="veld"><span>Eiwit per kilo lichaamsgewicht</span><span class="invoer"><input name="eiwitfactor" inputmode="decimal" value="${nl(et.eiwitfactor)}"><em>g</em></span></label>
         <label class="veld"><span>Avondeten aanvullen onder</span><span class="invoer"><input name="aanvulGrens" inputmode="numeric" value="${et.aanvulGrens}"><em>g eiwit</em></span></label>
-        <label class="veld"><span>Portie van je kind, deel van een volwassene</span><span class="invoer"><input name="kindDeel" inputmode="decimal" value="${nl(et.kindDeel)}"><em>× volwassen</em></span></label>
+        <label class="veld"><span>Portie vanaf de derde persoon</span><span class="invoer"><input name="kindDeel" inputmode="decimal" value="${nl(et.kindDeel)}"><em>× volwassen</em></span></label>
         <h3>Richtporties avondeten, voor jou</h3>
         <p class="klein">Rauw of droog gewogen. Na de lange loop mag het dubbele aan aardappel, pasta of rijst.</p>
         <label class="veld"><span>Vlees, vis of kip</span><span class="invoer"><input name="eiwitbron" inputmode="numeric" value="${et.richt.eiwitbron}"><em>g</em></span></label>
@@ -66,14 +64,14 @@ export function instellingen(el, ctx) {
       <p class="klein">${state.producten.length} producten met eiwitwaarden in de lijst.</p>
     </section>
 
-    <section class="kaart rise" style="animation-delay:.14s">
+    <section class="kaart rise" style="animation-delay:.14s" data-deel="herinnering">
       <h2 class="d">Herinnering</h2>
       <p>Zet de maandagmeting in de Agenda van je iPhone: elke maandag om 7:00 een melding om je taille te meten en je te wegen. De tijd pas je daarna aan in Agenda.</p>
       <a class="knop vlak press" href="data/maandag-meten.ics" target="_blank" rel="noopener">${icon('plus')}Zet in mijn agenda</a>
-      <p class="klein">Wat er verder openstaat, zoals wegen, een loop of je stappen, zie je op Vandaag onder Nog te doen.</p>
+      <p class="klein">Wat er verder openstaat, zoals wegen, een loop of je stappen, zie je op Home onder Nog te doen.</p>
     </section>
 
-    <section class="kaart rise" id="backup" style="animation-delay:.15s">
+    <section class="kaart rise" id="backup" style="animation-delay:.15s" data-deel="backup">
       <h2 class="d">Backup</h2>
       <p>Bewaar af en toe een backup in Bestanden of iCloud. Daarmee zet je alles terug op een nieuwe telefoon of na het wissen van de app.</p>
       <p class="klein" id="laatste"></p>
@@ -82,12 +80,12 @@ export function instellingen(el, ctx) {
       <p class="klein">${trainingen} trainingen en ${state.lichaam.length} meetdagen bewaard op dit toestel.</p>
     </section>
 
-    <section class="kaart rise" style="animation-delay:.25s">
+    <section class="kaart rise" style="animation-delay:.25s" data-deel="backup">
       <h2 class="d">App</h2>
       <p class="klein" id="versie">Versie wordt opgehaald…</p>
     </section>
 
-    <section class="kaart rise" style="animation-delay:.2s">
+    <section class="kaart rise" style="animation-delay:.2s" data-deel="filmpjes">
       <h2 class="d">Filmpjes</h2>
       <p>Zet per oefening je eigen vaste filmpje. Zonder eigen filmpje zoekt de app op YouTube.</p>
       <ul class="films">${oefeningen
@@ -97,6 +95,8 @@ export function instellingen(el, ctx) {
         .join('')}</ul>
     </section>
   </div></section>`;
+
+  el.querySelectorAll('[data-deel]').forEach((x) => { if (x.dataset.deel !== deel) x.hidden = true; });
 
   DB.instelling('laatsteBackup', '').then((d) => {
     const p = el.querySelector('#laatste');
@@ -245,6 +245,7 @@ export function instellingen(el, ctx) {
       await DB.importeer(b);
       await ctx.herlaad();
       ctx.toast('Backup teruggezet');
+      ctx.go('home');
     } catch (err) {
       console.error(err);
       ctx.toast('Terugzetten lukte niet. Er is niets veranderd.');
@@ -291,10 +292,6 @@ export function instellingen(el, ctx) {
   el.onclick = async (e) => {
     const b = e.target.closest('button');
     if (!b) return;
-    if (b.dataset.act === 'home-aanpassen') {
-      state.homeAanpassen = true;
-      return ctx.go('home');
-    }
     if (b.dataset.act === 'export') maakBackup();
     else if (b.dataset.act === 'import') invoer.click();
     else if (b.dataset.film) filmBlad(b.dataset.film);

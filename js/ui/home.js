@@ -1,9 +1,10 @@
-// Scherm Home: een lijst van widgets die Jeffrey zelf indeelt (lang drukken of via Instellingen).
+// Scherm Home: een lijst van widgets die Jeffrey zelf indeelt (lang drukken of via Profiel).
 // Open taken staan in de widget waar ze bij horen; wat nergens past komt in de widget Nog te doen.
 import { icon, esc } from './icons.js';
 import { zweef } from './nav.js';
 import { meetBlad, loopBlad } from './vandaag.js';
-import { nieuweTraining, openTrainingKaart, openTrainingActie } from './training.js';
+import { beginGesprek } from './intake.js';
+import { nieuweTraining, nieuweFinisher, openTrainingKaart, openTrainingActie } from './training.js';
 import * as V from '../voortgang.js';
 
 const nl = (n, d = 1) => (Math.round(n * 10 ** d) / 10 ** d).toString().replace('.', ',');
@@ -72,18 +73,17 @@ export function vandaagRegel(ctx, nu) {
     sub = 'training loopt';
     knop = '<button class="knop vol press" data-act="verder">Verder</button>';
   } else if (P.isTraining(item)) {
-    const lijst = P.oefeningenVoor(state.data, item, state.modus, ctx.opties());
-    const duur = P.trainingsduur(lijst, (id) => state.data.ex[id], item);
+    const t = ctx.schema().dagen[vi];
     const gedaan = state.gedaan.has(iso);
     titel = `Kracht ${item}`;
-    if (gedaan && P.heeftFinisher(item) && !state.finishers.has(iso)) {
+    if (gedaan && t.finisher && !state.finishers.has(iso)) {
       sub = 'gedaan · finisher staat nog open';
       knop = '<button class="knop vol press" data-act="finisher">Finisher</button>';
     } else if (gedaan) {
       sub = state.finishers.has(iso) ? 'gedaan, met finisher' : 'gedaan';
       knop = `<span class="h-klaar" aria-hidden="true">${icon('check')}</span>`;
     } else {
-      sub = `${lijst.length} oefeningen · ±\u00A0${duur.kracht}\u00A0min${duur.finisher ? ' + finisher' : ''}`;
+      sub = `${state.profiel.plekken.length > 1 ? `${ctx.R.PLEK[t.plek][0]} · ` : ''}${t.lijst.length} oefeningen · ±\u00A0${t.kracht}\u00A0min${t.finisher ? ' + finisher' : ''}`;
       knop = '<button class="knop vol press" data-act="start">Start</button>';
     }
   } else if (P.isLoop(item)) {
@@ -109,8 +109,9 @@ export function weekKaart(ctx, nu, loopTaak) {
   const iso = state.week.map((_, i) => P.isoDatum(P.plusDagen(ma, i)));
   const klaar = (x, i) => state.gedaan.has(iso[i]) || (P.isLoop(x) && !!P.loopVan(state.looplog, iso[i]));
   const waarsch = new Set(P.waarschuwingen(state.week).map((w) => w.dag));
-  const reeks = V.trainingsreeks(V.trainingenPerWeek(state.log, V.weken(nu, 52)));
+  const reeks = V.trainingsreeks(V.trainingenPerWeek(state.log, V.weken(nu, 52)), Math.min(V.REEKS_MINIMUM, state.profiel.dagen.length));
   const kracht = state.week.filter((x, i) => P.isTraining(x) && state.gedaan.has(iso[i])).length;
+  const gepland = state.week.filter(P.isTraining).length;
   const lopen = state.week.filter(P.isLoop).length;
   const gelopen = iso.filter((d) => P.loopVan(state.looplog, d)).length;
   const tegels = state.week
@@ -128,7 +129,7 @@ export function weekKaart(ctx, nu, loopTaak) {
     ${
       loopTaak
         ? `<button class="h-taak press" data-loop>${icon('plus')}<span>${esc(loopTaak.tekst)}</span>${icon('verder')}</button>`
-        : `<p>${kracht} van ${state.modus} krachttrainingen · ${gelopen} van ${lopen} ${lopen === 1 ? 'loop' : 'lopen'}</p>`
+        : `<p>${kracht} van ${gepland} ${gepland === 1 ? 'krachttraining' : 'krachttrainingen'}${lopen || gelopen ? ` · ${gelopen} van ${lopen} ${lopen === 1 ? 'loop' : 'lopen'}` : ''}</p>`
     }
   </section>`;
 }
@@ -167,9 +168,9 @@ function volgendeStapWidget(ctx, nu) {
   const i = state.week.findIndex((x, d) => d >= vi && P.isTraining(x) && !state.gedaan.has(P.isoDatum(P.plusDagen(P.maandagVan(nu), d))));
   const letter = i >= 0 ? state.week[i] : null;
   if (!letter) return '';
-  const lijst = P.oefeningenVoor(state.data, letter, state.modus, ctx.opties());
-  const stappen = lijst
-    .map((o) => ({ o, ex: state.data.ex[o.id], v: P.voorstel(state.data.ex[o.id], o, state.logboek[o.id]) }))
+  const t = ctx.schema().dagen[i];
+  const stappen = t.lijst
+    .map((o) => ({ o, ex: state.data.ex[o.id], v: P.voorstel(state.data.ex[o.id], o, ctx.vorige(o.id, t.plek)) }))
     .filter((x) => x.v.omhoog)
     .slice(0, 2);
   const kop = `<h2>Volgende stap · Kracht ${letter}${i === vi ? ', vandaag' : `, ${P.DAGNAMEN[i]}`}</h2>`;
@@ -214,6 +215,8 @@ function takenWidget(taken) {
     o.soort === 'taille' ? '<button class="press" data-meet="taille">Taille meten</button>'
       : o.soort === 'loop' ? '<button class="press" data-loop>Loop invullen</button>'
         : o.soort === 'gewicht' ? '<button class="press" data-open="gewicht">Wegen</button>'
+          : o.soort === 'profiel' ? '<button class="press" data-gesprek="nakijken">Profiel nalopen</button>'
+          : o.soort === 'checkin' ? '<button class="press" data-gesprek="checkin">Check-in, 3 vragen</button>'
           : o.soort === 'backup' ? '<button class="press" data-backup>Backup maken</button>'
           : '<button class="press" data-open="stappen">Stappen gisteren</button>';
   return `<section class="kaart w-taken"><h2>Nog te doen</h2><div>${taken.map(knop).join('')}</div></section>`;
@@ -227,7 +230,7 @@ function startLijst(ctx, agendaGezien) {
     { af: heeft('gewicht'), act: 'data-meet="gewicht"', b: 'Gewicht invullen', s: 'Voor je eiwitdoel' },
     { af: heeft('taille'), act: 'data-meet="taille"', b: 'Taille meten', s: 'Op navelhoogte, nuchter' },
     { af: agendaGezien, link: true, b: 'Maandag in je agenda', s: 'Elke maandag om 7:00' },
-    { af: state.gedaan.size > 0, act: 'data-act="start-dag"', b: 'Eerste training', s: 'De stang begint leeg, op 20 kg' },
+    { af: state.gedaan.size > 0, act: 'data-act="start-dag"', b: 'Eerste training', s: state.profiel.app.werk?.includes('stang') ? 'De stang begint leeg, op 20 kg' : 'Begin licht en bouw op' },
   ];
   // Compact: alleen de eerstvolgende open stap krijgt zijn uitleg, zodat Home ook de eerste keer op één scherm past.
   const volgende = stappen.findIndex((x) => !x.af);
@@ -276,6 +279,8 @@ export function home(el, ctx) {
     if (loopTaak && !aan.has('weekritme') && !aan.has('hardlopen')) rest.push(loopTaak);
     if (gewichtTaak && !eersteKeer && !aan.has('gewicht')) rest.push(gewichtTaak);
     if (stappenTaak) rest.push(stappenTaak);
+    if (state.profiel.nakijken) rest.push({ soort: 'profiel' });
+    else if (P.checkinNodig(state.profiel, nu)) rest.push({ soort: 'checkin' });
     if (backupNodig) rest.push({ soort: 'backup' });
     return rest;
   };
@@ -334,7 +339,7 @@ export function home(el, ctx) {
     ctx.ghost(laatste ? String(Math.floor(laatste.taille)) : 'K');
     el.innerHTML = `<section class="scherm home"><div class="wrap">
       <div class="bar"><span>${hoofd(datum)} · ${blok}</span>
-        <a class="circle glass press" href="#instellingen" aria-label="Instellingen, backup en Home aanpassen">${icon('instel')}</a></div>
+        <a class="circle glass press" href="#profiel" aria-label="Profiel, backup en Home aanpassen">${icon('instel')}</a></div>
       ${widgetsHtml(agenda)}
     </div></section>${zweef('home')}`;
     // Onthoud waar het menu begint: de aanpasmodus laat zien wat op het eerste scherm past.
@@ -363,7 +368,8 @@ export function home(el, ctx) {
     ctx.ghost('');
     const ind = state.homeIndeling;
     const actief = H.aanLijst(ind);
-    const uit = ind.widgets.filter((w) => !w.aan).map((w) => w.id);
+    const metEten = state.profiel.eten === 'ja';
+    const uit = ind.widgets.filter((w) => !w.aan && (metEten || !H.ETEN_WIDGETS.includes(w.id))).map((w) => w.id);
     const laatstePast = pastTot();
     const rij = (id, i) => `<li class="aw" data-id="${id}">
       <button class="greep" aria-label="Sleep ${H.NAAM[id]}">${icon('grip')}</button>
@@ -429,8 +435,10 @@ export function home(el, ctx) {
     if (b.dataset.openTraining) return openTrainingActie(ctx, b.dataset.openTraining);
     if (b.dataset.backup !== undefined) {
       state.naarBackup = true;
+      state.instelDeel = 'backup';
       return ctx.go('instellingen');
     }
+    if (b.dataset.gesprek) return beginGesprek(ctx, b.dataset.gesprek);
     if (b.dataset.meet) return meetBlad(ctx, P.isoDatum(nu), b.dataset.meet);
     if (b.dataset.open) {
       const o = open.find((x) => x.soort === b.dataset.open);
@@ -446,13 +454,13 @@ export function home(el, ctx) {
     const iso = P.isoDatum(nu);
     const item = state.week[vi];
     if (act === 'start') {
-      state.actief = nieuweTraining(ctx, item, iso);
+      state.actief = nieuweTraining(ctx, vi, iso);
       ctx.opslag.actief();
       ctx.go('training');
     } else if (act === 'verder') ctx.go('training');
     else if (act === 'verder-fin') ctx.go('finisher');
     else if (act === 'finisher') {
-      state.finisher = { letter: item, gepland: iso, variant: P.FINISHER.oefeningen[0], start: 0 };
+      state.finisher = nieuweFinisher(ctx, item, iso, ctx.schema().dagen[vi]?.plek);
       ctx.opslag.finisher().catch(ctx.fout);
       ctx.go('finisher');
     } else if (act === 'loop') loopBlad(ctx, iso, item);
@@ -472,7 +480,7 @@ export function home(el, ctx) {
       scrollTo(0, 0);
       return toonHome();
     }
-    if (b.dataset.act === 'herstel') return bewaar(H.standaard());
+    if (b.dataset.act === 'herstel') return bewaar(state.profiel.eten === 'ja' ? H.standaard() : H.metEten(H.standaard(), false));
     if (b.dataset.op) return bewaar(H.verplaats(ind, b.dataset.op, ids.indexOf(b.dataset.op) - 1), `[data-op="${b.dataset.op}"]:not(:disabled)`);
     if (b.dataset.neer) return bewaar(H.verplaats(ind, b.dataset.neer, ids.indexOf(b.dataset.neer) + 1), `[data-neer="${b.dataset.neer}"]:not(:disabled)`);
     if (b.dataset.maat) {

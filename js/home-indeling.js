@@ -92,3 +92,7 @@ export function wisselMaat(indeling, id) {
     widgets: indeling.widgets.map((w) => (w.id === id ? { ...w, maat: maatVan(id, w.maat === 'klein' ? 'groot' : 'klein') } : w)),
   };
 }
+
+// Widgets over eten: uit als je je eten niet bijhoudt, en weer aan als je dat wel gaat doen.
+export const ETEN_WIDGETS = ['avondeten', 'eiwit'];
+export const metEten = (indeling, aan) => ETEN_WIDGETS.reduce((n, id) => (aan ? zetAan(n, id) : zetUit(n, id)), indeling);

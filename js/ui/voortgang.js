@@ -125,15 +125,16 @@ export function voortgang(el, ctx) {
 
   // Krachttraining en reeks
   const perWeek = V.trainingenPerWeek(state.log, wk);
-  const reeks = V.trainingsreeks(perWeek);
+  const minimum = Math.min(V.REEKS_MINIMUM, state.profiel.dagen.length);
+  const reeks = V.trainingsreeks(perWeek, minimum);
   const totaal = perWeek.reduce((a, r) => a + r.waarde, 0);
   const krachtKaart = kaart(
     'Krachttraining',
     !totaal
       ? '<p class="grafiek-leeg">Nog geen training afgerond. Na je eerste training zie je hier je trainingen per week en je reeks.</p>'
       : `<div class="vg-kop"><b class="d">${reeks}<small>${reeks === 1 ? 'week' : 'weken'} op rij</small></b></div>
-     <p class="klein">Met minstens ${V.REEKS_MINIMUM} trainingen per week. ${totaal} ${totaal === 1 ? 'training' : 'trainingen'} in 12 weken.</p>
-     ${staven(perWeek, { titel: 'Krachttrainingen per week', eenheid: 'trainingen', lijnOp: V.REEKS_MINIMUM })}`,
+     <p class="klein">Met minstens ${minimum} ${minimum === 1 ? 'training' : 'trainingen'} per week. ${totaal} ${totaal === 1 ? 'training' : 'trainingen'} in 12 weken.</p>
+     ${staven(perWeek, { titel: 'Krachttrainingen per week', eenheid: 'trainingen', lijnOp: minimum })}`,
     0.14
   );
 
@@ -178,7 +179,7 @@ export function voortgang(el, ctx) {
             const e = ex[b.id];
             const sec = P.inSeconden(e);
             const wat = e.lichaamsgewicht ? `${b.herh}<small>${sec ? 's' : '×'}</small>` : `${P.kg(b.kg)}<small>kg × ${b.herh}</small>`;
-            return `<li><span class="naam"><b>${esc(b.naam)}</b><small>${b.groep}${b.datum ? ` · ${kort(b.datum)}` : ''}</small></span><em class="d">${wat}</em></li>`;
+            return `<li><span class="naam"><b>${esc(b.naam)}</b><small>${b.groep}${b.plek ? ` · ${ctx.R.PLEK[b.plek][0].toLowerCase()}` : ''}${b.datum ? ` · ${kort(b.datum)}` : ''}</small></span><em class="d">${wat}</em></li>`;
           })
           .join('')}</ul>`
       : '<p class="grafiek-leeg">Na je eerste training staan hier je beste sets.</p>',

@@ -1,6 +1,7 @@
 // Een glazen blad dat van onder in beeld schuift (voor invullen en vragen).
 
-export function openBlad(ctx, inhoud, label) {
+// opSluit draait één keer als het blad dichtgaat, hoe dan ook.
+export function openBlad(ctx, inhoud, label, opSluit) {
   ctx.laag.innerHTML = `<div class="blad-bg" data-dicht></div>
     <div class="blad" role="dialog" aria-modal="true" aria-label="${label}">${inhoud}</div>`;
   const blad = ctx.laag.querySelector('.blad');
@@ -11,6 +12,8 @@ export function openBlad(ctx, inhoud, label) {
       if (ctx.laag.contains(blad)) ctx.laag.innerHTML = '';
     }, 350);
     removeEventListener('keydown', esc);
+    opSluit?.();
+    opSluit = null;
   };
   const esc = (e) => e.key === 'Escape' && sluit();
   addEventListener('keydown', esc);

@@ -1,4 +1,4 @@
-// Finisher na Kracht A en C: 4 rondes van 60 seconden werk en 30 seconden rust.
+// Finisher na een training: 4 rondes van 60 seconden werk en 30 seconden rust.
 // De timer rekent vanaf de starttijd (tijdstempel), zodat hij klopt als de app even op de achtergrond was.
 import { icon, esc } from './icons.js';
 import { vraag } from './blad.js';
@@ -163,7 +163,7 @@ function kiezen(el, ctx) {
     <h1 class="d rise">Finisher</h1>
     <p class="rise" style="animation-delay:.06s">${rondes} rondes van ${werk} seconden werk en ${rust} seconden rust. Zes minuten, zo zwaar als je volhoudt.</p>
     <div class="keuzes rise" style="animation-delay:.12s" role="radiogroup" aria-label="Oefening">
-      ${P.FINISHER.oefeningen
+      ${P.finisherKeuzes(state.data, state.profiel, F.plek || 'werk')
         .map((id) => {
           const e = ex(id);
           return `<button class="keuze press" role="radio" aria-checked="${id === F.variant}" data-variant="${id}">

@@ -209,8 +209,27 @@ export function controleerProduct(p) {
 
 export const LABELS = ['kindvriendelijk', 'snel', 'ovenschotel', 'soep', 'stamppot', 'pasta', 'rijst', 'aardappel', 'vega', 'vis'];
 
-// Jouw deel van een gerecht voor 2 volwassenen en een kind.
-export const jouwDeel = (eten) => 1 / (2 + eten.kindDeel);
+// Hoeveel volwassen porties je kookt: twee volwassenen, en vanaf de derde persoon een kinderportie.
+const porties = (personen, eten) => Math.min(personen, 2) + Math.max(0, personen - 2) * eten.kindDeel;
+
+// Jouw deel van een gerecht, standaard voor 2 volwassenen en een kind.
+export const jouwDeel = (eten, personen = 3) => 1 / porties(personen, eten);
+
+// De gerechten passend bij het huishouden: hoeveelheden voor het aantal personen, zonder wat je niet eet.
+// De bibliotheek is geschreven voor 3 personen.
+export function voorHuishouden(gerechten, personen, uitsluit, eten) {
+  const heeft = {
+    vlees: (i) => i.afdeling === 'vlees' || plat(i.naam).startsWith('kippenbouillon'),
+    zuivel: (i) => i.afdeling === 'zuivel' && plat(i.naam) !== 'ei',
+  };
+  const weg = Object.keys(heeft).filter((k) => uitsluit.includes(k));
+  const factor = porties(personen, eten) / porties(3, eten);
+  return gerechten
+    .filter((g) => g.eigen || !g.ingredienten.some((i) => weg.some((k) => heeft[k](i))))
+    .map((g) =>
+      personen === 3 ? g : { ...g, personen, ingredienten: g.ingredienten.map((i) => ({ ...i, hoeveelheid: netjes(i.hoeveelheid * factor, i.eenheid) || 0.25 })) }
+    );
+}
 
 // Eiwit van het hele gerecht, uit de ingrediënten die aan een product gekoppeld zijn.
 export function eiwitGerecht(g, opProduct) {
@@ -231,7 +250,7 @@ const netjes = (n, eenheid) => {
 
 // Jouw portie: eiwit en de hoeveelheden van de hoofdingrediënten.
 export function portieVoorJou(g, eten, opProduct) {
-  const deel = jouwDeel(eten);
+  const deel = jouwDeel(eten, g.personen);
   const eiwit = half(eiwitGerecht(g, opProduct) * deel);
   const items = g.ingredienten
     .filter((i) => i.product && opProduct.get(i.product) && (i.eenheid === 'g' || i.eenheid === 'ml' || i.eenheid === 'stuks'))
@@ -259,15 +278,15 @@ export const menuVan = (weekmenu, week) => {
 };
 
 // Vul lege avonden met gerechten die deze en vorige week nog niet op het menu stonden.
-// Hoogstens één visgerecht per week. `kans` is een functie die 0 tot 1 geeft (voor testen vast te zetten).
-export function vulAan(menu, gerechten, vorigeWeek = [], kans = Math.random) {
+// Hoogstens `maxVis` visgerechten per week. `kans` is een functie die 0 tot 1 geeft (voor testen vast te zetten).
+export function vulAan(menu, gerechten, vorigeWeek = [], kans = Math.random, maxVis = 1) {
   const uit = [...menu];
   const gebruikt = new Set([...menu, ...vorigeWeek].filter(Boolean));
   const opId = new Map(gerechten.map((g) => [g.id, g]));
   let vis = menu.filter((id) => id && opId.get(id)?.labels.includes('vis')).length;
   for (let d = 0; d < 7; d++) {
     if (uit[d]) continue;
-    let pool = gerechten.filter((g) => !gebruikt.has(g.id) && (vis < 1 || !g.labels.includes('vis')));
+    let pool = gerechten.filter((g) => !gebruikt.has(g.id) && (vis < maxVis || !g.labels.includes('vis')));
     if (!pool.length) pool = gerechten.filter((g) => !uit.includes(g.id));
     if (!pool.length) break;
     const g = pool[Math.floor(kans() * pool.length) % pool.length];

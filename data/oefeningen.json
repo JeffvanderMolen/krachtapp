@@ -13,7 +13,21 @@
     "Houd de dumbbell verticaal tegen je borst.",
     "Zak tot je dijen minstens horizontaal zijn, knieën in lijn met je tenen.",
     "Duw door je hele voet omhoog, borst blijft trots."
-   ]
+   ],
+   "patroon": "squat",
+   "spieren": [
+    "Benen",
+    "Billen"
+   ],
+   "nodig": [
+    "dumbbells"
+   ],
+   "niveau": 1,
+   "belasting": {
+    "knie": "middel",
+    "rug": "laag",
+    "schouder": "laag"
+   }
   },
   {
    "id": "dumbbell-squat",
@@ -27,7 +41,21 @@
     "Dumbbells naast je lichaam, armen gestrekt.",
     "Heupen naar achteren en omlaag, rug recht.",
     "Adem uit als je omhoog komt."
-   ]
+   ],
+   "patroon": "squat",
+   "spieren": [
+    "Benen",
+    "Billen"
+   ],
+   "nodig": [
+    "dumbbells"
+   ],
+   "niveau": 1,
+   "belasting": {
+    "knie": "middel",
+    "rug": "middel",
+    "schouder": "laag"
+   }
   },
   {
    "id": "db-bench",
@@ -41,7 +69,22 @@
     "Schouderbladen samen en omlaag, voeten plat op de grond.",
     "Laat zakken tot naast je borst, ellebogen op ongeveer 45 graden.",
     "Druk omhoog tot bijna gestrekt."
-   ]
+   ],
+   "patroon": "duwen",
+   "spieren": [
+    "Borst",
+    "Armen"
+   ],
+   "nodig": [
+    "dumbbells",
+    "bank"
+   ],
+   "niveau": 1,
+   "belasting": {
+    "knie": "laag",
+    "rug": "laag",
+    "schouder": "middel"
+   }
   },
   {
    "id": "cable-chest",
@@ -55,7 +98,21 @@
     "Stap een halve pas naar voren voor spanning op de kabels.",
     "Druk de handgrepen naar voren en iets naar elkaar toe.",
     "Laat rustig terugkomen tot je borst rekt."
-   ]
+   ],
+   "patroon": "duwen",
+   "spieren": [
+    "Borst",
+    "Armen"
+   ],
+   "nodig": [
+    "kabel"
+   ],
+   "niveau": 1,
+   "belasting": {
+    "knie": "laag",
+    "rug": "laag",
+    "schouder": "middel"
+   }
   },
   {
    "id": "rdl",
@@ -69,7 +126,21 @@
     "Lichte buiging in de knieën, die blijft gelijk.",
     "Duw je heupen naar achteren, dumbbells glijden langs je benen.",
     "Stop als je hamstrings rekken, rug blijft recht."
-   ]
+   ],
+   "patroon": "scharnier",
+   "spieren": [
+    "Hamstrings",
+    "Billen"
+   ],
+   "nodig": [
+    "dumbbells"
+   ],
+   "niveau": 1,
+   "belasting": {
+    "knie": "laag",
+    "rug": "middel",
+    "schouder": "laag"
+   }
   },
   {
    "id": "pull-through",
@@ -83,7 +154,21 @@
     "Sta met je rug naar het kabelstation, touw tussen je benen.",
     "Scharnier vanuit je heupen, rug recht.",
     "Knijp je billen aan om rechtop te komen."
-   ]
+   ],
+   "patroon": "scharnier",
+   "spieren": [
+    "Billen",
+    "Hamstrings"
+   ],
+   "nodig": [
+    "kabel"
+   ],
+   "niveau": 1,
+   "belasting": {
+    "knie": "laag",
+    "rug": "laag",
+    "schouder": "laag"
+   }
   },
   {
    "id": "cable-row",
@@ -97,7 +182,21 @@
     "Zit rechtop, borst vooruit.",
     "Trek de handgreep naar je navel, ellebogen langs je lichaam.",
     "Knijp je schouderbladen samen en laat rustig terug."
-   ]
+   ],
+   "patroon": "trekken",
+   "spieren": [
+    "Rug",
+    "Armen"
+   ],
+   "nodig": [
+    "pulldown"
+   ],
+   "niveau": 1,
+   "belasting": {
+    "knie": "laag",
+    "rug": "middel",
+    "schouder": "laag"
+   }
   },
   {
    "id": "db-row",
@@ -111,7 +210,23 @@
     "Hand en knie op de bank, rug plat.",
     "Trek de dumbbell naar je heup, niet naar je schouder.",
     "Laat volledig zakken voor een goede rek."
-   ]
+   ],
+   "patroon": "trekken",
+   "spieren": [
+    "Rug",
+    "Armen"
+   ],
+   "nodig": [
+    "dumbbells",
+    "bank"
+   ],
+   "niveau": 1,
+   "belasting": {
+    "knie": "laag",
+    "rug": "laag",
+    "schouder": "laag"
+   },
+   "per": "per arm"
   },
   {
    "id": "plank",
@@ -127,7 +242,18 @@
     "Ellebogen onder je schouders.",
     "Rechte lijn van hoofd tot hielen, billen aangespannen.",
     "Blijf rustig ademen."
-   ]
+   ],
+   "patroon": "romp",
+   "spieren": [
+    "Romp"
+   ],
+   "nodig": [],
+   "niveau": 1,
+   "belasting": {
+    "knie": "laag",
+    "rug": "laag",
+    "schouder": "middel"
+   }
   },
   {
    "id": "dead-bug",
@@ -142,7 +268,19 @@
     "Onderrug plat tegen de grond.",
     "Strek tegenovergestelde arm en been langzaam uit.",
     "Adem uit tijdens het uitstrekken."
-   ]
+   ],
+   "patroon": "romp",
+   "spieren": [
+    "Romp"
+   ],
+   "nodig": [],
+   "niveau": 1,
+   "belasting": {
+    "knie": "laag",
+    "rug": "laag",
+    "schouder": "laag"
+   },
+   "per": "per kant"
   },
   {
    "id": "bss",
@@ -156,7 +294,23 @@
     "Achterste voet op de bank, voorste voet ruim naar voren.",
     "Zak recht omlaag tot je achterste knie bijna de grond raakt.",
     "Duw op via je voorste hiel."
-   ]
+   ],
+   "patroon": "lunge",
+   "spieren": [
+    "Benen",
+    "Billen"
+   ],
+   "nodig": [
+    "dumbbells",
+    "bank"
+   ],
+   "niveau": 2,
+   "belasting": {
+    "knie": "hoog",
+    "rug": "laag",
+    "schouder": "laag"
+   },
+   "per": "per been"
   },
   {
    "id": "db-lunge",
@@ -170,7 +324,22 @@
     "Stap ruim naar voren.",
     "Beide knieën op ongeveer 90 graden.",
     "Duw terug via je voorste hiel."
-   ]
+   ],
+   "patroon": "lunge",
+   "spieren": [
+    "Benen",
+    "Billen"
+   ],
+   "nodig": [
+    "dumbbells"
+   ],
+   "niveau": 1,
+   "belasting": {
+    "knie": "hoog",
+    "rug": "laag",
+    "schouder": "laag"
+   },
+   "per": "per been"
   },
   {
    "id": "incline-db",
@@ -184,7 +353,22 @@
     "Bank op ongeveer 30 graden.",
     "Laat zakken tot de bovenkant van je borst.",
     "Druk omhoog en iets naar binnen."
-   ]
+   ],
+   "patroon": "duwen",
+   "spieren": [
+    "Borst",
+    "Schouders"
+   ],
+   "nodig": [
+    "dumbbells",
+    "bank"
+   ],
+   "niveau": 1,
+   "belasting": {
+    "knie": "laag",
+    "rug": "laag",
+    "schouder": "middel"
+   }
   },
   {
    "id": "pushup-feet",
@@ -199,7 +383,21 @@
     "Voeten op de bank, handen iets breder dan je schouders.",
     "Lichaam als een plank.",
     "Borst tot net boven de grond."
-   ]
+   ],
+   "patroon": "duwen",
+   "spieren": [
+    "Borst",
+    "Armen"
+   ],
+   "nodig": [
+    "bank"
+   ],
+   "niveau": 2,
+   "belasting": {
+    "knie": "laag",
+    "rug": "laag",
+    "schouder": "middel"
+   }
   },
   {
    "id": "lat-pulldown",
@@ -213,7 +411,21 @@
     "Pak de stang iets breder dan je schouders.",
     "Trek de stang naar je bovenborst, borst omhoog.",
     "Laat langzaam terug tot je armen gestrekt zijn."
-   ]
+   ],
+   "patroon": "trekken",
+   "spieren": [
+    "Rug",
+    "Armen"
+   ],
+   "nodig": [
+    "pulldown"
+   ],
+   "niveau": 1,
+   "belasting": {
+    "knie": "laag",
+    "rug": "laag",
+    "schouder": "middel"
+   }
   },
   {
    "id": "cable-pulldown-1",
@@ -227,7 +439,21 @@
     "Kniel of sta onder de hoge kabel.",
     "Trek je elleboog omlaag naar je zij.",
     "Houd je romp stil."
-   ]
+   ],
+   "patroon": "trekken",
+   "spieren": [
+    "Rug",
+    "Armen"
+   ],
+   "nodig": [
+    "kabel"
+   ],
+   "niveau": 1,
+   "belasting": {
+    "knie": "laag",
+    "rug": "laag",
+    "schouder": "middel"
+   }
   },
   {
    "id": "db-shoulder",
@@ -241,7 +467,22 @@
     "Zit rechtop met je rug tegen de bank.",
     "Start met de dumbbells op oorhoogte.",
     "Druk omhoog zonder je onderrug hol te trekken."
-   ]
+   ],
+   "patroon": "duwen",
+   "spieren": [
+    "Schouders",
+    "Armen"
+   ],
+   "nodig": [
+    "dumbbells",
+    "bank"
+   ],
+   "niveau": 1,
+   "belasting": {
+    "knie": "laag",
+    "rug": "laag",
+    "schouder": "hoog"
+   }
   },
   {
    "id": "arnold",
@@ -255,7 +496,22 @@
     "Start met je handpalmen naar je toe voor je kin.",
     "Draai je handen naar buiten terwijl je omhoog drukt.",
     "Draai terug op weg naar beneden."
-   ]
+   ],
+   "patroon": "duwen",
+   "spieren": [
+    "Schouders",
+    "Armen"
+   ],
+   "nodig": [
+    "dumbbells",
+    "bank"
+   ],
+   "niveau": 2,
+   "belasting": {
+    "knie": "laag",
+    "rug": "laag",
+    "schouder": "hoog"
+   }
   },
   {
    "id": "cable-crunch",
@@ -269,7 +525,20 @@
     "Kniel voor de kabel, touw naast je hoofd.",
     "Rol je romp naar beneden, ellebogen naar je knieën.",
     "Heupen blijven stil, je buik doet het werk."
-   ]
+   ],
+   "patroon": "romp",
+   "spieren": [
+    "Romp"
+   ],
+   "nodig": [
+    "kabel"
+   ],
+   "niveau": 1,
+   "belasting": {
+    "knie": "laag",
+    "rug": "middel",
+    "schouder": "laag"
+   }
   },
   {
    "id": "db-deadlift",
@@ -283,7 +552,22 @@
     "Dumbbells naast je voeten, voeten op heupbreedte.",
     "Rug recht, duw de grond weg met je benen.",
     "Sta rechtop en knijp je billen aan."
-   ]
+   ],
+   "patroon": "scharnier",
+   "spieren": [
+    "Hamstrings",
+    "Billen",
+    "Rug"
+   ],
+   "nodig": [
+    "dumbbells"
+   ],
+   "niveau": 1,
+   "belasting": {
+    "knie": "middel",
+    "rug": "middel",
+    "schouder": "laag"
+   }
   },
   {
    "id": "sumo",
@@ -297,7 +581,21 @@
     "Brede stand, tenen naar buiten.",
     "Eén zware dumbbell tussen je benen.",
     "Borst omhoog, duw je knieën naar buiten."
-   ]
+   ],
+   "patroon": "scharnier",
+   "spieren": [
+    "Billen",
+    "Benen"
+   ],
+   "nodig": [
+    "dumbbells"
+   ],
+   "niveau": 1,
+   "belasting": {
+    "knie": "middel",
+    "rug": "middel",
+    "schouder": "laag"
+   }
   },
   {
    "id": "walking-lunge",
@@ -311,7 +609,22 @@
     "Romp rechtop.",
     "Achterste knie net boven de grond.",
     "Korte pauze bij elke stap voor balans."
-   ]
+   ],
+   "patroon": "lunge",
+   "spieren": [
+    "Benen",
+    "Billen"
+   ],
+   "nodig": [
+    "dumbbells"
+   ],
+   "niveau": 1,
+   "belasting": {
+    "knie": "hoog",
+    "rug": "laag",
+    "schouder": "laag"
+   },
+   "per": "per been"
   },
   {
    "id": "step-up",
@@ -325,7 +638,23 @@
     "Hele voet op de bank.",
     "Duw omhoog via de bovenste voet, niet afzetten met de onderste.",
     "Kom gecontroleerd terug."
-   ]
+   ],
+   "patroon": "lunge",
+   "spieren": [
+    "Benen",
+    "Billen"
+   ],
+   "nodig": [
+    "dumbbells",
+    "bank"
+   ],
+   "niveau": 1,
+   "belasting": {
+    "knie": "middel",
+    "rug": "laag",
+    "schouder": "laag"
+   },
+   "per": "per been"
   },
   {
    "id": "pushup",
@@ -340,7 +669,19 @@
     "Handen iets breder dan je schouders.",
     "Lichaam als een plank, billen aangespannen.",
     "Borst tot net boven de grond."
-   ]
+   ],
+   "patroon": "duwen",
+   "spieren": [
+    "Borst",
+    "Armen"
+   ],
+   "nodig": [],
+   "niveau": 1,
+   "belasting": {
+    "knie": "laag",
+    "rug": "laag",
+    "schouder": "middel"
+   }
   },
   {
    "id": "floor-press",
@@ -354,7 +695,21 @@
     "Lig op de grond met gebogen knieën.",
     "Laat zakken tot je bovenarmen de grond raken.",
     "Druk krachtig omhoog."
-   ]
+   ],
+   "patroon": "duwen",
+   "spieren": [
+    "Borst",
+    "Armen"
+   ],
+   "nodig": [
+    "dumbbells"
+   ],
+   "niveau": 1,
+   "belasting": {
+    "knie": "laag",
+    "rug": "laag",
+    "schouder": "laag"
+   }
   },
   {
    "id": "raise-curl",
@@ -369,7 +724,21 @@
     "Lateral raise: armen zijwaarts tot schouderhoogte, lichte buiging in de ellebogen.",
     "Curl: ellebogen tegen je zij, niet zwaaien.",
     "Doe de twee direct na elkaar, pas daarna rust."
-   ]
+   ],
+   "patroon": "trekken",
+   "spieren": [
+    "Armen",
+    "Schouders"
+   ],
+   "nodig": [
+    "dumbbells"
+   ],
+   "niveau": 1,
+   "belasting": {
+    "knie": "laag",
+    "rug": "laag",
+    "schouder": "middel"
+   }
   },
   {
    "id": "cable-raise-curl",
@@ -384,7 +753,21 @@
     "Lateral raise met één arm tegelijk aan de lage kabel.",
     "Curl met de stang aan de lage kabel.",
     "Langzaam terug, constante spanning."
-   ]
+   ],
+   "patroon": "trekken",
+   "spieren": [
+    "Armen",
+    "Schouders"
+   ],
+   "nodig": [
+    "kabel"
+   ],
+   "niveau": 1,
+   "belasting": {
+    "knie": "laag",
+    "rug": "laag",
+    "schouder": "middel"
+   }
   },
   {
    "id": "db-swing",
@@ -398,7 +781,20 @@
     "Houd de dumbbell met twee handen aan één kopse kant.",
     "De kracht komt uit je heupen, niet uit je armen.",
     "Zwaai tot borsthoogte, rug blijft recht."
-   ]
+   ],
+   "patroon": "conditie",
+   "spieren": [
+    "Billen"
+   ],
+   "nodig": [
+    "dumbbells"
+   ],
+   "niveau": 2,
+   "belasting": {
+    "knie": "laag",
+    "rug": "hoog",
+    "schouder": "laag"
+   }
   },
   {
    "id": "back-squat",
@@ -412,7 +808,21 @@
     "Zet de veiligheidsstangen van het rek net onder je laagste punt, zeker als je alleen traint.",
     "Stang op je bovenrug, voeten op schouderbreedte, knieën mee met je tenen.",
     "Zak tot minstens horizontaal en duw door je hele voet omhoog."
-   ]
+   ],
+   "patroon": "squat",
+   "spieren": [
+    "Benen",
+    "Billen"
+   ],
+   "nodig": [
+    "stang"
+   ],
+   "niveau": 2,
+   "belasting": {
+    "knie": "hoog",
+    "rug": "hoog",
+    "schouder": "middel"
+   }
   },
   {
    "id": "bench",
@@ -426,7 +836,22 @@
     "Zet de veiligheidsstangen op borsthoogte, of train zonder spotter met dumbbells.",
     "Schouderbladen samen, stang zakt naar je onderborst.",
     "Ellebogen op ongeveer 45 graden, druk omhoog en iets naar achteren."
-   ]
+   ],
+   "patroon": "duwen",
+   "spieren": [
+    "Borst",
+    "Armen"
+   ],
+   "nodig": [
+    "stang",
+    "bank"
+   ],
+   "niveau": 2,
+   "belasting": {
+    "knie": "laag",
+    "rug": "laag",
+    "schouder": "hoog"
+   }
   },
   {
    "id": "bb-rdl",
@@ -440,7 +865,21 @@
     "Start staand met de stang uit het rek op heuphoogte.",
     "Duw je heupen naar achteren, stang glijdt langs je benen.",
     "Stop als je hamstrings rekken, rug blijft recht."
-   ]
+   ],
+   "patroon": "scharnier",
+   "spieren": [
+    "Hamstrings",
+    "Billen"
+   ],
+   "nodig": [
+    "stang"
+   ],
+   "niveau": 2,
+   "belasting": {
+    "knie": "laag",
+    "rug": "hoog",
+    "schouder": "laag"
+   }
   },
   {
    "id": "deadlift",
@@ -454,7 +893,22 @@
     "Stang boven het midden van je voet, schenen bijna tegen de stang.",
     "Rug recht en strak, duw de grond weg met je benen.",
     "Laat de stang gecontroleerd zakken langs dezelfde lijn."
-   ]
+   ],
+   "patroon": "scharnier",
+   "spieren": [
+    "Hamstrings",
+    "Billen",
+    "Rug"
+   ],
+   "nodig": [
+    "stang"
+   ],
+   "niveau": 2,
+   "belasting": {
+    "knie": "middel",
+    "rug": "hoog",
+    "schouder": "laag"
+   }
   },
   {
    "id": "ohp",
@@ -468,7 +922,21 @@
     "Pak de stang net breder dan je schouders, start op schouderhoogte uit het rek.",
     "Billen en buik aanspannen, niet achterover hangen.",
     "Druk recht omhoog, hoofd even naar achteren en dan door."
-   ]
+   ],
+   "patroon": "duwen",
+   "spieren": [
+    "Schouders",
+    "Armen"
+   ],
+   "nodig": [
+    "stang"
+   ],
+   "niveau": 2,
+   "belasting": {
+    "knie": "laag",
+    "rug": "hoog",
+    "schouder": "hoog"
+   }
   },
   {
    "id": "leg-curl",
@@ -482,7 +950,20 @@
     "Stel de rol in net boven je enkels.",
     "Buig je knieën volledig en knijp kort aan.",
     "Laat in 2 à 3 tellen terug."
-   ]
+   ],
+   "patroon": "scharnier",
+   "spieren": [
+    "Hamstrings"
+   ],
+   "nodig": [
+    "beenmachine"
+   ],
+   "niveau": 1,
+   "belasting": {
+    "knie": "laag",
+    "rug": "laag",
+    "schouder": "laag"
+   }
   },
   {
    "id": "leg-ext",
@@ -496,7 +977,494 @@
     "Knie in lijn met het draaipunt van de machine.",
     "Strek je benen volledig en houd 1 tel vast.",
     "Laat rustig zakken, niet laten vallen."
-   ]
+   ],
+   "patroon": "squat",
+   "spieren": [
+    "Benen"
+   ],
+   "nodig": [
+    "beenmachine"
+   ],
+   "niveau": 1,
+   "belasting": {
+    "knie": "hoog",
+    "rug": "laag",
+    "schouder": "laag"
+   }
+  },
+  {
+   "id": "bw-squat",
+   "naam": "Squat zonder gewicht",
+   "groep": "Benen",
+   "apparaat": "Geen",
+   "video": "bodyweight squat form",
+   "videoUrl": "",
+   "alt": "split-squat",
+   "tips": [
+    "Voeten op schouderbreedte, tenen iets naar buiten.",
+    "Zak met je heupen naar achteren zover je rug recht blijft.",
+    "Duw door je hele voet omhoog."
+   ],
+   "lichaamsgewicht": true,
+   "patroon": "squat",
+   "spieren": [
+    "Benen",
+    "Billen"
+   ],
+   "nodig": [],
+   "niveau": 1,
+   "belasting": {
+    "knie": "middel",
+    "rug": "laag",
+    "schouder": "laag"
+   }
+  },
+  {
+   "id": "wall-sit",
+   "naam": "Muurzit",
+   "groep": "Benen",
+   "apparaat": "Muur",
+   "video": "wall sit form",
+   "videoUrl": "",
+   "alt": "bw-squat",
+   "tips": [
+    "Rug plat tegen de muur, voeten een stap ervoor.",
+    "Zak tot een hoogte die je rustig volhoudt, hooguit tot je knieën 90 graden zijn.",
+    "Blijf doorademen en houd je handen van je benen."
+   ],
+   "lichaamsgewicht": true,
+   "eenheid": "s",
+   "patroon": "squat",
+   "spieren": [
+    "Benen"
+   ],
+   "nodig": [],
+   "niveau": 1,
+   "belasting": {
+    "knie": "middel",
+    "rug": "laag",
+    "schouder": "laag"
+   }
+  },
+  {
+   "id": "box-squat",
+   "naam": "Squat naar bank",
+   "groep": "Benen",
+   "apparaat": "Bank",
+   "video": "bodyweight box squat form",
+   "videoUrl": "",
+   "alt": "bw-squat",
+   "tips": [
+    "Sta vlak voor een stevige bank.",
+    "Ga rustig zitten zonder te ploffen.",
+    "Sta op zonder vaart te maken."
+   ],
+   "lichaamsgewicht": true,
+   "patroon": "squat",
+   "spieren": [
+    "Benen",
+    "Billen"
+   ],
+   "nodig": [
+    "bank"
+   ],
+   "niveau": 1,
+   "belasting": {
+    "knie": "laag",
+    "rug": "laag",
+    "schouder": "laag"
+   }
+  },
+  {
+   "id": "split-squat",
+   "naam": "Split squat zonder gewicht",
+   "groep": "Benen",
+   "apparaat": "Geen",
+   "video": "bodyweight split squat form",
+   "videoUrl": "",
+   "alt": "step-back",
+   "tips": [
+    "Zet één voet ruim voor de andere en blijf zo staan.",
+    "Zak recht naar beneden, voorste hak op de grond.",
+    "Houd je bovenlichaam rechtop."
+   ],
+   "lichaamsgewicht": true,
+   "patroon": "lunge",
+   "spieren": [
+    "Benen",
+    "Billen"
+   ],
+   "nodig": [],
+   "niveau": 1,
+   "belasting": {
+    "knie": "middel",
+    "rug": "laag",
+    "schouder": "laag"
+   },
+   "per": "per been"
+  },
+  {
+   "id": "step-back",
+   "naam": "Achterwaartse lunge",
+   "groep": "Benen",
+   "apparaat": "Geen",
+   "video": "bodyweight reverse lunge form",
+   "videoUrl": "",
+   "alt": "split-squat",
+   "tips": [
+    "Stap ruim naar achteren en land op de bal van je voet.",
+    "Zak rustig, je voorste knie boven je voet.",
+    "Duw met je voorste been terug naar stand."
+   ],
+   "lichaamsgewicht": true,
+   "patroon": "lunge",
+   "spieren": [
+    "Benen",
+    "Billen"
+   ],
+   "nodig": [],
+   "niveau": 1,
+   "belasting": {
+    "knie": "middel",
+    "rug": "laag",
+    "schouder": "laag"
+   },
+   "per": "per been"
+  },
+  {
+   "id": "glute-bridge",
+   "naam": "Glute bridge",
+   "groep": "Billen",
+   "apparaat": "Geen",
+   "video": "glute bridge form",
+   "videoUrl": "",
+   "alt": "bridge-1",
+   "tips": [
+    "Lig op je rug, voeten dicht bij je billen.",
+    "Duw je heupen omhoog tot je lichaam een rechte lijn is.",
+    "Knijp je billen bovenin even samen, zonder je rug hol te trekken."
+   ],
+   "lichaamsgewicht": true,
+   "patroon": "scharnier",
+   "spieren": [
+    "Billen",
+    "Hamstrings"
+   ],
+   "nodig": [],
+   "niveau": 1,
+   "belasting": {
+    "knie": "laag",
+    "rug": "laag",
+    "schouder": "laag"
+   }
+  },
+  {
+   "id": "bridge-1",
+   "naam": "Glute bridge op één been",
+   "groep": "Billen",
+   "apparaat": "Geen",
+   "video": "single leg glute bridge form",
+   "videoUrl": "",
+   "alt": "glute-bridge",
+   "tips": [
+    "Lig op je rug, één voet op de grond, het andere been gestrekt.",
+    "Duw je heupen omhoog en houd ze recht.",
+    "Zak rustig terug."
+   ],
+   "lichaamsgewicht": true,
+   "patroon": "scharnier",
+   "spieren": [
+    "Billen",
+    "Hamstrings"
+   ],
+   "nodig": [],
+   "niveau": 2,
+   "belasting": {
+    "knie": "laag",
+    "rug": "laag",
+    "schouder": "laag"
+   },
+   "per": "per been"
+  },
+  {
+   "id": "band-rdl",
+   "naam": "Romanian deadlift met band",
+   "groep": "Hamstrings en billen",
+   "apparaat": "Weerstandsband",
+   "video": "resistance band romanian deadlift form",
+   "videoUrl": "",
+   "alt": "glute-bridge",
+   "tips": [
+    "Sta op de band en pak hem met twee handen vast.",
+    "Heupen naar achteren, rug recht, knieën licht gebogen.",
+    "Kom omhoog door je heupen naar voren te duwen."
+   ],
+   "lichaamsgewicht": true,
+   "patroon": "scharnier",
+   "spieren": [
+    "Hamstrings",
+    "Billen"
+   ],
+   "nodig": [
+    "band"
+   ],
+   "niveau": 1,
+   "belasting": {
+    "knie": "laag",
+    "rug": "laag",
+    "schouder": "laag"
+   }
+  },
+  {
+   "id": "pushup-kant",
+   "naam": "Push-up met handen verhoogd",
+   "groep": "Borst",
+   "apparaat": "Tafel, muur of bank",
+   "video": "incline push up form",
+   "videoUrl": "",
+   "alt": "pushup",
+   "tips": [
+    "Zet je handen op een stevige rand die niet kan schuiven.",
+    "Houd je lichaam in één rechte lijn.",
+    "Hoe hoger je handen, hoe lichter het is."
+   ],
+   "lichaamsgewicht": true,
+   "patroon": "duwen",
+   "spieren": [
+    "Borst",
+    "Armen"
+   ],
+   "nodig": [],
+   "niveau": 1,
+   "belasting": {
+    "knie": "laag",
+    "rug": "laag",
+    "schouder": "laag"
+   }
+  },
+  {
+   "id": "pike-pushup",
+   "naam": "Pike push-up",
+   "groep": "Schouders",
+   "apparaat": "Geen",
+   "video": "pike push up form",
+   "videoUrl": "",
+   "alt": "pushup",
+   "tips": [
+    "Heupen hoog, zodat je lichaam een omgekeerde V vormt.",
+    "Zak met je hoofd tussen je handen naar voren.",
+    "Duw terug naar de beginstand."
+   ],
+   "lichaamsgewicht": true,
+   "patroon": "duwen",
+   "spieren": [
+    "Schouders",
+    "Armen"
+   ],
+   "nodig": [],
+   "niveau": 2,
+   "belasting": {
+    "knie": "laag",
+    "rug": "laag",
+    "schouder": "hoog"
+   }
+  },
+  {
+   "id": "db-raise",
+   "naam": "Zijwaarts heffen",
+   "groep": "Schouders",
+   "apparaat": "Dumbbells",
+   "video": "dumbbell lateral raise form",
+   "videoUrl": "",
+   "alt": "db-shoulder",
+   "tips": [
+    "Til de dumbbells opzij met licht gebogen ellebogen.",
+    "Stop op schouderhoogte.",
+    "Laat ze langzaam zakken, zonder te zwaaien."
+   ],
+   "patroon": "duwen",
+   "spieren": [
+    "Schouders"
+   ],
+   "nodig": [
+    "dumbbells"
+   ],
+   "niveau": 1,
+   "belasting": {
+    "knie": "laag",
+    "rug": "laag",
+    "schouder": "middel"
+   }
+  },
+  {
+   "id": "band-row",
+   "naam": "Roeien met band",
+   "groep": "Rug",
+   "apparaat": "Weerstandsband",
+   "video": "resistance band row form",
+   "videoUrl": "",
+   "alt": "band-pull",
+   "tips": [
+    "Maak de band vast op borsthoogte aan iets dat niet kan bewegen.",
+    "Trek je ellebogen langs je lichaam naar achteren.",
+    "Knijp je schouderbladen samen en laat rustig los."
+   ],
+   "lichaamsgewicht": true,
+   "patroon": "trekken",
+   "spieren": [
+    "Rug",
+    "Armen"
+   ],
+   "nodig": [
+    "band"
+   ],
+   "niveau": 1,
+   "belasting": {
+    "knie": "laag",
+    "rug": "laag",
+    "schouder": "laag"
+   }
+  },
+  {
+   "id": "band-pull",
+   "naam": "Pulldown met band",
+   "groep": "Rug",
+   "apparaat": "Weerstandsband",
+   "video": "resistance band lat pulldown form",
+   "videoUrl": "",
+   "alt": "band-row",
+   "tips": [
+    "Maak de band hoog vast aan iets dat niet kan bewegen.",
+    "Trek je ellebogen naar beneden, richting je zij.",
+    "Laat de band langzaam terug omhoog gaan."
+   ],
+   "lichaamsgewicht": true,
+   "patroon": "trekken",
+   "spieren": [
+    "Rug",
+    "Armen"
+   ],
+   "nodig": [
+    "band"
+   ],
+   "niveau": 1,
+   "belasting": {
+    "knie": "laag",
+    "rug": "laag",
+    "schouder": "middel"
+   }
+  },
+  {
+   "id": "pullup",
+   "naam": "Optrekken",
+   "groep": "Rug",
+   "apparaat": "Optrekstang",
+   "video": "pull up form",
+   "videoUrl": "",
+   "alt": "band-pull",
+   "tips": [
+    "Begin met gestrekte armen en trek eerst je schouders omlaag.",
+    "Trek je borst richting de stang.",
+    "Zak langzaam tot je armen weer gestrekt zijn."
+   ],
+   "lichaamsgewicht": true,
+   "patroon": "trekken",
+   "spieren": [
+    "Rug",
+    "Armen"
+   ],
+   "nodig": [
+    "optrekstang"
+   ],
+   "niveau": 3,
+   "belasting": {
+    "knie": "laag",
+    "rug": "laag",
+    "schouder": "hoog"
+   }
+  },
+  {
+   "id": "db-row-vrij",
+   "naam": "Dumbbell row voorover",
+   "groep": "Rug",
+   "apparaat": "Dumbbells",
+   "video": "bent over dumbbell row form",
+   "videoUrl": "",
+   "alt": "db-row",
+   "tips": [
+    "Buig voorover vanuit je heupen, rug recht.",
+    "Trek de dumbbells naar je heupen.",
+    "Laat ze rustig zakken zonder te zwaaien."
+   ],
+   "patroon": "trekken",
+   "spieren": [
+    "Rug",
+    "Armen"
+   ],
+   "nodig": [
+    "dumbbells"
+   ],
+   "niveau": 1,
+   "belasting": {
+    "knie": "laag",
+    "rug": "middel",
+    "schouder": "laag"
+   }
+  },
+  {
+   "id": "side-plank",
+   "naam": "Zijplank",
+   "groep": "Core",
+   "apparaat": "Geen",
+   "video": "side plank form",
+   "videoUrl": "",
+   "alt": "plank",
+   "tips": [
+    "Steun op je onderarm, elleboog recht onder je schouder.",
+    "Til je heupen op tot je lichaam een rechte lijn is.",
+    "Doe elke kant even lang."
+   ],
+   "lichaamsgewicht": true,
+   "eenheid": "s",
+   "patroon": "romp",
+   "spieren": [
+    "Romp"
+   ],
+   "nodig": [],
+   "niveau": 1,
+   "belasting": {
+    "knie": "laag",
+    "rug": "laag",
+    "schouder": "middel"
+   },
+   "per": "per kant"
+  },
+  {
+   "id": "bird-dog",
+   "naam": "Bird dog",
+   "groep": "Core",
+   "apparaat": "Geen",
+   "video": "bird dog exercise form",
+   "videoUrl": "",
+   "alt": "dead-bug",
+   "tips": [
+    "Op handen en knieën, rug recht.",
+    "Strek tegelijk je rechterarm en linkerbeen.",
+    "Houd je heupen stil en wissel rustig van kant."
+   ],
+   "lichaamsgewicht": true,
+   "patroon": "romp",
+   "spieren": [
+    "Romp"
+   ],
+   "nodig": [],
+   "niveau": 1,
+   "belasting": {
+    "knie": "laag",
+    "rug": "laag",
+    "schouder": "laag"
+   },
+   "per": "per kant"
   }
  ],
  "trainingen": {

@@ -8,6 +8,10 @@ import { home } from './ui/home.js';
 import * as H from './home-indeling.js';
 import { week } from './ui/week.js';
 import { training } from './ui/training.js';
+import * as R from './profiel.js';
+import { intake } from './ui/intake.js';
+import { profiel } from './ui/profiel.js';
+import { toonEten } from './ui/nav.js';
 import { instellingen } from './ui/instellingen.js';
 import { finisher } from './ui/finisher.js';
 import { voortgang } from './ui/voortgang.js';
@@ -19,7 +23,12 @@ import { boodschappen } from './ui/boodschappen.js';
 // Toestand in het geheugen. Alles wat moet blijven, staat ook in IndexedDB (zie `opslag`).
 const state = {
   data: null,
-  modus: 3,
+  modus: 3, // de keuze 2 of 3 van voor het profiel, alleen nog voor de migratie
+  profiel: null, // zie js/profiel.js
+  intakeNodig: false, // eerste keer openen: eerst de intake
+  gesprek: null, // intake, check-in of nalopen dat nu open staat
+  voorstel: null, // nieuw profiel waarvan Profiel eerst het verschil laat zien
+  instelDeel: '', // getoond onderdeel van de instellingen
   week: [],
   weekVan: '', // maandag (jjjj-mm-dd) waarvoor `week` geldt
   gekozen: P.dagIndex(new Date()),
@@ -73,7 +82,7 @@ function maakLogboek() {
     .sort((a, b) => a.tijdstempel - b.tijdstempel)
     .forEach((r) => {
       const sets = r.sets.filter((s) => s.klaar).map((s) => ({ kg: s.kg, herh: s.herhalingen }));
-      if (sets.length) lb[r.oefening] = { sets };
+      if (sets.length) lb[P.logSleutel(state.data.ex[r.oefening] || { id: r.oefening }, r.plek)] = { sets };
     });
   state.logboek = lb;
 }
@@ -89,6 +98,18 @@ const opties = () => {
   return { licht: bw === P.LICHTE_WEEK, alternatieven: state.alternatieven, blokWeek: bw };
 };
 
+// Het schema van deze week, volgens het profiel. Een geruilde dag krijgt de plek van de nieuwe dag.
+const schema = () => P.maakSchema(state.data, state.profiel, state.week, opties());
+// De vorige keer van een oefening, op dezelfde spullen.
+const vorige = (id, plek) => state.logboek[P.logSleutel(state.data.ex[id], plek)];
+
+// Alles wat van het deel Eten in het profiel afhangt: de gerechten en het menu.
+function pasEtenToe() {
+  const { personen, uitsluit, eten } = state.profiel;
+  state.gerechten = E.voorHuishouden([...state.gerechtenBasis, ...state.gerechtenEigen], personen, uitsluit, state.eten);
+  toonEten(eten === 'ja');
+}
+
 /* ---------- opslag ---------- */
 
 const opslag = {
@@ -97,13 +118,23 @@ const opslag = {
     await DB.zetInstelling(H.SLEUTEL, indeling);
   },
   async weekplan() {
-    await DB.zet('weekplan', { week: state.weekVan, modus: state.modus, dagen: state.week });
+    await DB.zet('weekplan', { week: state.weekVan, modus: state.week.filter(P.isTraining).length, dagen: state.week });
   },
-  async modus(m) {
-    state.modus = m;
-    state.week = P.standaardWeek(state.data, m);
-    await DB.zetInstelling('modus', m);
-    await opslag.weekplan();
+  // Nieuw profiel: geldt vanaf de volgende training. Logs blijven zoals ze zijn.
+  async profiel(p) {
+    const vandaag = P.isoDatum(new Date());
+    const oud = state.profiel;
+    const nieuw = R.normaliseer(p, state.modus, vandaag);
+    await DB.zetInstelling(R.SLEUTEL, nieuw);
+    if (state.intakeNodig) await DB.zetInstelling('intake-open', false);
+    state.profiel = nieuw;
+    if (R.andereWeek(oud, nieuw)) {
+      state.week = P.weekNaWissel(nieuw, state.week, P.dagIndex(new Date()), gedaneDagen());
+      await opslag.weekplan();
+    }
+    if (oud.eten !== nieuw.eten) await opslag.homeIndeling(H.metEten(state.homeIndeling, nieuw.eten === 'ja'));
+    state.intakeNodig = false;
+    pasEtenToe();
   },
   // De lopende training (met rust) bewaren, zodat hij een herstart van de app overleeft.
   actief: (() => {
@@ -129,6 +160,7 @@ const opslag = {
       datum: vandaagIso,
       gepland: A.datum,
       training: A.letter,
+      plek: A.plek || 'werk',
       oefening,
       sets,
       tijdstempel: nu + i,
@@ -153,6 +185,7 @@ const opslag = {
       gepland: F.gepland,
       training: F.letter,
       oefening: F.variant,
+      plek: F.plek || 'werk',
       soort: 'finisher',
       rondes: P.FINISHER.rondes,
       sets: [],
@@ -216,6 +249,7 @@ const opslag = {
   async eten(e) {
     state.eten = E.metStandaard(e);
     await DB.zetInstelling('eten', state.eten);
+    pasEtenToe();
   },
   async gewichten(g) {
     state.gewichten = { ...P.STANDAARD_GEWICHTEN, ...g };
@@ -237,6 +271,17 @@ function fout(e) {
 
 /* ---------- week ---------- */
 
+// Dagen van deze week (0 tot 6) waarop een training of loop gedaan is, of nu loopt.
+function gedaneDagen() {
+  const ma = P.maandagVan(new Date());
+  return new Set(
+    state.week.map((x, i) => i).filter((i) => {
+      const iso = P.isoDatum(P.plusDagen(ma, i));
+      return state.gedaan.has(iso) || state.actief?.datum === iso || (P.isLoop(state.week[i]) && !!P.loopVan(state.looplog, iso));
+    })
+  );
+}
+
 // Nieuwe week: haal het plan op of maak het. Een gemiste training schuift door.
 async function controleerWeek() {
   const nu = new Date();
@@ -244,10 +289,8 @@ async function controleerWeek() {
   if (state.weekVan !== ma) {
     state.weekVan = ma;
     const r = await DB.haal('weekplan', ma);
-    state.week = r ? r.dagen : P.standaardWeek(state.data, state.modus);
-    const oud = r && r.modus === 3 && P.isOudeStandaard(r.dagen);
-    if (oud) state.week = P.standaardWeek(state.data, 3);
-    if (!r || oud) await opslag.weekplan();
+    state.week = r ? r.dagen : P.weekUitProfiel(state.profiel);
+    if (!r) await opslag.weekplan();
     state.gekozen = P.dagIndex(nu);
   }
   const maandag = P.maandagVan(nu);
@@ -278,6 +321,8 @@ const routes = {
   week,
   training,
   instellingen,
+  profiel,
+  intake,
   finisher,
   eten,
   gerechten,
@@ -287,6 +332,7 @@ const routes = {
   voortgang,
 };
 
+const ETEN_SCHERMEN = ['eten', 'gerechten', 'gerecht', 'weekmenu', 'boodschappen'];
 let opruimen = null;
 let vorigeRoute = '';
 async function render() {
@@ -294,6 +340,15 @@ async function render() {
   await controleerWeek();
   const naam = location.hash.slice(1) || 'home';
   if ((naam === 'training' && !state.actief) || (naam === 'finisher' && !state.finisher) || (naam === 'gerecht' && !state.gerechtId)) {
+    location.replace('#home');
+    return;
+  }
+  // Eerste keer: eerst de intake. Alleen een backup terugzetten kan ook.
+  if (state.intakeNodig && naam !== 'intake' && !(naam === 'instellingen' && state.instelDeel === 'backup')) {
+    location.replace('#intake');
+    return;
+  }
+  if (state.profiel.eten !== 'ja' && ETEN_SCHERMEN.includes(naam)) {
     location.replace('#home');
     return;
   }
@@ -325,7 +380,7 @@ function go(naam) {
   else location.hash = naam;
 }
 
-const ctx = { state, P, E, DB, H, render, go, toast, ghost, laag, opslag, opties, fout };
+const ctx = { state, P, E, R, DB, H, schema, vorige, render, go, toast, ghost, laag, opslag, opties, fout };
 
 /* ---------- stappen via een link ---------- */
 
@@ -395,6 +450,15 @@ export async function laadUitDatabase() {
     DB.alle('looplog'),
   ]);
   state.sinds = sinds;
+  // Migratie naar een profiel. Wie de app al gebruikte, krijgt een profiel dat precies het oude schema geeft.
+  // Alleen een lege app begint met de intake.
+  const vandaag = P.isoDatum(new Date());
+  const bewaard = await DB.instelling(R.SLEUTEL, null);
+  const leegBegin = !log.length && !lichaam.length && !eetlog.length && !lopen.length;
+  state.intakeNodig = !bewaard && leegBegin && (!sinds || (await DB.instelling('intake-open', false)));
+  state.profiel = R.normaliseer(bewaard, modus === 2 ? 2 : 3, vandaag);
+  if (state.intakeNodig) await DB.zetInstelling('intake-open', true);
+  else if (!bewaard || bewaard.versie !== R.VERSIE) await DB.zetInstelling(R.SLEUTEL, state.profiel);
   if (!state.sinds) {
     state.sinds = P.isoDatum(new Date());
     await DB.zetInstelling('sinds', state.sinds);
@@ -426,9 +490,11 @@ export async function laadUitDatabase() {
   state.homeIndeling = H.normaliseer(indeling);
   state.laatsteBackup = await DB.instelling('laatsteBackup', '');
   if (!indeling || indeling.versie !== H.VERSIE) await DB.zetInstelling(H.SLEUTEL, state.homeIndeling);
-  state.gerechten = [...state.gerechtenBasis, ...eigenGerechten.map((g) => ({ ...g, eigen: true }))];
+  state.gerechtenEigen = eigenGerechten.map((g) => ({ ...g, eigen: true }));
   state.producten = E.voegSamen(state.productenBasis, eigenProducten);
   state.weekVan = '';
+  state.gesprek = state.voorstel = null;
+  pasEtenToe();
   maakLogboek();
   maakGedaan();
 }

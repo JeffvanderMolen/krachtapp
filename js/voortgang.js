@@ -1,5 +1,5 @@
 // Rekenwerk voor het scherm Voortgang. Alleen pure functies, zodat het los te testen is.
-import { maandagVan, plusDagen, isoDatum, tailleReeks, bestePrestatie } from './plan.js';
+import { maandagVan, plusDagen, isoDatum, tailleReeks, bestePrestatie, logSleutel } from './plan.js';
 
 export const AANTAL_WEKEN = 12;
 // Een week telt mee voor de reeks bij minstens zoveel krachttrainingen (de laagste modus).
@@ -90,17 +90,24 @@ export function setsPerGroep(log, ex, week) {
 
 // Beste set per oefening die je ooit deed, met de datum waarop je hem haalde. Op naam gesorteerd.
 export function besteSets(log, ex) {
-  const ids = [...new Set(log.filter((r) => r.soort !== 'finisher').map((r) => r.oefening))].filter((id) => ex[id]);
-  return ids
-    .map((id) => {
+  // Per oefening en per plek: gewichten thuis zijn andere spullen dan die in de sportschool.
+  const per = new Map();
+  log.forEach((r) => {
+    if (r.soort === 'finisher' || !ex[r.oefening]) return;
+    const s = logSleutel(ex[r.oefening], r.plek);
+    per.set(s, [...(per.get(s) || []), r]);
+  });
+  return [...per]
+    .map(([sleutel, regels]) => {
+      const id = regels[0].oefening;
       const e = ex[id];
-      const best = bestePrestatie(e, log);
+      const best = bestePrestatie(e, regels);
       if (!best) return null;
       // De eerste keer dat deze prestatie gehaald werd.
-      const keer = log
-        .filter((r) => r.oefening === id && r.soort !== 'finisher' && r.sets.some((s) => s.klaar && s.herhalingen === best.herh && (e.lichaamsgewicht || s.kg === best.kg)))
+      const keer = regels
+        .filter((r) => r.sets.some((s) => s.klaar && s.herhalingen === best.herh && (e.lichaamsgewicht || s.kg === best.kg)))
         .sort((a, b) => (a.datum < b.datum ? -1 : 1))[0];
-      return { id, naam: e.naam, groep: hoofdgroep(e.groep), ...best, datum: keer?.datum || '' };
+      return { id, plek: sleutel === id ? '' : regels[0].plek, naam: e.naam, groep: hoofdgroep(e.groep), ...best, datum: keer?.datum || '' };
     })
     .filter(Boolean)
     .sort((a, b) => a.naam.localeCompare(b.naam, 'nl'));

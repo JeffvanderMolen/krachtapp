@@ -1,5 +1,5 @@
 // Gerechtenbibliotheek: zoeken en filteren op labels, en een gerecht met jouw portie.
-// Elk gerecht is voor 3 personen. Het eiwit rekent de app uit de ingrediënten (zie js/eten.js).
+// De bibliotheek is voor 3 personen; de app rekent om naar het aantal uit je profiel. Het eiwit rekent de app uit de ingrediënten (zie js/eten.js).
 import { icon, esc } from './icons.js';
 import { zweef } from './nav.js';
 
@@ -44,7 +44,7 @@ export function gerechten(el, ctx) {
   el.innerHTML = `<section class="scherm gerechten"><div class="wrap">
     ${etenSub('gerechten')}
     <h1 class="d rise" style="animation-delay:.04s">Gerechten</h1>
-    <p class="ondertitel rise" style="animation-delay:.08s">${state.gerechten.length} avondmaaltijden voor jullie drieën. Eiwit is jouw portie.</p>
+    <p class="ondertitel rise" style="animation-delay:.08s">${state.gerechten.length} avondmaaltijden voor ${state.profiel.personen} ${state.profiel.personen === 1 ? 'persoon' : 'personen'}. Eiwit is jouw portie.</p>
     <label class="invoer zoek rise" style="animation-delay:.1s">${icon('zoek')}<input type="search" placeholder="Zoek op gerecht of ingrediënt" autocomplete="off" enterkeyhint="search" aria-label="Zoek een gerecht" value="${esc(f.tekst)}"></label>
     <div class="filters rise" style="animation-delay:.12s" role="group" aria-label="Filter op label">${labels
       .map((l) => `<button class="filter press" data-label="${l}" aria-pressed="${f.labels.includes(l)}">${l}</button>`)
@@ -119,7 +119,7 @@ export function gerecht(el, ctx) {
     .join('');
 
   el.innerHTML = `<section class="scherm gerecht"><div class="wrap">
-    <div class="bar rise"><a class="circle glass press" href="#gerechten" aria-label="Terug naar gerechten">${icon('terug')}</a><span>${g.tijd} min · voor 3</span></div>
+    <div class="bar rise"><a class="circle glass press" href="#gerechten" aria-label="Terug naar gerechten">${icon('terug')}</a><span>${g.tijd} min · voor ${g.personen || 3}</span></div>
     <h1 class="d rise" style="animation-delay:.04s">${esc(g.naam)}</h1>
     <div class="tags rise" style="animation-delay:.08s">${g.labels.map((l) => `<span>${esc(l)}</span>`).join('')}</div>
 
@@ -127,7 +127,7 @@ export function gerecht(el, ctx) {
       <h2>Jouw portie</h2>
       <div class="d n">${nl(jij.eiwit)}<small>g eiwit</small></div>
       <ul class="lijst">${jij.items.map((i) => `<li><span>${esc(hoofd(i.naam))}</span><span>${hoeveel(i)}</span></li>`).join('')}</ul>
-      <p class="klein">Ongeveer ${Math.round(E.jouwDeel(state.eten) * 100)} procent van de pan. Eén keer opscheppen, geen tweede portie.</p>
+      <p class="klein">Ongeveer ${Math.round(E.jouwDeel(state.eten, g.personen) * 100)} procent van de pan. Eén keer opscheppen, geen tweede portie.</p>
       ${aan ? `<p class="let">${icon('let')}<span>Onder de ${state.eten.aanvulGrens}\u00A0g eiwit. Vul aan met ${aan.opties.map(esc).join(' of ')}.</span></p>` : ''}
     </section>
 

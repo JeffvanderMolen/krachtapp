@@ -15,6 +15,7 @@ export function week(el, ctx) {
   const zo = P.plusDagen(ma, 6);
   const vi = P.dagIndex(nu);
   const waarsch = P.waarschuwingen(state.week);
+  const kracht = state.week.filter(P.isTraining).length;
   const fmt = (d) => d.toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' });
   ctx.ghost(String(P.weekNummer(nu)));
 
@@ -23,7 +24,8 @@ export function week(el, ctx) {
       const d = P.plusDagen(ma, i);
       const klaar = state.gedaan.has(P.isoDatum(d)) || (P.isLoop(x) && !!P.loopVan(state.looplog, P.isoDatum(d)));
       const t = P.isTraining(x) ? state.data.trainingen[x] : null;
-      const onder = t ? t.focus : sub(x);
+      const plek = t && state.profiel.plekken.length > 1 ? `${ctx.R.PLEK[P.dagInstelling(state.profiel, i).plek][0]} · ` : '';
+      const onder = t ? plek + t.focus : sub(x);
       return `<li class="rij${i === vi ? ' nu' : ''}${x === 'rust' ? ' rust' : ''}" data-i="${i}">
         <span class="dg">${P.DAGEN[i]}<b>${d.getDate()}</b></span>
         <span class="wat">${P.label(x)}${klaar ? ' ' + icon('check') : ''}<small>${esc(onder)}${i === vi ? ' · vandaag' : ''}</small></span>
@@ -35,21 +37,18 @@ export function week(el, ctx) {
   el.innerHTML = `<section class="scherm"><div class="wrap">
     <div class="week-titel">
       <h1 class="d rise">Week ${P.weekNummer(nu)}</h1>
-      <p class="rise" style="animation-delay:.06s">${fmt(ma)} tot ${fmt(zo)} · ${state.modus} krachttrainingen</p>
+      <p class="rise" style="animation-delay:.06s">${fmt(ma)} tot ${fmt(zo)} · ${kracht} ${kracht === 1 ? 'krachttraining' : 'krachttrainingen'}</p>
     </div>
     <div class="kop" style="margin-top:18px">
       ${bewerken
-        ? `<div class="seg glass" role="group" aria-label="Krachttrainingen per week">
-            <button class="press" data-modus="2" aria-pressed="${state.modus === 2}">2 per week</button>
-            <button class="press" data-modus="3" aria-pressed="${state.modus === 3}">3 per week</button>
-          </div>
+        ? `<a class="knop glass press" href="#profiel">Vaste dagen</a>
           <button class="knop glass tint press" data-act="klaar">Klaar</button>`
         : `<span></span><button class="knop glass press" data-act="wijzig">Wijzig</button>`}
     </div>
     <ol class="rijen rise${bewerken ? ' bewerk' : ''}" style="animation-delay:.1s">${rijen}</ol>
     ${waarsch.map((w) => `<p class="let">${icon('let')}${esc(w.tekst)}</p>`).join('')}
     ${bewerken
-      ? `<p class="noot">Sleep een dag aan het greepje rechts naar een andere dag om ze te wisselen. Ook naar het weekend.</p>
+      ? `<p class="noot">Sleep een dag aan het greepje rechts naar een andere dag om ze te wisselen. Ook naar het weekend.${state.profiel.plekken.length > 1 ? ' De training past zich aan de plek van de nieuwe dag aan.' : ''} Dit geldt voor deze week. Je vaste dagen pas je aan in Profiel.</p>
          <button class="knop glass press" data-act="reset" style="margin-top:14px">Terug naar standaardindeling</button>`
       : ''}
   </div></section>${zweef('week')}`;
@@ -58,6 +57,9 @@ export function week(el, ctx) {
 
   function zet(van, naar) {
     if (van === naar || naar < 0 || naar > 6) return;
+    const plekVan = (d) => P.dagInstelling(state.profiel, d).plek;
+    const anders = [[van, naar], [naar, van]].find(([a, b]) => P.isTraining(state.week[a]) && plekVan(a) !== plekVan(b));
+    const letter = anders && state.week[anders[0]];
     state.week = P.verplaats(state.week, van, naar);
     ctx.opslag.weekplan().catch(ctx.fout);
     ctx.render();
@@ -65,7 +67,8 @@ export function week(el, ctx) {
     r?.classList.add('landt');
     el.querySelector(`.grip[data-i="${naar}"]`)?.focus({ preventScroll: true });
     const w = P.waarschuwingen(state.week);
-    if (w.length) ctx.toast('Let op: lange loop na zware training');
+    if (anders) ctx.toast(`Kracht ${letter} past zich aan: ${ctx.R.PLEK[plekVan(anders[1])][0].toLowerCase()}`);
+    else if (w.length) ctx.toast('Let op: lange loop na zware training');
   }
 
   // Slepen met vinger of muis, via het greepje.
@@ -128,12 +131,8 @@ export function week(el, ctx) {
       ctx.render();
       return;
     }
-    if (b.dataset.modus) {
-      const m = +b.dataset.modus;
-      if (m === state.modus) return;
-      ctx.opslag.modus(m).then(() => ctx.toast(`Week ingedeeld voor ${m} krachttrainingen`), ctx.fout).then(ctx.render);
-    } else if (b.dataset.act === 'reset') {
-      state.week = P.standaardWeek(state.data, state.modus);
+    if (b.dataset.act === 'reset') {
+      state.week = P.weekUitProfiel(state.profiel);
       ctx.opslag.weekplan().then(() => ctx.toast('Standaardindeling terug'), ctx.fout);
       ctx.render();
     }
