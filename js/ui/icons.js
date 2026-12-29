@@ -19,6 +19,7 @@ const paden = {
   eten: '<path d="M7 3v8M5 3v5a2 2 0 004 0V3M7 11v10M16 21V3c-2 1-3.5 3.5-3.5 7s1.5 4 3.5 4"/>',
   trend: '<path d="M4 7l6 6 4-4 6 6M15 15h5v-5"/>',
   grip: '<path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" stroke-width="3.2"/>',
+  profiel: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.6-4 3.6-6.2 7.5-6.2s6.9 2.2 7.5 6.2"/>',
   instel: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
   bewaar: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
   terugzet: '<path d="M12 15V4M7 9l5-5 5 5M5 20h14"/>',

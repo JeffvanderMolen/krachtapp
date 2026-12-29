@@ -39,9 +39,7 @@ export function openTrainingKaart(ctx) {
   if (!teLangOpen(A)) return '';
   const sets = A.items.reduce((n, it) => n + it.sets.filter((s) => s.klaar).length, 0);
   const start = new Date(A.start);
-  // Zonder echte starttijd (bewaard door een oudere versie) alleen de dag.
-  const dag = start.toLocaleDateString('nl-NL', { weekday: 'long' });
-  const wanneer = A.geschat ? dag : `${dag} om ${start.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}`;
+  const wanneer = start.toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' });
   return `<section class="kaart h-open" aria-label="Training staat nog open">
     <h2>Training staat nog open</h2>
     <p><b>Kracht ${esc(A.letter)}</b>, gestart ${wanneer}. ${sets ? `${sets} ${sets === 1 ? 'set' : 'sets'} afgevinkt. Afronden of weggooien?` : 'Nog geen sets afgevinkt.'}</p>

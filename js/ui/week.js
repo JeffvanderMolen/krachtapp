@@ -46,6 +46,7 @@ export function week(el, ctx) {
         : `<span></span><button class="knop glass press" data-act="wijzig">Wijzig</button>`}
     </div>
     <ol class="rijen rise${bewerken ? ' bewerk' : ''}" style="animation-delay:.1s">${rijen}</ol>
+    ${state.weekKeuzes.map((k) => `<p class="let">${icon('let')}${esc(P.keuzeTekst(k))}</p>`).join('')}
     ${waarsch.map((w) => `<p class="let">${icon('let')}${esc(w.tekst)}</p>`).join('')}
     ${bewerken
       ? `<p class="noot">Sleep een dag aan het greepje rechts naar een andere dag om ze te wisselen. Ook naar het weekend.${state.profiel.plekken.length > 1 ? ' De training past zich aan de plek van de nieuwe dag aan.' : ''} Dit geldt voor deze week. Je vaste dagen pas je aan in Profiel.</p>
@@ -133,6 +134,9 @@ export function week(el, ctx) {
     }
     if (b.dataset.act === 'reset') {
       state.week = P.weekUitProfiel(state.profiel);
+      // Wat voorbij is blijft staan: anders schuift een gemiste training meteen weer door.
+      state.weekAf = [0, 1, 2, 3, 4, 5, 6].filter((i) => i < vi);
+      state.weekKeuzes = [];
       ctx.opslag.weekplan().then(() => ctx.toast('Standaardindeling terug'), ctx.fout);
       ctx.render();
     }

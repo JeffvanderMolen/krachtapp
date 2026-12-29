@@ -157,6 +157,9 @@ export function intake(el, ctx) {
   const actief = () => lijst.filter((q) => !q.als || q.als(p));
   const vandaag = P.isoDatum(new Date());
 
+  // Eerste keer, en doelen, dagen en plek zijn bekend.
+  const kanStandaard = (qs) => state.intakeNodig && G.soort === 'intake' && G.nr > qs.findIndex((q) => q.id === R.GENOEG);
+
   function teken(nieuw, sel) {
     R.maakHeel(p);
     const qs = actief();
@@ -168,6 +171,7 @@ export function intake(el, ctx) {
       <div class="bar">${terug}<div class="i-voort" role="progressbar" aria-label="Voortgang" aria-valuemin="0" aria-valuemax="${qs.length}" aria-valuenow="${G.nr + 1}"><i style="transform:scaleX(${(G.nr + 1) / qs.length})"></i></div><span>${G.nr + 1} van ${qs.length}</span></div>
       ${G.nr ? `<div class="eerder">${qs.slice(0, G.nr).map((x, i) => `<button data-naar="${i}" aria-label="${esc(x.vraag)} Jouw antwoord: ${esc(R.antwoord(x, p))}. Aanpassen"><small>${esc(x.vraag)}</small><b>${esc(R.antwoord(x, p))}</b></button>`).join('')}</div>` : ''}
       <div class="vraag${nieuw ? ' nieuw' : ''}">${vraagHtml(ctx, q, p)}</div>
+      ${kanStandaard(qs) ? '<button class="knop vlak press" data-standaard>De rest invullen met standaard</button><p class="noot">De overige vragen staan daarna in je profiel.</p>' : ''}
       ${state.intakeNodig && !G.nr ? '<button class="knop vlak press" data-backup>Ik heb al een backup</button>' : ''}
     </div></section>
     <div class="zweef"><div class="wrap"><button class="knop glass tint press groot-knop" data-verder${R.beantwoord(q, p) ? '' : ' disabled'}>${q.knop || (laatste ? 'Bekijk het resultaat' : 'Verder')}</button></div></div>`;
@@ -186,6 +190,12 @@ export function intake(el, ctx) {
     const t = el.querySelector('[data-terug]');
     if (t) t.onclick = () => {
       if (G.nr) { G.nr--; teken(true); } else { state.gesprek = null; ctx.go('profiel'); }
+    };
+    const st = el.querySelector('[data-standaard]');
+    if (st) st.onclick = () => {
+      R.restStandaard(p, vandaag);
+      G.klaar = true;
+      samenvatting();
     };
     const bk = el.querySelector('[data-backup]');
     if (bk) bk.onclick = () => { state.instelDeel = 'backup'; ctx.go('instellingen'); };
@@ -231,7 +241,7 @@ export function intake(el, ctx) {
     ctx.ghost(String(kracht));
     el.innerHTML = `<section class="in"><div class="wrap">
       <div class="bar"><button class="circle glass press" data-terug aria-label="Terug naar de vragen">${icon('terug')}</button></div>
-      <h1 class="d" tabindex="-1">Dit wordt je week</h1><p>${kracht} keer kracht${lopen ? ` en ${lopen} keer hardlopen` : ''}. Tik op een dag om de oefeningen te zien.</p>
+      <h1 class="d" tabindex="-1">Dit wordt je week</h1><p>${kracht} keer kracht${lopen ? ` en ${lopen} keer hardlopen` : ''}. Tik op een dag om de oefeningen te zien.${p.nakijken ? ' De rest is standaard ingevuld en pas je aan in je profiel.' : ''}</p>
       <section class="kaart p-deel">${weekHtml(ctx, p, s)}</section>${letOpHtml(ctx, s)}
       <section class="kaart p-deel"><h2 class="d">Waarom zo</h2>${waaromHtml(ctx, p, s)}</section>
       <section class="kaart p-deel"><h2 class="d">Sets per week</h2><p>Een spier die meehelpt telt voor een halve set.</p>${volumeHtml(ctx, s)}</section>
@@ -239,11 +249,11 @@ export function intake(el, ctx) {
     <div class="zweef"><div class="wrap"><button class="knop glass tint press groot-knop" data-ok>Gebruik dit schema</button></div></div>`;
     scrollTo(0, 0);
     el.querySelector('h1').focus({ preventScroll: true });
-    el.querySelector('[data-terug]').onclick = () => { G.klaar = false; teken(true); };
+    el.querySelector('[data-terug]').onclick = () => { G.klaar = false; p.nakijken = false; teken(true); };
     el.querySelector('[data-ok]').onclick = async (e) => {
       e.currentTarget.disabled = true;
       try {
-        await ctx.opslag.profiel({ ...p, nakijken: false, checkin: vandaag });
+        await ctx.opslag.profiel({ ...p, nakijken: !!p.nakijken, checkin: vandaag });
       } catch (err) {
         el.querySelector('[data-ok]').disabled = false;
         return ctx.fout(err);

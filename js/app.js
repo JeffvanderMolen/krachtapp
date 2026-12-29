@@ -10,7 +10,7 @@ import { week } from './ui/week.js';
 import { training } from './ui/training.js';
 import * as R from './profiel.js';
 import { intake } from './ui/intake.js';
-import { profiel } from './ui/profiel.js';
+import { profiel, uitleg } from './ui/profiel.js';
 import { toonEten } from './ui/nav.js';
 import { instellingen } from './ui/instellingen.js';
 import { finisher } from './ui/finisher.js';
@@ -30,6 +30,8 @@ const state = {
   voorstel: null, // nieuw profiel waarvan Profiel eerst het verschil laat zien
   instelDeel: '', // getoond onderdeel van de instellingen
   week: [],
+  weekAf: [], // gemiste dagen (0 tot 6) waarvoor al gekozen is
+  weekKeuzes: [], // wat er met gemiste trainingen gebeurde, voor de uitleg op Home en Week
   weekVan: '', // maandag (jjjj-mm-dd) waarvoor `week` geldt
   gekozen: P.dagIndex(new Date()),
   blokstart: '', // maandag waarop het huidige blok begon
@@ -66,7 +68,8 @@ function toast(tekst) {
   toastEl.textContent = tekst;
   toastEl.classList.add('aan');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toastEl.classList.remove('aan'), 2800);
+  // Kort in beeld. Een lange zin krijgt wat meer leestijd.
+  toastTimer = setTimeout(() => toastEl.classList.remove('aan'), Math.max(2000, tekst.length * 55));
 }
 
 function ghost(tekst) {
@@ -118,7 +121,7 @@ const opslag = {
     await DB.zetInstelling(H.SLEUTEL, indeling);
   },
   async weekplan() {
-    await DB.zet('weekplan', { week: state.weekVan, modus: state.week.filter(P.isTraining).length, dagen: state.week });
+    await DB.zet('weekplan', { week: state.weekVan, modus: state.week.filter(P.isTraining).length, dagen: state.week, af: state.weekAf, keuzes: state.weekKeuzes });
   },
   // Nieuw profiel: geldt vanaf de volgende training. Logs blijven zoals ze zijn.
   async profiel(p) {
@@ -130,6 +133,7 @@ const opslag = {
     state.profiel = nieuw;
     if (R.andereWeek(oud, nieuw)) {
       state.week = P.weekNaWissel(nieuw, state.week, P.dagIndex(new Date()), gedaneDagen());
+      state.weekKeuzes = [];
       await opslag.weekplan();
     }
     if (oud.eten !== nieuw.eten) await opslag.homeIndeling(H.metEten(state.homeIndeling, nieuw.eten === 'ja'));
@@ -282,7 +286,7 @@ function gedaneDagen() {
   );
 }
 
-// Nieuwe week: haal het plan op of maak het. Een gemiste training schuift door.
+// Nieuwe week: haal het plan op of maak het. Een gemiste training schuift door, ruilt of vervalt (zie P.schuifDoor).
 async function controleerWeek() {
   const nu = new Date();
   const ma = P.isoDatum(P.maandagVan(nu));
@@ -290,6 +294,8 @@ async function controleerWeek() {
     state.weekVan = ma;
     const r = await DB.haal('weekplan', ma);
     state.week = r ? r.dagen : P.weekUitProfiel(state.profiel);
+    state.weekAf = r?.af || [];
+    state.weekKeuzes = r?.keuzes || [];
     if (!r) await opslag.weekplan();
     state.gekozen = P.dagIndex(nu);
   }
@@ -304,12 +310,13 @@ async function controleerWeek() {
     const i = Math.round((new Date(state.actief.datum) - new Date(ma)) / 86400000);
     if (i >= 0 && i < 7) gedaanIdx.add(i);
   }
-  const { week: w, verschoven } = P.schuifDoor(state.week, P.dagIndex(nu), gedaanIdx);
-  if (verschoven.length) {
+  const { week: w, keuzes, af } = P.schuifDoor(state.week, P.dagIndex(nu), gedaanIdx, state.weekAf, P.isTraining(P.weekUitProfiel(state.profiel)[0]));
+  if (keuzes.length) {
     state.week = w;
+    state.weekAf = af;
+    state.weekKeuzes = keuzes;
     await opslag.weekplan();
-    const v = verschoven[0];
-    toast(`Kracht ${v.letter} gemist, schuift door naar ${P.DAGNAMEN[v.naar]}`);
+    toast(P.keuzeTekst(keuzes[0]));
   }
 }
 
@@ -322,6 +329,7 @@ const routes = {
   training,
   instellingen,
   profiel,
+  uitleg,
   intake,
   finisher,
   eten,
@@ -476,7 +484,7 @@ export async function laadUitDatabase() {
   state.data.oefeningen.forEach((x) => (x.videoUrl = state.videos[x.id] || x.videoUrl || ''));
   // Oudere bewaarde trainingen hebben geen starttijd: van een eerdere dag telt het begin van die dag, anders nu.
   state.actief = actief && !actief.start
-    ? { ...actief, geschat: true, start: actief.datum < P.isoDatum(new Date()) ? new Date(`${actief.datum}T00:00`).getTime() : Date.now() }
+    ? { ...actief, start: actief.datum < P.isoDatum(new Date()) ? new Date(`${actief.datum}T00:00`).getTime() : Date.now() }
     : actief;
   state.finisher = fin;
   state.log = log;

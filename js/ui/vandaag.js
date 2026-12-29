@@ -289,7 +289,7 @@ export function vandaag(el, ctx) {
 
   el.innerHTML = `<section class="scherm"><div class="wrap">
     <div class="bar rise"><span>${dagWoord} · ${datumTekst} · ${blok}</span>
-      <a class="circle glass press" href="#profiel" aria-label="Profiel en backup">${icon('instel')}</a></div>
+      <a class="circle glass press" href="#profiel" aria-label="Profiel en backup">${icon('profiel')}</a></div>
     ${openTrainingKaart(ctx)}
     ${nieuwBlok}
     <div class="titel">${titel}</div>

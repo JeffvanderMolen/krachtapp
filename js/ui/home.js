@@ -131,6 +131,7 @@ export function weekKaart(ctx, nu, loopTaak) {
         ? `<button class="h-taak press" data-loop>${icon('plus')}<span>${esc(loopTaak.tekst)}</span>${icon('verder')}</button>`
         : `<p>${kracht} van ${gepland} ${gepland === 1 ? 'krachttraining' : 'krachttrainingen'}${lopen || gelopen ? ` · ${gelopen} van ${lopen} ${lopen === 1 ? 'loop' : 'lopen'}` : ''}</p>`
     }
+    ${state.weekKeuzes.map((k) => `<p class="h-melding">${icon('let')}<span>${esc(P.keuzeTekst(k))}</span></p>`).join('')}
   </section>`;
 }
 
@@ -339,7 +340,7 @@ export function home(el, ctx) {
     ctx.ghost(laatste ? String(Math.floor(laatste.taille)) : 'K');
     el.innerHTML = `<section class="scherm home"><div class="wrap">
       <div class="bar"><span>${hoofd(datum)} · ${blok}</span>
-        <a class="circle glass press" href="#profiel" aria-label="Profiel, backup en Home aanpassen">${icon('instel')}</a></div>
+        <a class="circle glass press" href="#profiel" aria-label="Profiel, backup en Home aanpassen">${icon('profiel')}</a></div>
       ${widgetsHtml(agenda)}
     </div></section>${zweef('home')}`;
     // Onthoud waar het menu begint: de aanpasmodus laat zien wat op het eerste scherm past.

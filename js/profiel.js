@@ -124,9 +124,9 @@ export const VRAGEN = [
   { id: 'veilig', soort: 'info', vraag: 'Eerst even dit', tekst: 'Heb je pijn, klachten of een medische aandoening? Overleg dan eerst met je huisarts of fysiotherapeut voordat je begint.', knop: 'Begrepen', antw: () => 'Begrepen' },
   { id: 'doelen', soort: 'meer', vraag: 'Wat wil je bereiken?', uitleg: 'Kies er zoveel als je wilt.', opties: opties(DOEL) },
   { id: 'volgorde', soort: 'volgorde', als: (p) => p.doelen.length > 1, vraag: 'Wat is het belangrijkst?', uitleg: 'Zet je doelen op volgorde. Botsen ze, dan wint het bovenste.', antw: (p) => `${DOEL[p.doelen[0]][0]} eerst` },
-  { id: 'ervaring', soort: 'een', vraag: 'Hoeveel ervaring heb je met krachttraining?', opties: opties(ERVARING) },
   { id: 'dagen', soort: 'dagen', vraag: 'Op welke dagen wil je trainen?', uitleg: 'Ruilen kan later altijd, per week.', antw: (p) => lijstje(dagenOpVolgorde(p).map((d) => P.DAGEN[d])) },
   { id: 'plekken', soort: 'meer', vraag: 'Waar train je?', uitleg: 'Meer plekken kiezen mag.', opties: opties(PLEK) },
+  { id: 'ervaring', soort: 'een', vraag: 'Hoeveel ervaring heb je met krachttraining?', opties: opties(ERVARING) },
   spullenVraag('werk', 'in de sportschool'), spullenVraag('thuis', 'thuis'), spullenVraag('buiten', 'buiten'),
   { id: 'week', soort: 'week', vraag: 'Waar en hoe lang per dag?', uitleg: 'In minuten, met rust erbij en zonder omkleden.', antw: (p) => dagenOpVolgorde(p).map((d) => `${P.DAGEN[d]} ${PLEK[p.perDag[d].plek][0].toLowerCase()} ${p.perDag[d].min}`).join(', ') },
   { id: 'focus', soort: 'meer', vraag: 'Wat wil je extra trainen?', uitleg: 'Elk gebied krijgt zo mogelijk 2 tot 4 sets per week erbij, binnen je tijd.', opties: [['geen', 'Niets extra', 'Alles even veel'], ...opties(FOCUS)],
@@ -142,6 +142,18 @@ export const VRAGEN = [
     noot: (p) => (p.uitsluit.includes('vlees') || p.uitsluit.includes('zuivel') ? 'Zonder vlees of zuivel blijven er maar een paar gerechten over in de bibliotheek.' : '') },
   { id: 'stijl', soort: 'een', vraag: 'Wat houdt je gaande?', uitleg: 'Dit bepaalt wat de app na een training laat zien.', opties: opties(STIJL) },
 ];
+// Na deze vraag weet de app genoeg om de rest met de standaard in te vullen.
+export const GENOEG = 'plekken';
+export function restStandaard(p, vandaagIso) {
+  const s = uitModus(3, vandaagIso);
+  if (p.eten == null) p.personen = s.personen;
+  p.ervaring ??= '1';
+  for (const plek of p.plekken) if (!p.app[plek]?.length) p.app[plek] = plek === 'werk' ? Object.keys(SPULLEN.werk) : ['geen'];
+  for (const k of ['focus', 'mijden', 'sporten', 'uitsluit']) if (!p[k].length) p[k] = [...s[k]];
+  for (const k of ['eten', 'stijl']) p[k] ??= s[k];
+  p.nakijken = true;
+  return maakHeel(p);
+}
 export const vraagVan = (id) => VRAGEN.find((q) => q.id === id);
 
 // Na de overstap van een oudere versie: alleen wat de app niet zeker weet.
@@ -198,6 +210,8 @@ export function waarom(p, s) {
     conditie: `Hooguit 60 seconden rust tussen je sets${fin ? ', met intervallen na de training' : ''}. Eet genoeg om te herstellen.`,
     fit: 'Alle spiergroepen komen aan bod, zonder intervallen achteraf. Eet gevarieerd met genoeg eiwit.',
   }[eerste]]);
+  if (s.balans.armen) r.push(['Geen losse armoefening', 'Je armen werken al mee bij het drukken en trekken. Die plek gaat naar je romp.']);
+  if (s.balans.erbij.length) r.push([`Meer sets voor ${lijstje(s.balans.erbij.map((k) => ({ Romp: 'je romp', Billen: 'je billen' })[k]))}`, 'Zo blijven je heupen en romp sterk genoeg voor de zware oefeningen en het lopen.']);
   const focus = zonderGeen(p.focus);
   if (p.doelen.includes('vet') && focus.includes('Romp')) r.push(['Buikvet en buikspieren zijn twee dingen', 'Buikvet verdwijnt door totaal vetverlies, niet door buikoefeningen. Je romp train je extra voor kracht en houding.']);
   focus.forEach((f) => r.push([`${FOCUS[f]}: ${s.extra[f]} ${s.extra[f] === 1 ? 'set' : 'sets'} extra per week`, s.extra[f] >= 2 ? 'Dat past binnen de minuten die je opgaf.' : !s.volume[f] ? 'Met je spullen en keuzes is hier nu geen oefening voor.' : 'Meer past er nu niet bij. Met meer minuten of een extra dag lukt dat wel.']));
