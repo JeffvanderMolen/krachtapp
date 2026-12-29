@@ -71,12 +71,22 @@ const ghostEl = document.getElementById('ghost');
 const toastEl = document.getElementById('toast');
 
 let toastTimer;
+let toastSinds = 0;
+const toastWeg = () => {
+  clearTimeout(toastTimer);
+  toastEl.classList.remove('aan');
+};
+// Van scherm wisselen haalt de melding weg. Een melding die net bij die wissel hoort ("Schema bewaard"), blijft even staan.
+const toastBijWissel = () => Date.now() - toastSinds > 400 && toastWeg();
+// Op de achtergrond staan timers stil: een oude melding hoort er bij terugkeer niet meer te staan.
+document.addEventListener('visibilitychange', () => document.hidden && toastWeg());
 function toast(tekst) {
   toastEl.textContent = tekst;
   toastEl.classList.add('aan');
+  toastSinds = Date.now();
   clearTimeout(toastTimer);
-  // Kort in beeld. Een lange zin krijgt wat meer leestijd.
-  toastTimer = setTimeout(() => toastEl.classList.remove('aan'), Math.max(2000, tekst.length * 55));
+  // Kort in beeld. Een lange zin krijgt wat meer leestijd, hoogstens 4 seconden.
+  toastTimer = setTimeout(toastWeg, Math.min(4000, Math.max(2000, tekst.length * 55)));
 }
 
 function ghost(tekst) {
@@ -150,6 +160,18 @@ const opslag = {
     await DB.zet('weekplan', rec);
     state.weekplannen = state.weekplannen.filter((r) => r.week !== rec.week).concat({ ...rec, dagen: [...rec.dagen] });
   },
+  // De week opnieuw indelen volgens het profiel. Een trainingsdag die al voorbij is, schuift door.
+  async weekOpnieuw() {
+    const vi = P.dagIndex(new Date());
+    const vast = P.weekUitProfiel(state.profiel);
+    const gedaan = gedaneDagen();
+    state.week = P.weekNaWissel(state.profiel, state.week, vi, gedaan);
+    state.weekAf = [];
+    state.weekKeuzes = state.week
+      .map((x, i) => (i >= vi && !gedaan.has(i) && P.isTraining(x) && !P.isTraining(vast[i]) ? { soort: 'nieuw', letter: x, naar: i } : null))
+      .filter(Boolean);
+    await opslag.weekplan();
+  },
   // Nieuw profiel: geldt vanaf de volgende training. Logs blijven zoals ze zijn.
   async profiel(p) {
     const vandaag = P.isoDatum(new Date());
@@ -158,11 +180,7 @@ const opslag = {
     await DB.zetInstelling(R.SLEUTEL, nieuw);
     if (state.intakeNodig) await DB.zetInstelling('intake-open', false);
     state.profiel = nieuw;
-    if (R.andereWeek(oud, nieuw)) {
-      state.week = P.weekNaWissel(nieuw, state.week, P.dagIndex(new Date()), gedaneDagen());
-      state.weekKeuzes = [];
-      await opslag.weekplan();
-    }
+    if (state.intakeNodig || R.andereWeek(oud, nieuw)) await opslag.weekOpnieuw();
     if (oud.eten !== nieuw.eten) await opslag.homeIndeling(H.metEten(state.homeIndeling, nieuw.eten === 'ja'));
     state.intakeNodig = false;
     pasEtenToe();
@@ -410,9 +428,12 @@ async function render() {
   if (naam !== 'home') state.homeAanpassen = false;
   // Opnieuw tekenen op hetzelfde scherm: geen intro-animatie.
   main.classList.toggle('zelfde', naam === vorigeRoute);
+  if (naam !== vorigeRoute) toastBijWissel();
+  document.body.dataset.scherm = naam; // de melding "Nieuwe versie klaar" staat alleen op Home
   vorigeRoute = naam;
   const scherm = routes[naam] || home;
   opruimen = scherm(main, ctx) || null;
+  meetZweef();
   // De navigatie binnen Eten scrolt op een smal scherm: zet de actieve knop in beeld, zonder de pagina te verschuiven.
   // Rijen die opzij scrollen (navigatie in Eten, filters): zet de actieve knop in beeld, zonder de pagina te verschuiven.
   for (const [rij, sel] of [['.sub', '[aria-current=page]'], ['.filters', '[aria-pressed=true]']]) {
@@ -423,6 +444,16 @@ async function render() {
     if (r.left < s.left || r.right > s.right) r0.scrollLeft += r.left - s.left - (s.width - r.width) / 2;
   }
 }
+
+// Onderaan elke pagina genoeg ruimte voor wat er zweeft (menu en knoppen), ook met grote tekst.
+const meetZweef = () => {
+  const sub = main.querySelector('.sub');
+  sub?.classList.toggle('past-niet', sub.scrollWidth > sub.clientWidth + 1);
+  const z = main.querySelector('.zweef');
+  main.style.setProperty('--zweef', `${z ? Math.ceil(z.getBoundingClientRect().height) : 0}px`);
+};
+addEventListener('resize', meetZweef);
+new MutationObserver(meetZweef).observe(main, { childList: true });
 
 function go(naam) {
   if (location.hash === '#' + naam) render();

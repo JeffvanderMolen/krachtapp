@@ -817,7 +817,7 @@
    "nodig": [
     "stang"
    ],
-   "niveau": 2,
+   "niveau": 1,
    "belasting": {
     "knie": "hoog",
     "rug": "hoog",
@@ -846,7 +846,7 @@
     "stang",
     "bank"
    ],
-   "niveau": 2,
+   "niveau": 1,
    "belasting": {
     "knie": "laag",
     "rug": "laag",
@@ -874,7 +874,7 @@
    "nodig": [
     "stang"
    ],
-   "niveau": 2,
+   "niveau": 1,
    "belasting": {
     "knie": "laag",
     "rug": "hoog",
@@ -903,7 +903,7 @@
    "nodig": [
     "stang"
    ],
-   "niveau": 2,
+   "niveau": 1,
    "belasting": {
     "knie": "middel",
     "rug": "hoog",
@@ -931,7 +931,7 @@
    "nodig": [
     "stang"
    ],
-   "niveau": 2,
+   "niveau": 1,
    "belasting": {
     "knie": "laag",
     "rug": "hoog",

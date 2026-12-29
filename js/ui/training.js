@@ -477,7 +477,7 @@ export function training(el, ctx) {
     const nieuw = vervanger(it);
     if (!nieuw) return;
     it.basis ||= { ...it.doel };
-    it.doel = nieuw.id === it.id ? { ...it.basis } : P.doelVoor(it.basis, D.ex[it.id], nieuw);
+    it.doel = nieuw.id === it.id ? { ...it.basis } : P.doelVoor(it.basis, D.ex[it.id], nieuw, state.profiel.doelen[0]);
     it.cur = nieuw.id;
     const v = P.voorstel(nieuw, it.doel, ctx.vorige(nieuw.id, plek));
     it.sets = it.sets.map((s) => (s.klaar ? s : { kg: v.kg, herh: v.herh, klaar: false }));

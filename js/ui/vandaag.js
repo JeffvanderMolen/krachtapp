@@ -3,6 +3,7 @@
 import { icon, esc } from './icons.js';
 import { zweef } from './nav.js';
 import { openBlad } from './blad.js';
+import { oefeningRijen, trainingMeta, volgendeTraining, dagBlad } from './dag.js';
 import { nieuweFinisher, nieuweTraining, openTrainingKaart, openTrainingActie } from './training.js';
 
 const nl = (n, d = 1) => (Math.round(n * 10 ** d) / 10 ** d).toString().replace('.', ',');
@@ -223,23 +224,13 @@ export function vandaag(el, ctx) {
   let start = '';
   const T = ctx.schema().dagen[sel];
   if (T) {
-    const t = state.data.trainingen[item];
     const lijst = T.lijst;
     const sets = lijst.reduce((n, o) => n + o.sets, 0);
     const plek = state.profiel.plekken.length > 1 ? `${ctx.R.PLEK[T.plek][0]} · ` : '';
-    const rijen = lijst
-      .map((o) => {
-        const ex = state.data.ex[o.id];
-        const v = P.voorstel(ex, o, ctx.vorige(o.id, T.plek));
-        const eenheid = P.inSeconden(ex) ? ' s' : '';
-        const gewicht = ex.lichaamsgewicht ? '' : `<b>${P.kg(v.kg)}<small>\u00A0kg</small></b>`;
-        return `<li><span>${esc(ex.naam)}</span><span>${o.sets} × ${P.bereik(o)}${eenheid}${gewicht}</span></li>`;
-      })
-      .join('');
     titel = `<h1 class="d rise" style="animation-delay:.06s">Kracht <em>${item}</em></h1>
-      <p class="rise" style="animation-delay:.12s">${plek}${esc(t.focus)} · ${lijst.length} oefeningen · ${sets} sets · ±\u00A0${T.kracht}\u00A0min met rust${T.finisher ? ` · finisher ${T.duur - T.kracht}\u00A0min` : ''}</p>
+      <p class="rise" style="animation-delay:.12s">${plek}${esc(T.focus)} · ${lijst.length} oefeningen · ${sets} sets · ±\u00A0${T.kracht}\u00A0min met rust${T.finisher ? ` · finisher ${T.duur - T.kracht}\u00A0min` : ''}</p>
       ${gedaan ? `<span class="chip rise">${icon('check')}Gedaan</span>` : ''}${state.finishers.has(iso) ? ` <span class="chip rise">${icon('check')}Finisher</span>` : ''}
-      <ol class="lijst rise" style="animation-delay:.18s">${rijen}</ol>`;
+      <ol class="lijst rise" style="animation-delay:.18s">${oefeningRijen(ctx, T)}</ol>`;
     const bezig = state.actief && state.actief.letter === item && state.actief.datum === iso;
     start = `<button class="start glass tint press" data-act="start">${bezig ? 'Ga verder met' : gedaan ? 'Nog eens' : 'Start'} Kracht ${item}<span class="circle">${icon('play')}</span></button>`;
     // Hoort er een finisher bij en is die nog niet gedaan?
@@ -265,6 +256,17 @@ export function vandaag(el, ctx) {
   } else {
     titel = `<h1 class="d rise" style="animation-delay:.06s">Rust</h1>
       <p class="uitleg rise" style="animation-delay:.12s">Herstel is ook training. Mik op 8.000 tot 10.000 stappen. Wandelen of fietsen met het gezin telt mee.</p>`;
+    if (sel === vi) {
+      const s = state.lichaam.find((r) => r.datum === iso)?.stappen;
+      if (s != null) titel += `<span class="chip rise">${icon('check')}${s.toLocaleString('nl-NL')} stappen</span>`;
+      const v = volgendeTraining(ctx);
+      const wanneer = v.dag === vi + 1 && v.dezeWeek ? 'morgen' : !v.dezeWeek && vi === 6 && v.dag === 0 ? 'morgen' : `${v.dezeWeek ? '' : 'volgende week '}${P.DAGNAMEN[v.dag]}`;
+      titel += `<section class="kaart volgende rise" style="animation-delay:.18s">
+        <h2>Volgende training, ${wanneer}</h2><b class="d">Kracht ${v.T.letter}</b><p>${trainingMeta(ctx, v.T)}</p>
+        <ol class="lijst">${oefeningRijen(ctx, v.T)}</ol>
+        ${v.dezeWeek ? `<button class="knop vlak press" data-dagblad="${v.dag}">Vandaag doen</button>` : ''}</section>`;
+      start = `<button class="start glass tint press" data-act="stappen">${s != null ? 'Stappen aanpassen' : 'Stappen invullen'}<span class="circle">${icon(s != null ? 'check' : 'plus')}</span></button>`;
+    }
     ctx.ghost('R');
   }
   // Een finisher of training die nog loopt: altijd terug te vinden.
@@ -305,6 +307,10 @@ export function vandaag(el, ctx) {
     if (b.dataset.act === 'naar-vandaag') {
       state.gekozen = vi;
       ctx.render();
+    } else if (b.dataset.dagblad) {
+      dagBlad(ctx, +b.dataset.dagblad);
+    } else if (b.dataset.act === 'stappen') {
+      meetBlad(ctx, iso, 'stappen');
     } else if (b.dataset.act === 'loop') {
       loopBlad(ctx, iso, item);
     } else if (b.dataset.rapport !== undefined) {

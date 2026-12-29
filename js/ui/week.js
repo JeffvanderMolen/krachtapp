@@ -1,6 +1,7 @@
 // Scherm Week: het weekplan, met verslepen naar een andere dag.
 import { icon, esc } from './icons.js';
 import { zweef } from './nav.js';
+import { dagBlad } from './dag.js';
 
 const sub = (x) =>
   ({ 'run-rustig': 'hardlopen, rustig tempo', 'run-lang': 'hardlopen, je langste van de week', rust: 'stappen telt mee' })[x] || '';
@@ -19,16 +20,18 @@ export function week(el, ctx) {
   const fmt = (d) => d.toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' });
   ctx.ghost(String(P.weekNummer(nu)));
 
+  const schema = ctx.schema();
   const rijen = state.week
     .map((x, i) => {
       const d = P.plusDagen(ma, i);
       const klaar = state.gedaan.has(P.isoDatum(d)) || (P.isLoop(x) && !!P.loopVan(state.looplog, P.isoDatum(d)));
-      const t = P.isTraining(x) ? state.data.trainingen[x] : null;
+      const t = schema.dagen[i];
       const plek = t && state.profiel.plekken.length > 1 ? `${ctx.R.PLEK[P.dagInstelling(state.profiel, i).plek][0]} · ` : '';
       const onder = t ? plek + t.focus : sub(x);
       return `<li class="rij${i === vi ? ' nu' : ''}${x === 'rust' ? ' rust' : ''}" data-i="${i}">
         <span class="dg">${P.DAGEN[i]}<b>${d.getDate()}</b></span>
         <span class="wat">${P.label(x)}${klaar ? ' ' + icon('check') : ''}<small>${esc(onder)}${i === vi ? ' · vandaag' : ''}</small></span>
+        ${!bewerken && x !== 'rust' ? `<button class="rij-open" data-dag="${i}" aria-label="${P.label(x)} op ${P.DAGNAMEN[i]} bekijken">${icon('verder')}</button>` : ''}
         ${bewerken ? `<button class="grip" data-i="${i}" aria-label="${P.label(x)} op ${P.DAGNAMEN[i]} verplaatsen. Gebruik pijl omhoog of omlaag.">${icon('grip')}</button>` : ''}
       </li>`;
     })
@@ -127,18 +130,18 @@ export function week(el, ctx) {
   el.onclick = (e) => {
     const b = e.target.closest('button');
     if (!b) return;
+    if (b.dataset.dag) return dagBlad(ctx, +b.dataset.dag);
     if (b.dataset.act === 'wijzig' || b.dataset.act === 'klaar') {
       bewerken = b.dataset.act === 'wijzig';
       ctx.render();
       return;
     }
     if (b.dataset.act === 'reset') {
-      state.week = P.weekUitProfiel(state.profiel);
-      // Wat voorbij is blijft staan: anders schuift een gemiste training meteen weer door.
-      state.weekAf = [0, 1, 2, 3, 4, 5, 6].filter((i) => i < vi);
-      state.weekKeuzes = [];
-      ctx.opslag.weekplan().then(() => ctx.toast('Standaardindeling terug'), ctx.fout);
-      ctx.render();
+      // Wat gedaan is blijft staan, een dag die voorbij is schuift door.
+      ctx.opslag.weekOpnieuw().then(() => {
+        ctx.toast('Standaardindeling terug');
+        ctx.render();
+      }, ctx.fout);
     }
   };
 

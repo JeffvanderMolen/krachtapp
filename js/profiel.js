@@ -205,9 +205,9 @@ export function waarom(p, s) {
   const fin = dagen.some((t) => t.finisher);
   r.push([`${DOEL[eerste][0]} weegt het zwaarst`, {
     vet: `Zware sets om spier te behouden${fin ? ', met intervallen na de training' : ''}. Eet met een klein, vast tekort en genoeg eiwit.`,
-    kracht: `${dagen.some((t) => t.lijst.some((o) => o.max === 6)) ? 'De eerste oefeningen met de stang doe je met 4 tot 6 herhalingen en 3 minuten rust.' : 'Zonder halterstang word je sterker door elke keer een herhaling of wat gewicht toe te voegen.'} Eet genoeg eiwit en niet te weinig.`,
+    kracht: `${dagen.some((t) => t.lijst.some((o) => o.max === 6)) ? 'De eerste oefeningen met de stang doe je met 4 tot 6 herhalingen en 3 minuten rust.' : dagen.some((t) => t.lijst.some((o) => o.min <= 8 && o.rust >= 120)) ? 'De zware oefeningen doe je met weinig herhalingen en 2 tot 3 minuten rust.' : 'Zonder zware gewichten word je sterker door elke keer een herhaling of wat gewicht toe te voegen.'} Eet genoeg eiwit en niet te weinig.`,
     spier: 'Je oefeningen doe je met minstens 8 herhalingen en hooguit 90 seconden rust. Eet genoeg eiwit en niet te weinig.',
-    conditie: `Hooguit 60 seconden rust tussen je sets${fin ? ', met intervallen na de training' : ''}. Eet genoeg om te herstellen.`,
+    conditie: `Hooguit 60 seconden rust bij de lichtere oefeningen${fin ? ', met intervallen na de training' : ''}. Eet genoeg om te herstellen.`,
     fit: 'Alle spiergroepen komen aan bod, zonder intervallen achteraf. Eet gevarieerd met genoeg eiwit.',
   }[eerste]]);
   if (s.balans.armen) r.push(['Geen losse armoefening', 'Je armen werken al mee bij het drukken en trekken. Die plek gaat naar je romp.']);

@@ -216,19 +216,32 @@ const porties = (personen, eten) => Math.min(personen, 2) + Math.max(0, personen
 export const jouwDeel = (eten, personen = 3) => 1 / porties(personen, eten);
 
 // De gerechten passend bij het huishouden: hoeveelheden voor het aantal personen, zonder wat je niet eet.
-// De bibliotheek is geschreven voor 3 personen.
+// De bibliotheek is geschreven voor 3 personen; een eigen gerecht kan een ander aantal hebben.
+// Hoeveelheden in de bereiding ("20 g boter", "draai er 6 ballen van") gaan mee. Tijden en temperaturen niet.
+const schaalStap = (stap, factor) =>
+  stap
+    .replace(/(\d+(?:,\d+)?) (g|ml|el|tl)(?![a-z])/g, (_, n, e) => `${String(netjes(Number(n.replace(',', '.')) * factor, e) || 0.25).replace('.', ',')} ${e}`)
+    .replace(/(\d+) ballen\b/g, (_, n) => { const x = Math.max(1, Math.round(n * factor)); return `${x} ${x === 1 ? 'bal' : 'ballen'}`; });
+
 export function voorHuishouden(gerechten, personen, uitsluit, eten) {
   const heeft = {
     vlees: (i) => i.afdeling === 'vlees' || plat(i.naam).startsWith('kippenbouillon'),
     zuivel: (i) => i.afdeling === 'zuivel' && plat(i.naam) !== 'ei',
   };
   const weg = Object.keys(heeft).filter((k) => uitsluit.includes(k));
-  const factor = porties(personen, eten) / porties(3, eten);
   return gerechten
     .filter((g) => g.eigen || !g.ingredienten.some((i) => weg.some((k) => heeft[k](i))))
-    .map((g) =>
-      personen === 3 ? g : { ...g, personen, ingredienten: g.ingredienten.map((i) => ({ ...i, hoeveelheid: netjes(i.hoeveelheid * factor, i.eenheid) || 0.25 })) }
-    );
+    .map((g) => {
+      const van = g.personen || 3;
+      if (personen === van) return g;
+      const factor = porties(personen, eten) / porties(van, eten);
+      return {
+        ...g,
+        personen,
+        ingredienten: g.ingredienten.map((i) => ({ ...i, hoeveelheid: netjes(i.hoeveelheid * factor, i.eenheid) || 0.25 })),
+        stappen: (g.stappen || []).map((s) => schaalStap(s, factor)),
+      };
+    });
 }
 
 // Eiwit van het hele gerecht, uit de ingrediënten die aan een product gekoppeld zijn.

@@ -160,6 +160,7 @@ export function keuzeTekst(k) {
   const naar = DAGNAMEN[k.naar];
   if (k.soort === 'schuif') return `Kracht ${k.letter} gemist en verplaatst naar ${naar}.`;
   if (k.soort === 'ruil') return `Kracht ${k.letter} gemist. Je doet hem ${naar}, Kracht ${k.vervalt} vervalt deze week.`;
+  if (k.soort === 'nieuw') return `Je week was al begonnen, dus Kracht ${k.letter} staat deze week op ${naar}.`;
   return `Kracht ${k.letter} gemist en overgeslagen, zodat je rust houdt tussen je trainingen.`;
 }
 
@@ -614,7 +615,9 @@ export function weekUitProfiel(profiel) {
 }
 
 // De lopende week na een andere weekindeling. Wat gedaan is blijft staan (`gedaan`: dagen 0 tot 6), gemiste dagen
-// worden rust, en de trainingen die nog over zijn komen op de nieuwe dagen vanaf vandaag.
+// worden rust, en de trainingen die nog over zijn komen op de nieuwe dagen vanaf vandaag. Een trainingsdag die al
+// voorbij is, schuift naar de eerste rustdag met een rustdag tussen twee krachtdagen. Is er zo geen enkele training
+// meer over, dan gaat er toch één op een loopdag of een dag naast een krachtdag: de week raakt nooit leeg.
 export function weekNaWissel(profiel, oud, vandaagIdx, gedaan) {
   const nieuw = weekUitProfiel(profiel);
   const uit = oud.map((x, i) => (gedaan.has(i) ? x : i < vandaagIdx ? 'rust' : nieuw[i]));
@@ -627,20 +630,62 @@ export function weekNaWissel(profiel, oud, vandaagIdx, gedaan) {
     over.splice(j < 0 ? over.length - 1 : j, 1);
   });
   const vrij = (i) => i >= vandaagIdx && !gedaan.has(i);
+  const letters = [...over];
   uit.forEach((x, i) => { if (vrij(i) && isTraining(x)) uit[i] = over.shift() || 'rust'; });
   // Te veel lopen over: eerst valt een rustige af.
   for (const soort of ['run-rustig', 'run-lang'])
     uit.forEach((x, i) => { if (vrij(i) && x === soort && uit.filter((y, k) => vrij(k) && isLoop(y)).length > Math.max(0, lopen)) uit[i] = 'rust'; });
+  const kracht = (d) => isTraining(d === 7 ? nieuw[0] : uit[d]);
+  const los = (d) => !kracht(d - 1) && !kracht(d + 1);
+  const zoek = (eis) => uit.findIndex((x, d) => vrij(d) && !isTraining(x) && eis(x, d));
+  while (over.length) {
+    let d = zoek((x, i) => x === 'rust' && los(i));
+    if (d < 0) {
+      // Past het alleen op een loopdag, dan verhuist de loop naar een rustdag.
+      const loop = zoek((x, i) => isLoop(x) && los(i)), rust = zoek((x) => x === 'rust');
+      if (loop >= 0 && rust >= 0) { uit[rust] = uit[loop]; d = loop; }
+    }
+    if (d < 0 && !uit.some(isTraining)) {
+      for (const eis of [(x, i) => los(i), (x) => x === 'rust', () => true]) if ((d = zoek(eis)) >= 0) break;
+    }
+    if (d < 0) break;
+    uit[d] = over.shift();
+  }
+  // A, B en C op volgorde over de dagen die nog komen.
+  uit.forEach((x, i) => { if (vrij(i) && isTraining(x)) uit[i] = letters.shift(); });
   return uit;
 }
 
+// Rust na een set, in seconden: hangt af van hoe zwaar de oefening is en hoeveel herhalingen je doet, niet van de plek
+// in de training. Zwaar met weinig herhalingen: 2 tot 3 minuten. Lichter of met je eigen gewicht: 45 tot 90 seconden.
+export function rustVoor(ex, doel, hoofddoel = '') {
+  let r;
+  if (ex.spieren[0] === 'Romp') r = 45;
+  else if (ex.lichaamsgewicht || inSeconden(ex)) r = ex.niveau > 2 ? 90 : 60;
+  else if (doel.max <= 6) r = 180;
+  else if (doel.max <= 8) r = 120;
+  else r = doel.max <= 12 && ex.spieren.length > 1 && ex.spieren[0] !== 'Armen' ? 90 : 60;
+  // Conditie: korter rusten bij het lichte werk, niet bij de zware sets.
+  return hoofddoel === 'conditie' && r <= 90 ? Math.min(60, r) : r;
+}
+
+// Waar ligt de nadruk van een training? Kracht en spieropbouw volgen uit de herhalingen van de eerste twee oefeningen.
+export function nadruk(data, t) {
+  if (t.letter === 'C') return data.trainingen.C.focus;
+  const eerste = t.lijst.slice(0, 2);
+  const hoogste = Math.max(...eerste.map((o) => o.max));
+  if (eerste.some((o) => data.ex[o.id].lichaamsgewicht)) return 'Hele lichaam';
+  return hoogste <= 8 ? 'Nadruk kracht' : hoogste <= 12 ? 'Nadruk spieropbouw' : 'Hele lichaam';
+}
+
 // Doelen opnieuw afstellen als een andere oefening de plek inneemt (seconden of herhalingen, per been of niet).
-export function doelVoor(doel, van, naar) {
+export function doelVoor(doel, van, naar, hoofddoel) {
   const n = { ...doel };
   if (inSeconden(naar) !== inSeconden(van)) Object.assign(n, inSeconden(naar) ? { min: 30, max: 45 } : { min: 8, max: 12 });
   // Het vaste alternatief houdt de herhalingen van het schema.
   else if (van.alt !== naar.id && !inSeconden(naar) && naar.lichaamsgewicht && !van.lichaamsgewicht) Object.assign(n, { min: Math.max(10, n.min), max: Math.max(15, n.max) });
   n.per = naar.per || '';
+  n.rust = rustVoor(naar, n, hoofddoel);
   return n;
 }
 
@@ -653,12 +698,15 @@ export function vervanger(data, ex, profiel, plek, bezet = new Set()) {
   return zelfde.sort((a, b) => punten(b) - punten(a))[0] || null;
 }
 
-// Herhalingen en rust passend bij het hoofddoel.
-function naarDoel(n, ex, doel, nr) {
-  if (inSeconden(ex)) return n;
-  if (doel === 'kracht' && nr < 2 && soortApparaat(ex) === 'stang') return { ...n, min: 4, max: 6, rust: 180 };
-  if (doel === 'spier') return { ...n, min: Math.max(8, n.min), max: Math.max(12, n.max), rust: Math.min(90, n.rust) };
-  if (doel === 'conditie') return { ...n, rust: Math.min(60, n.rust) };
+// Herhalingen en rust passend bij het hoofddoel. Een beginner begint met de lege stang en doet geen sets van 4 tot 6.
+function naarDoel(o, ex, profiel, nr) {
+  const doel = profiel.doelen[0];
+  const n = { ...o };
+  if (!inSeconden(ex)) {
+    if (doel === 'kracht' && nr < 2 && soortApparaat(ex) === 'stang' && Number(profiel.ervaring) > 1) Object.assign(n, { min: 4, max: 6 });
+    if (doel === 'spier') Object.assign(n, { min: Math.max(8, n.min), max: Math.max(12, n.max) });
+  }
+  n.rust = rustVoor(ex, n, doel);
   return n;
 }
 
@@ -669,7 +717,7 @@ function aanvulling(data, profiel, dagen, t, spier) {
   const e = kan.find((x) => !inWeek.has(x.id)) || kan[0];
   if (!e) return null;
   const reeks = inSeconden(e) ? { min: 30, max: 45 } : e.lichaamsgewicht ? { min: 10, max: 15 } : { min: 10, max: 12 };
-  return naarDoel({ id: e.id, sets: 3, ...reeks, rust: spier === 'Romp' ? 45 : 60, per: e.per || '' }, e, profiel.doelen[0], 9);
+  return naarDoel({ id: e.id, sets: 3, ...reeks, per: e.per || '' }, e, profiel, 9);
 }
 
 // Sets per week per spier. Een spier die meehelpt telt voor een halve set.
@@ -696,7 +744,7 @@ function maakTraining(data, profiel, dag, letter, modus, alternatieven, tekort) 
     }
     bezet.add(e.id);
     const n = e.id === vast.id ? { ...o } : { ...o, ...doelVoor(o, vast, e), id: e.id };
-    lijst.push(naarDoel(n, e, doel, nr));
+    lijst.push(naarDoel(n, e, profiel, nr));
   });
   const finisher = doel === 'conditie' || (doel !== 'fit' && heeftFinisher(letter));
   return { dag, letter, plek, min, lijst, finisher };
@@ -804,7 +852,7 @@ export function maakSchema(data, profiel, week = weekUitProfiel(profiel), opties
       const van = data.ex[o.id];
       const naar = data.ex[opties.wissels?.[logSleutel(van, t.plek)]];
       if (!naar || !magOefening(naar, profiel, t.plek) || t.lijst.some((x) => x.id === naar.id)) return o;
-      return { ...o, ...doelVoor(o, van, naar), id: naar.id };
+      return { ...o, ...doelVoor(o, van, naar, profiel.doelen[0]), id: naar.id };
     });
   }
 
@@ -815,6 +863,7 @@ export function maakSchema(data, profiel, week = weekUitProfiel(profiel), opties
     if (opties.licht) t.lijst.forEach((o) => (o.sets = Math.max(1, Math.round((o.sets * 2) / 3))));
     t.kracht = kracht(t);
     t.duur = duur(t);
+    t.focus = nadruk(data, t);
   }
   return { dagen: Object.fromEntries(dagen.map((t) => [t.dag, t])), extra, volume, tekort, balans };
 }

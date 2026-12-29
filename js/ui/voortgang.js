@@ -3,6 +3,7 @@
 import { icon, esc } from './icons.js';
 import { alleBlokken, blokPeriode } from './blok.js';
 import { zweef } from './nav.js';
+import { meetBlad } from './vandaag.js';
 import * as V from '../voortgang.js';
 
 const nl = (n, d = 1) => (Math.round(n * 10 ** d) / 10 ** d).toString().replace('.', ',');
@@ -94,6 +95,22 @@ const kaart = (titel, inhoud, vertraging) => `<section class="kaart vg rise" sty
 
 export function voortgang(el, ctx) {
   const { state, P } = ctx;
+  // Nog niets gelogd: één uitnodiging in plaats van zes lege grafieken.
+  const leeg = !state.log.length && !state.looplog.length && !state.lichaam.some((r) => r.taille != null || r.gewicht != null);
+  if (leeg) {
+    ctx.ghost('');
+    el.innerHTML = `<section class="scherm voortgang"><div class="wrap">
+      <h1 class="d rise">Voortgang</h1>
+      <section class="kaart vg-leeg rise" style="animation-delay:.05s">
+        <h2 class="d">Begin met één meting</h2>
+        <p>Meet je taille op navelhoogte. Na je tweede meting zie je hier de eerste lijn. Je trainingen, loopjes en beste sets komen er vanzelf bij.</p>
+        <button class="knop glass tint press" data-meet>Taille meten</button>
+      </section>
+    </div></section>${zweef('voortgang')}`;
+    el.onclick = (e) => e.target.closest('[data-meet]') && meetBlad(ctx, P.isoDatum(new Date()), 'taille');
+    return;
+  }
+
   const wk = V.weken(new Date());
   const ex = state.data.ex;
 

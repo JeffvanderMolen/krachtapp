@@ -77,6 +77,7 @@ export function eten(el, ctx) {
   const start = `<button class="start glass tint press" data-voeg="${nu}">${nuNaam} toevoegen<span class="circle">${icon('plus')}</span></button>`;
 
   el.innerHTML = `<section class="scherm eten"><div class="wrap">
+    ${etenSub('eten')}
     <div class="bar eten-bar">
       <span>${dag < P.isoDatum(P.plusDagen(new Date(), -2)) ? `${dagWoord} · ` : ''}${datumTekst}</span>
       <div class="seg m-seg dag-seg" role="group" aria-label="Dag">${[-2, -1, 0]
@@ -87,7 +88,6 @@ export function eten(el, ctx) {
         })
         .join('')}</div>
     </div>
-    ${etenSub('eten')}
     <div class="teller rise" style="animation-delay:.06s">
       <h1 class="d"><span data-tel="${eiwit}">${nl(eiwit)}</span><small>g eiwit</small></h1>
       ${
