@@ -1,5 +1,6 @@
 // Boodschappenlijst: alle ingrediënten van het weekmenu opgeteld per eenheid, per afdeling.
-// Afvinken wordt per week bewaard. Kopiëren geeft platte tekst van wat nog niet is afgevinkt.
+// Afvinken wordt per week bewaard. Delen en kopiëren geven platte tekst van wat nog niet is afgevinkt.
+// Delen gaat via het deelmenu van het toestel; de app verstuurt zelf niets.
 import { icon, esc } from './icons.js';
 import { zweef } from './nav.js';
 import { etenSub } from './gerechten.js';
@@ -23,6 +24,8 @@ export function boodschappen(el, ctx) {
   const relatief = { [dezeWeek]: 'deze week', [P.isoDatum(P.plusDagen(datumVan(dezeWeek), 7))]: 'volgende week', [P.isoDatum(P.plusDagen(datumVan(dezeWeek), -7))]: 'vorige week' };
   const weekTekst = relatief[week] || `week ${P.weekNummer(ma)}`;
   const sleutel = `boodschappen-${week}`;
+  // Het deelmenu werkt alleen via https. Kan het niet, dan is Kopiëren de hoofdknop.
+  const kanDelen = typeof navigator.share === 'function' && window.isSecureContext;
   ctx.ghost(String(lijst.length || ''));
 
   if (!avonden) {
@@ -37,7 +40,7 @@ export function boodschappen(el, ctx) {
   el.innerHTML = `<section class="scherm boodschappen"><div class="wrap">
     ${etenSub('boodschappen')}
     <h1 class="d rise" style="animation-delay:.04s">Boodschappen</h1>
-    <p class="ondertitel rise" style="animation-delay:.08s">${avonden} ${avonden === 1 ? 'avond' : 'avonden'} van ${weekTekst}, voor jullie drieën. <span class="nog"></span></p>
+    <p class="ondertitel rise" style="animation-delay:.08s">${avonden} ${avonden === 1 ? 'avond' : 'avonden'} van ${weekTekst}, voor ${state.profiel.personen} ${state.profiel.personen === 1 ? 'persoon' : 'personen'}. <span class="nog"></span></p>
     <div class="afdelingen rise" style="animation-delay:.12s">${E.AFDELINGEN.map(([a, naam]) => {
       const items = lijst.filter((r) => r.afdeling === a);
       if (!items.length) return '';
@@ -51,8 +54,11 @@ export function boodschappen(el, ctx) {
         .join('')}</ul></section>`;
     }).join('')}</div>
     <p class="noot">Kruiden, olie en voorraad heb je misschien al staan. Vink af wat je niet hoeft te kopen.</p>
+    ${kanDelen ? `<button class="knop press wis-vinkjes" data-act="kopieer">Lijst kopiëren</button>` : ''}
     <button class="knop press wis-vinkjes" data-act="wis" hidden>Alle vinkjes weghalen</button>
-  </div></section>${zweef('eten', `<button class="start glass tint press" data-act="kopieer">Lijst kopiëren<span class="circle">${icon('lijst')}</span></button>`)}`;
+  </div></section>${zweef('eten', kanDelen
+    ? `<button class="start glass tint press" data-act="deel">Lijst delen<span class="circle">${icon('deel')}</span></button>`
+    : `<button class="start glass tint press" data-act="kopieer">Lijst kopiëren<span class="circle">${icon('lijst')}</span></button>`)}`;
 
   let afgevinkt = new Set();
   const nogEl = el.querySelector('.nog');
@@ -85,8 +91,19 @@ export function boodschappen(el, ctx) {
       bewaar();
       return;
     }
-    if (e.target.closest('[data-act=kopieer]')) {
-      const tekst = E.boodschappenTekst(lijst, afgevinkt, `Boodschappen ${weekTekst}`);
+    const act = e.target.closest('[data-act]')?.dataset.act;
+    if (act === 'deel' || act === 'kopieer') {
+      if (lijst.every((r) => afgevinkt.has(r.sleutel))) return ctx.toast('Alles is afgevinkt, er staat niets meer op de lijst');
+      const tekst = E.boodschappenTekst(lijst, afgevinkt, `Boodschappen week ${P.weekNummer(ma)}`);
+      if (act === 'deel') {
+        try {
+          await navigator.share({ text: tekst });
+          return;
+        } catch (err) {
+          // Deelmenu weggetikt, of het staat al open: niets doen. Anders kopiëren als terugval.
+          if (err.name === 'AbortError' || err.name === 'InvalidStateError') return;
+        }
+      }
       if (await kopieer(tekst)) ctx.toast(afgevinkt.size ? 'Gekopieerd, zonder wat je al afvinkte' : 'Lijst gekopieerd');
       else {
         // Geen klembord: toon de tekst, zodat je hem zelf kunt selecteren.

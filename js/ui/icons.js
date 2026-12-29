@@ -23,6 +23,7 @@ const paden = {
   instel: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
   bewaar: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
   terugzet: '<path d="M12 15V4M7 9l5-5 5 5M5 20h14"/>',
+  deel: '<path d="M12 14.5V3.5M8 7l4-3.5L16 7M8.5 10.5H6v10h12v-10h-2.5"/>',
   let: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/>',
 };
 
