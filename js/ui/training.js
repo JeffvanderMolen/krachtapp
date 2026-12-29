@@ -21,7 +21,7 @@ export function nieuweTraining(ctx, dag, datum) {
       tips: false,
     };
   });
-  return { letter, plek, finisher, datum, items, rust: null, start: Date.now() };
+  return { letter, plek, finisher, datum, items, licht: ctx.opties().licht, rust: null, start: Date.now() };
 }
 
 // De finisher na een training, met een oefening die op die plek kan.
@@ -86,6 +86,9 @@ export function training(el, ctx) {
 
   /* ---------- html ---------- */
 
+  // Alleen voor je aan de oefening begint, en niet in de lichte week of bij een lichtere keer.
+  const kanStilstand = (it) => !A.licht && !it.lichter && !it.sets.some((s) => s.klaar);
+
   function oefeningHtml(it, i) {
     const e = ex(it);
     const v = P.voorstel(e, it.doel, ctx.vorige(it.cur, plek));
@@ -99,7 +102,8 @@ export function training(el, ctx) {
         ? `<b class="d">${s.herh}</b><span>sec</span>`
         : `<b class="d woord">${zonderKg(e)}</b>`
       : `<b class="d">${P.kg(s.kg)}</b><span>kg</span>`;
-    const omhoog = v.omhoog
+    const stil3 = kanStilstand(it) ? ctx.stilstand(it.cur, plek) : 0;
+    const omhoog = v.omhoog && it.lichter !== it.cur
       ? `<span class="chip">${e.lichaamsgewicht ? (sec ? '+5 s' : '+1') : '+' + P.kg(P.stapGrootte(e))}</span>`
       : '';
     const volgende = A.items[i + 1] ? `Hierna ${esc(ex(A.items[i + 1]).naam.toLowerCase())}` : 'Hierna afronden';
@@ -107,7 +111,8 @@ export function training(el, ctx) {
       <h2 class="d">${esc(e.naam)}</h2>
       <p class="meta">${i + 1} van ${A.items.length} · ${it.doel.sets} × ${P.bereik(it.doel)}${sec ? ' s' : ''}${it.doel.per ? ' ' + esc(it.doel.per) : ''} · rust ${P.tijd(it.doel.rust)}</p>
       <div class="last">${groot}${omhoog}</div>
-      <p class="vorige">${v.vorigeTekst ? `Vorige keer <b>${esc(v.vorigeTekst)}</b>. ` : ''}${esc(v.tekst)}</p>
+      <p class="vorige">${v.vorigeTekst ? `Vorige keer <b>${esc(v.vorigeTekst)}</b>. ` : ''}${it.lichter === it.cur ? 'Vandaag bewust lichter. De volgende keer ga je verder waar je was.' : esc(v.tekst)}</p>
+      ${stil3 >= P.STILSTAND ? `<button class="let stilstand press" data-act="stilstand">${icon('trend')}<span>${stil3} keer op rij geen vooruitgang</span>${icon('verder')}</button>` : ''}
       ${veilig ? `<p class="let veilig">${icon('schild')}${esc(veilig)}</p>` : ''}
       <div class="bollen" role="list" aria-label="Sets">${it.sets
         .map(
@@ -445,6 +450,8 @@ export function training(el, ctx) {
     } else if (act === 'tips') {
       A.items[i].tips = !A.items[i].tips;
       tekenOefening(i);
+    } else if (act === 'stilstand') {
+      toonStilstand(i);
     } else if (act === 'wissel') {
       wissel(i);
     } else if (act === 'lijst') {
@@ -475,9 +482,61 @@ export function training(el, ctx) {
     const v = P.voorstel(nieuw, it.doel, ctx.vorige(nieuw.id, plek));
     it.sets = it.sets.map((s) => (s.klaar ? s : { kg: v.kg, herh: v.herh, klaar: false }));
     it.tips = false;
+    if (it.lichter) {
+      while (it.sets.length < it.doel.sets) it.sets.push({ kg: v.kg, herh: v.herh, klaar: false });
+      if (!it.sets.some((s) => s.klaar)) it.lichter = false;
+    }
     tekenOefening(i);
     if (i === huidig) tekenDock();
     ctx.toast(`Gewisseld naar ${nieuw.naam}`);
+  }
+
+  // Stilstand: jij kiest. Een lichtere keer, een alternatief tot het einde van het blok, of niets.
+  function toonStilstand(i) {
+    const it = A.items[i];
+    const e = ex(it);
+    const n = ctx.stilstand(it.cur, plek);
+    const alt = vervanger(it);
+    const l = P.lichtereKeer(e, it.doel, it.sets[0].kg);
+    const lichter = `${l.sets} ${l.sets === 1 ? 'set' : 'sets'}${e.lichaamsgewicht ? '' : ` met ${P.kg(l.kg)} kg`}, daarna verder waar je was`;
+    const { blad, sluit } = openBlad(
+      ctx,
+      `<h2 class="d">Even geen vooruitgang</h2>
+       <p class="blad-tekst">${esc(e.naam)}: ${n} trainingen zonder meer gewicht of herhalingen. Eet je minder om af te vallen, dan is je kracht vasthouden al goed.</p>
+       <div class="opties">
+         <button class="optie press" data-kies="lichter"><span>Vandaag lichter<small>${lichter}</small></span>${icon('verder')}</button>
+         ${alt ? `<button class="optie press" data-kies="wissel"><span>${esc(alt.naam)}<small>In plaats van deze oefening, tot het einde van je blok</small></span>${icon('verder')}</button>` : ''}
+       </div>
+       <div class="blad-knoppen"><button class="knop vlak press" data-kies="weg">Zo laten</button></div>`,
+      'Geen vooruitgang'
+    );
+    blad.classList.add('keuze-blad');
+    blad.querySelector('[data-kies]').focus({ preventScroll: true });
+    blad.onclick = (ev) => {
+      const k = ev.target.closest('[data-kies]')?.dataset.kies;
+      if (!k) return;
+      sluit();
+      const sleutel = P.logSleutel(e, plek);
+      if (k === 'lichter') {
+        it.sets = Array.from({ length: l.sets }, () => ({ kg: l.kg, herh: l.herh, klaar: false }));
+        it.basis ||= { ...it.doel }; // zo komt bij wisselen het volle aantal sets terug
+        it.doel = { ...it.doel, sets: l.sets };
+        it.lichter = it.cur; // geldt voor deze oefening, ook als je halverwege wisselt
+        ctx.toast('Vandaag lichter');
+      } else {
+        // Terug naar de oefening waar hij voor in de plaats kwam: dan vervalt die eerdere wissel.
+        const heen = alt && P.logSleutel(alt, plek);
+        const terug = k === 'wissel' && ctx.opties().wissels[heen] === it.cur;
+        const nu = { op: Date.now() };
+        ctx.opslag.stilstand(terug ? heen : sleutel, k === 'wissel' && !terug ? { ...nu, naar: alt.id, blok: state.blokstart } : nu).catch(ctx.fout);
+        if (k === 'wissel') wissel(i);
+      }
+      tekenOefening(i);
+      tekenBoven();
+      tekenEind();
+      if (i === huidig) tekenDock();
+      ctx.opslag.actief();
+    };
   }
 
   async function afronden() {

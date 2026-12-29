@@ -263,6 +263,47 @@ export function voorstel(ex, doel, vorige) {
     : { kg: vorigKg, herh: doel.max, tekst: 'Zelfde gewicht, probeer meer herhalingen.', omhoog: false, vorigeTekst };
 }
 
+/* ---------- stilstand ---------- */
+
+export const STILSTAND = 3; // zoveel trainingen op rij zonder vooruitgang
+const PAUZE_DAGEN = 28; // na zo lang niets begint het tellen opnieuw
+
+// Is prestatie a beter dan b? Eerst telt het zwaarste gewicht, dan de herhalingen daarmee, over evenveel sets.
+function beter(a, b) {
+  const top = (sets) => Math.max(...sets.map((s) => s.kg || 0));
+  const ka = top(a), kb = top(b);
+  if (ka !== kb) return ka > kb;
+  const reeks = (sets) => sets.filter((s) => (s.kg || 0) === ka).map((s) => s.herhalingen).sort((x, y) => y - x);
+  const ra = reeks(a), rb = reeks(b);
+  const n = Math.min(ra.length, rb.length);
+  const som = (r) => r.slice(0, n).reduce((t, x) => t + x, 0);
+  return som(ra) > som(rb);
+}
+
+// Hoeveel trainingen op rij was er geen vooruitgang bij deze oefening?
+// log: de logregels van deze oefening op dezelfde spullen. isLicht(regel): viel hij in de lichte week? Die telt niet mee.
+// Na een lichtere keer, een lange pauze of `sinds` (een eerdere keuze) begint het tellen opnieuw.
+export function zonderVooruitgang(log, isLicht = () => false, sinds = 0) {
+  let best = null, n = 0, vorige = 0;
+  [...log].sort((a, b) => a.tijdstempel - b.tijdstempel).forEach((r) => {
+    const sets = r.sets.filter((s) => s.klaar);
+    if (r.soort === 'finisher' || r.tijdstempel <= sinds || !sets.length) return;
+    if (r.lichter || r.tijdstempel - vorige > PAUZE_DAGEN * 86400000) { best = null; n = 0; }
+    vorige = r.tijdstempel;
+    if (r.lichter || (r.licht ?? isLicht(r))) return;
+    if (!best || beter(sets, best)) { best = sets; n = 0; } else n++;
+  });
+  return n;
+}
+
+// Een lichtere keer: ongeveer 10 procent minder gewicht en een derde minder sets.
+export function lichtereKeer(ex, doel, kgNu) {
+  const stap = stapGrootte(ex);
+  const minder = stap ? kgNu - Math.max(1, Math.round((kgNu * 0.1) / stap)) * stap : kgNu;
+  const kan = minder >= (soortApparaat(ex) === 'stang' ? 20 : stap || 0);
+  return { kg: kan ? minder : kgNu, herh: doel.min, sets: Math.max(1, Math.round((doel.sets * 2) / 3)) };
+}
+
 export function veiligheidsTip(ex) {
   if (!/stang in rek/i.test(ex.apparaat)) return '';
   const tip = ex.tips.find((t) => /veiligheidsstang/i.test(t));
@@ -663,7 +704,7 @@ function maakTraining(data, profiel, dag, letter, modus, alternatieven, tekort) 
 
 /**
  * Het schema van een week. `week` is de echte week (ook na ruilen), standaard de vaste indeling van het profiel.
- * opties: { licht, alternatieven }.
+ * opties: { licht, alternatieven, wissels }. wissels: { [logSleutel]: id }, gekozen bij stilstand.
  * Geeft { dagen: { [dag]: training }, extra, volume, tekort, balans }. Een training heeft kracht, finisher en duur in minuten.
  */
 export function maakSchema(data, profiel, week = weekUitProfiel(profiel), opties = {}) {
@@ -755,6 +796,16 @@ export function maakSchema(data, profiel, week = weekUitProfiel(profiel), opties
         o.sets--;
       }
     }
+  }
+
+  // Gewisseld na stilstand: het alternatief neemt de plek in, met dezelfde sets.
+  for (const t of dagen) {
+    t.lijst = t.lijst.map((o) => {
+      const van = data.ex[o.id];
+      const naar = data.ex[opties.wissels?.[logSleutel(van, t.plek)]];
+      if (!naar || !magOefening(naar, profiel, t.plek) || t.lijst.some((x) => x.id === naar.id)) return o;
+      return { ...o, ...doelVoor(o, van, naar), id: naar.id };
+    });
   }
 
   // Gerekend zonder de lichte week.

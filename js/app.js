@@ -36,6 +36,7 @@ const state = {
   gekozen: P.dagIndex(new Date()),
   blokstart: '', // maandag waarop het huidige blok begon
   sinds: '', // eerste dag dat de app gebruikt werd: eerdere dagen tellen niet als gemist
+  stilstand: {}, // keuzes bij stilstand per oefening, zie opslag.stilstand
   alternatieven: false, // dit blok met de alternatieven
   gewichten: { ...P.STANDAARD_GEWICHTEN },
   videos: {}, // eigen filmpje per oefening
@@ -85,7 +86,8 @@ function maakLogboek() {
     .sort((a, b) => a.tijdstempel - b.tijdstempel)
     .forEach((r) => {
       const sets = r.sets.filter((s) => s.klaar).map((s) => ({ kg: s.kg, herh: s.herhalingen }));
-      if (sets.length) lb[P.logSleutel(state.data.ex[r.oefening] || { id: r.oefening }, r.plek)] = { sets };
+      // Een lichtere keer na stilstand telt niet: daarna ga je verder met je oude gewicht.
+      if (sets.length && !r.lichter) lb[P.logSleutel(state.data.ex[r.oefening] || { id: r.oefening }, r.plek)] = { sets };
     });
   state.logboek = lb;
 }
@@ -98,13 +100,24 @@ function maakGedaan() {
 
 const opties = () => {
   const bw = P.blokWeek(state.blokstart, P.maandagVan(new Date()));
-  return { licht: bw === P.LICHTE_WEEK, alternatieven: state.alternatieven, blokWeek: bw };
+  // Een wissel na stilstand geldt tot het einde van het blok.
+  const wissels = Object.fromEntries(Object.entries(state.stilstand).filter(([, k]) => k.naar && k.blok === state.blokstart).map(([s, k]) => [s, k.naar]));
+  return { licht: bw === P.LICHTE_WEEK, alternatieven: state.alternatieven, blokWeek: bw, wissels };
 };
 
 // Het schema van deze week, volgens het profiel. Een geruilde dag krijgt de plek van de nieuwe dag.
 const schema = () => P.maakSchema(state.data, state.profiel, state.week, opties());
 // De vorige keer van een oefening, op dezelfde spullen.
 const vorige = (id, plek) => state.logboek[P.logSleutel(state.data.ex[id], plek)];
+
+// Trainingen op rij zonder vooruitgang bij een oefening, op dezelfde spullen.
+const stilstand = (id, plek) => {
+  const ex = state.data.ex[id];
+  const s = P.logSleutel(ex, plek);
+  const log = state.log.filter((r) => r.oefening === id && P.logSleutel(ex, r.plek) === s);
+  const maandag = (iso) => P.maandagVan(new Date(`${iso}T12:00`));
+  return P.zonderVooruitgang(log, (r) => P.blokWeek(state.blokstart, maandag(r.datum)) === P.LICHTE_WEEK, state.stilstand[s]?.op);
+};
 
 // Alles wat van het deel Eten in het profiel afhangt: de gerechten en het menu.
 function pasEtenToe() {
@@ -116,6 +129,12 @@ function pasEtenToe() {
 /* ---------- opslag ---------- */
 
 const opslag = {
+  // Keuze bij stilstand: { op: tijdstempel } is weggetikt, met naar en blok is het een wissel tot het einde van het blok.
+  async stilstand(sleutel, keuze) {
+    if (keuze) state.stilstand = { ...state.stilstand, [sleutel]: keuze };
+    else delete state.stilstand[sleutel];
+    await DB.zetInstelling('stilstand', state.stilstand);
+  },
   async homeIndeling(indeling) {
     state.homeIndeling = indeling;
     await DB.zetInstelling(H.SLEUTEL, indeling);
@@ -167,6 +186,8 @@ const opslag = {
       plek: A.plek || 'werk',
       oefening,
       sets,
+      licht: !!A.licht,
+      ...(A.items.some((it) => it.lichter === oefening) ? { lichter: true } : {}),
       tijdstempel: nu + i,
     }));
     await DB.zet('trainingslog', records);
@@ -216,9 +237,12 @@ const opslag = {
   async nieuwBlok(alternatieven) {
     state.blokstart = P.isoDatum(P.maandagVan(new Date()));
     state.alternatieven = alternatieven;
+    // Een nieuw blok begint zonder wissels. De keuzes zelf blijven, zodat het tellen niet terugspringt.
+    state.stilstand = Object.fromEntries(Object.entries(state.stilstand).map(([s, k]) => [s, { op: k.op }]));
     await DB.zet('instellingen', [
       { sleutel: 'blokstart', waarde: state.blokstart },
       { sleutel: 'alternatieven', waarde: alternatieven },
+      { sleutel: 'stilstand', waarde: state.stilstand },
     ]);
   },
   // Eén maaltijd van één dag bewaren. Zonder items verdwijnt het record.
@@ -388,7 +412,7 @@ function go(naam) {
   else location.hash = naam;
 }
 
-const ctx = { state, P, E, R, DB, H, schema, vorige, render, go, toast, ghost, laag, opslag, opties, fout };
+const ctx = { state, P, E, R, DB, H, schema, vorige, stilstand, render, go, toast, ghost, laag, opslag, opties, fout };
 
 /* ---------- stappen via een link ---------- */
 
@@ -488,6 +512,7 @@ export async function laadUitDatabase() {
     : actief;
   state.finisher = fin;
   state.log = log;
+  state.stilstand = (await DB.instelling('stilstand', null)) || {};
   state.lichaam = lichaam;
   state.eten = E.metStandaard(etenInst);
   state.eetlog = eetlog;

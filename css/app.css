@@ -992,3 +992,11 @@ input{font-size:max(16px,var(--t))}
 .volume{margin-top:8px;gap:6px 12px}
 @media (prefers-reduced-motion:reduce){.p-groep summary .i,.toast{transition:none}}
 .gerechten h1,.boodschappen h1{margin-top:14px}
+/* Stilstand: regel op het trainingsscherm en het keuzeblad */
+.let.stilstand{width:100%;min-height:48px;align-items:center;text-align:left;font-size:15px}
+.let.stilstand span{flex:1}
+.let.stilstand .i:last-child{color:var(--mute);width:18px;height:18px}
+.keuze-blad .opties{margin:12px 4px 0}
+.keuze-blad .optie{background:var(--line);min-height:56px}
+.keuze-blad .optie .i{opacity:1;transform:none;color:var(--mute);width:18px;height:18px}
+.film-rij small{display:block;color:var(--mute);font-size:var(--ts);font-weight:500}

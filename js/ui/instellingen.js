@@ -19,6 +19,9 @@ export function instellingen(el, ctx) {
   const et = state.eten;
   const trainingen = new Set(state.log.map((r) => r.datum + r.training)).size;
   ctx.ghost('');
+  // Oefeningen die je bij stilstand hebt gewisseld. De sleutel kan een plek hebben: oefening@thuis.
+  const wissels = Object.entries(opt.wissels).filter(([, naar]) => state.data.ex[naar]);
+  const naamVan = (s) => state.data.ex[s.split('@')[0]]?.naam || s;
 
   const gebruikt = new Set();
   Object.values(state.data.trainingen).forEach((t) => t.oefeningen.forEach((o) => gebruikt.add(o.id)));
@@ -32,6 +35,7 @@ export function instellingen(el, ctx) {
       <h2 class="d">Blok</h2>
       <p>Week ${Math.min(opt.blokWeek, P.BLOKWEKEN)} van ${P.BLOKWEKEN}, gestart op ${blokDatum}. Week ${P.LICHTE_WEEK} is een lichte week met een derde minder sets.${state.alternatieven ? ' Dit blok gebruik je de alternatieven.' : ''}</p>
       <div class="blad-knoppen"><button class="knop glass press" data-blok="zelfde">Nieuw blok</button><button class="knop glass press" data-blok="alt">Nieuw blok met alternatieven</button></div>
+      ${wissels.length ? `<h3>Gewisseld tot het einde van dit blok</h3>${wissels.map(([s, naar]) => `<button class="film-rij" data-terugwissel="${esc(s)}"><span>${esc(state.data.ex[naar].naam)}<small>in plaats van ${esc(naamVan(s))}</small></span><em>Zet terug</em></button>`).join('')}` : ''}
     </section>
 
     <section class="kaart rise" style="animation-delay:.1s" data-deel="blok">
@@ -294,7 +298,11 @@ export function instellingen(el, ctx) {
     if (!b) return;
     if (b.dataset.act === 'export') maakBackup();
     else if (b.dataset.act === 'import') invoer.click();
-    else if (b.dataset.film) filmBlad(b.dataset.film);
+    else if (b.dataset.terugwissel) {
+      await ctx.opslag.stilstand(b.dataset.terugwissel, { op: Date.now() }).catch(ctx.fout);
+      ctx.toast('Teruggezet, vanaf je volgende training');
+      ctx.render();
+    } else if (b.dataset.film) filmBlad(b.dataset.film);
     else if (b.dataset.blok) {
       const alt = b.dataset.blok === 'alt';
       const ok = await vraag(
