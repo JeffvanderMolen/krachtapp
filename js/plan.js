@@ -347,19 +347,35 @@ export function finisherFase(start, nu) {
 // Aanname per set: 3 seconden per herhaling plus 15 seconden om klaar te gaan staan.
 // Na elke set volgt de rust van de oefening, behalve na de allerlaatste set.
 export const DUUR = { perHerhaling: 3, klaarstaan: 15 };
+// Eén set in seconden, zonder rust.
+const setDuur = (o, ex) => ((o.min + o.max) / 2) * (inSeconden(ex) ? 1 : DUUR.perHerhaling) + DUUR.klaarstaan;
 export function trainingsduur(lijst, exVan, letter) {
   let sec = 0;
   let sets = 0;
   lijst.forEach((o) => {
-    const gem = (o.min + o.max) / 2;
-    const set = inSeconden(exVan(o.id)) ? gem : gem * DUUR.perHerhaling;
-    sec += o.sets * (set + DUUR.klaarstaan + o.rust);
+    sec += o.sets * (setDuur(o, exVan(o.id)) + o.rust);
     sets += o.sets;
   });
   if (lijst.length) sec -= lijst[lijst.length - 1].rust;
   const kracht = Math.round(sec / 60);
   const fin = heeftFinisher(letter) ? Math.round((FINISHER.klaarmaken + FINISHER.rondes * (FINISHER.werk + FINISHER.rust)) / 60) : 0;
   return { kracht, finisher: fin, totaal: kracht + fin, sets };
+}
+
+// Hoeveel seconden een lopende training nog duurt: de sets die open staan, de rust die nu loopt en de finisher.
+// Dezelfde aannames als trainingsduur. Een oefening van voor de laatst afgevinkte set (A.laatst) is overgeslagen
+// en telt niet mee, tot je er weer een set van afvinkt.
+export function resterend(A, exVan, nu = Date.now()) {
+  let sec = 0;
+  let laatsteRust = 0;
+  A.items.slice(A.laatst || 0).forEach((it) => {
+    const open = it.sets.filter((s) => !s.klaar).length;
+    if (!open) return;
+    sec += open * (setDuur(it.doel, exVan(it.cur)) + it.doel.rust);
+    laatsteRust = it.doel.rust;
+  });
+  if (sec) sec += Math.max(0, ((A.rust?.eind || 0) - nu) / 1000) - laatsteRust;
+  return sec + ((A.finisher ?? heeftFinisher(A.letter)) ? FINISHER.klaarmaken + FINISHER.rondes * (FINISHER.werk + FINISHER.rust) : 0);
 }
 
 /* ---------- lopen ---------- */

@@ -154,7 +154,10 @@ button{border:0;background:none;cursor:pointer;touch-action:manipulation}
 .boven{position:fixed;top:calc(10px + var(--top));left:0;right:0;z-index:30;pointer-events:none}
 .boven .wrap{display:flex;justify-content:space-between;align-items:center;padding:0 14px;pointer-events:auto;gap:8px}
 .pil{min-height:48px;border-radius:999px;padding:0 18px;display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;overflow:hidden}
-.meter{width:64px;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.pil .wie{display:flex;flex-direction:column;line-height:1.15;white-space:nowrap}
+.pil .wie small{font-size:13px;font-weight:600;opacity:.8}
+.pil .wie small:empty{display:none}
+.meter{flex:0 1 64px;min-width:28px;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
 .meter i{display:block;height:100%;background:var(--acc);border-radius:3px;transition:width .6s var(--uit)}
 .ex h2{font-size:52px}
 .ex .meta{color:var(--mute);font-weight:600;margin-top:6px}

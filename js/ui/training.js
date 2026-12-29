@@ -135,7 +135,7 @@ export function training(el, ctx) {
     const k = klaar();
     return `<div class="wrap">
       <h2 class="d">${k === totaal() ? 'Alles gedaan' : 'Klaar?'}</h2>
-      <p>${k} van ${totaal()} sets afgevinkt.</p>
+      <p>${k} van ${totaal()} sets afgevinkt.${(A.finisher ?? P.heeftFinisher(A.letter)) ? ' Hierna nog de finisher, die telt mee in de eindtijd.' : ''}</p>
       <button class="knop glass tint press" data-act="afronden">Training afronden</button>
       <button class="knop glass press stoppen" data-act="stoppen">Stoppen zonder bewaren</button>
       <button class="knop vlak press" data-naar="${A.items.length - 1}">${icon('terug')}Terug naar ${esc(ex(A.items[A.items.length - 1]).naam.toLowerCase())}</button>
@@ -145,7 +145,7 @@ export function training(el, ctx) {
   el.innerHTML = `<section class="training" aria-label="Training loggen">
     <div class="boven"><div class="wrap">
       <button class="circle glass press" data-act="terug" aria-label="Terug naar Vandaag">${icon('terug')}</button>
-      <div class="pil glass"><span>Kracht ${A.letter}</span><span class="meter"><i id="meter"></i></span><span id="teller"></span></div>
+      <div class="pil glass"><span class="wie">Kracht ${A.letter}<small id="eindtijd"></small></span><span class="meter"><i id="meter"></i></span><span id="teller"></span></div>
       <button class="circle glass press" data-act="lijst" aria-label="Alle oefeningen">${icon('lijst')}</button>
     </div></div>
     <div class="reel" id="reel">
@@ -183,6 +183,16 @@ export function training(el, ctx) {
     const k = klaar();
     el.querySelector('#teller').textContent = `${k}/${totaal()}`;
     el.querySelector('#meter').style.width = (k / totaal()) * 100 + '%';
+    tekenEindtijd();
+  }
+
+  // Verwachte eindtijd. Loopt mee met de klok, zodat hij klopt als je langer rust dan gepland.
+  function tekenEindtijd() {
+    const sec = P.resterend(A, (id) => D.ex[id]);
+    const tijd = new Date(Date.now() + sec * 1000).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
+    const tekst = sec > 0 ? `klaar ± ${tijd}` : '';
+    const t = el.querySelector('#eindtijd');
+    if (t && t.textContent !== tekst) t.textContent = tekst;
   }
 
   function tekenDock() {
@@ -310,7 +320,10 @@ export function training(el, ctx) {
       }, 1400);
     }
   }
-  const klok = setInterval(tik, 250);
+  const klok = setInterval(() => {
+    tik();
+    tekenEindtijd();
+  }, 250);
   const opZicht = () => {
     if (!document.hidden && A.rust) {
       laatLeeglopen();
@@ -402,6 +415,7 @@ export function training(el, ctx) {
       const record = vieren ? P.recordTekst(ex(it), P.bestePrestatie(ex(it), zelfde, eerder), it.sets[j]) : '';
       it.sets[j].klaar = true;
       it.sets[j].ex = it.cur;
+      A.laatst = huidig;
       if (record) it.sets[j].record = true;
       const golf = el.querySelector('#golf');
       golf.classList.remove('go');
