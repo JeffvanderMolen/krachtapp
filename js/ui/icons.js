@@ -24,6 +24,9 @@ const paden = {
   bewaar: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
   terugzet: '<path d="M12 15V4M7 9l5-5 5 5M5 20h14"/>',
   deel: '<path d="M12 14.5V3.5M8 7l4-3.5L16 7M8.5 10.5H6v10h12v-10h-2.5"/>',
+  gezicht: '<path d="M4 8.5V6a2 2 0 012-2h2.5M15.5 4H18a2 2 0 012 2v2.5M20 15.5V18a2 2 0 01-2 2h-2.5M8.5 20H6a2 2 0 01-2-2v-2.5M9 9.5v1M15 9.5v1M9 15c1.7 1.3 4.3 1.3 6 0"/>',
+  wis: '<path d="M9 6h11v12H9l-5-6zM12.5 9.8l4 4.4M16.5 9.8l-4 4.4"/>',
+  slot: '<rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 018 0v3"/>',
   let: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/>',
 };
 

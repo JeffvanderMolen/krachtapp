@@ -50,7 +50,7 @@ button{border:0;background:none;cursor:pointer;touch-action:manipulation}
 .circle{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;flex:none}
 
 /* ---------- levende achtergrond ---------- */
-.stage{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.stage{position:fixed;inset:0 0 -120px;z-index:0;overflow:hidden;pointer-events:none}
 .orb{position:absolute;border-radius:50%;background:var(--acc);filter:blur(70px);opacity:var(--orb)}
 .orb.a{width:260px;height:260px;top:8%;right:-90px;animation:drift 14s ease-in-out infinite alternate}
 .orb.b{width:200px;height:200px;bottom:12%;left:-80px;animation:drift 18s ease-in-out infinite alternate-reverse;opacity:calc(var(--orb) * .7)}
@@ -1021,7 +1021,7 @@ input{font-size:max(16px,var(--t))}
 @media (prefers-reduced-motion:reduce){.b-meer summary .i{transition:none}}
 /* Review 29 december: ruimte onderaan is altijd zo hoog als wat er zweeft (gemeten in app.js) */
 .scherm:has(+.zweef),.scherm.home:has(+.zweef),.scherm.aanpas:has(+.zweef),.in:has(+.zweef){padding-bottom:calc(var(--zweef,172px) + 20px)}
-body:not([data-scherm=home]) .update{display:none}
+body:not([data-scherm=home]):not([data-scherm=inlog]) .update{display:none}
 /* Tabbladen van Eten: samen op één rij, met grote tekst scrollen ze met een vervaagde rand */
 .sub{gap:4px}
 .sub a{flex:1 0 auto;justify-content:center;padding:0 5px}
@@ -1046,15 +1046,75 @@ body:not([data-scherm=home]) .update{display:none}
 .vg-leeg{margin-top:14px}
 .vg-leeg h2{font-size:24px}
 .vg-leeg p{color:var(--mute);margin:6px 0 14px}
-/* Proef met Face ID (tijdelijk, tot het slot er is) */
-.proef{list-style:none;padding:0;margin:12px 0}
-.proef li{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
-.proef li:first-child{border-top:0}
-.proef .nr{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--line);font:800 18px/1 "Saira XC",sans-serif}
-.proef .af .nr{background:var(--ink);color:var(--bg)}
-.proef .nr .i{width:18px;height:18px}
-.proef small{display:block;color:var(--mute);font-size:var(--ts)}
-.uitslag{font-weight:700;margin-bottom:12px}
-.uitslag:empty{display:none}
-.uitslag.mis{color:var(--warn)}
-#proef .knop{width:100%}
+/* Slot: inloggen, instellen en wijzigen (referentie ontwerp/slot.html) */
+.slot{min-height:100svh;display:flex;flex-direction:column;padding:calc(14px + var(--top)) 18px calc(16px + var(--bottom));max-width:476px;margin:0 auto}
+.slot h1{font-size:56px;margin-top:4px;outline:none}
+.slot h1.kop-k{font-size:26px}
+.slot .voort+h1{margin-top:18px}
+.slot p{color:var(--mute);margin-top:6px;text-wrap:pretty}
+.slot p b{color:var(--ink)}
+.slot .midden{flex:1;display:flex;flex-direction:column;justify-content:center;min-height:0;padding:18px 0}
+.slot .onder{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.slot .onder .knop{width:100%;margin:0;min-height:52px}
+.slot .knop:disabled{opacity:.4}
+.slot .start{width:100%;min-height:62px}
+.slot .start .circle{width:46px;height:46px}
+.slot .status{min-height:44px;text-align:center;margin-top:16px;font-weight:600}
+.slot .status.links{text-align:left;margin-top:6px;min-height:0;font-weight:400}
+.slot .status.mis{color:var(--ink);font-weight:600}
+.slot .groot-i{align-items:center}
+.slot .groot-i .i{width:132px;height:132px;stroke-width:1.1;color:var(--acc)}
+.stang{display:block;width:100%;max-width:340px;margin:0 auto;overflow:visible}
+.stang .as{fill:var(--mute)}
+.stang .s{fill:transparent;stroke:var(--mute);stroke-width:1.5;stroke-dasharray:4 5}
+.stang .v{fill:var(--ink);opacity:0;transition:transform .32s var(--uit),opacity .12s}
+.stang .links .v{transform:translateX(-46px)}
+.stang .rechts .v{transform:translateX(46px)}
+.stang .v.aan{opacity:1;transform:none!important}
+.stang.open .v{fill:var(--acc)}
+.stang.open .alles{transform:translateY(-34px);transition:transform .5s var(--uit)}
+.stang.fout{animation:schud .4s}
+@keyframes schud{20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}
+.toetsen{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;justify-items:center;max-width:320px;width:100%;margin:0 auto}
+.toetsen button{width:76px;height:64px;border-radius:32px;display:grid;place-items:center;font:800 34px/1 "Saira XC",sans-serif}
+.toetsen button:disabled{opacity:.35}
+.slot .rij2{display:flex;justify-content:center;margin-top:4px}
+.tekstknop{min-height:44px;padding:0 12px;font-weight:700;font-size:var(--ts);text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--mute)}
+.account{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:0 20px;border-radius:999px;border:1px solid var(--line);color:var(--mute);font-weight:700;width:100%}
+.account small{font-size:var(--ts);font-weight:600}
+.slot .code{list-style:none;margin-top:14px;background:var(--surf);border-radius:26px;padding:6px 20px}
+.slot .code li{display:flex;align-items:baseline;gap:18px;padding:6px 0;border-top:1px solid var(--line)}
+.slot .code li:first-child{border-top:0}
+.slot .code i{font-style:normal;color:var(--mute);font-weight:600;font-size:var(--ts);white-space:nowrap}
+.slot .code b{font:800 34px/1 "Saira XC",sans-serif;letter-spacing:.14em;user-select:text;-webkit-user-select:text}
+.slot .vak{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:10px;padding:8px 8px 8px 20px;border-radius:22px;background:var(--surf);font-weight:700}
+.slot .vak input{width:150px;min-width:0;min-height:52px;border:0;border-radius:16px;background:var(--line);text-align:center;font:800 28px/1 "Saira XC",sans-serif;letter-spacing:.12em;text-transform:uppercase}
+.slot .vak.breed{flex-direction:column;align-items:stretch;padding:16px;margin-top:14px}
+.slot .vak.breed input{width:100%;letter-spacing:.08em}
+.code-veld .invoer,.code-veld input{width:100%}
+.code-veld input{text-align:center;text-transform:uppercase}
+.voort{display:flex;gap:5px;margin-top:12px}
+.voort i{flex:1;height:5px;border-radius:5px;background:var(--line)}
+.voort i.aan{background:var(--acc)}
+.lijstje{list-style:none;padding:4px 20px;margin-top:14px;background:var(--surf);border-radius:26px}
+.lijstje li{display:flex;gap:14px;align-items:flex-start;padding:13px 0;border-top:1px solid var(--line)}
+.lijstje li:first-child{border-top:0}
+.lijstje .i{margin-top:1px;color:var(--acc-text)}
+.lijstje li.wacht{color:var(--mute)}
+.lijstje li.wacht .i{opacity:0}
+.lijstje small{display:block;color:var(--mute);font-size:var(--ts)}
+.inst{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:54px;border-top:1px solid var(--line);text-align:left;font-weight:700;padding:8px 0}
+.inst:first-child{border-top:0}
+.inst small{display:block;font-weight:500;color:var(--mute);font-size:var(--ts)}
+.inst>.i{color:var(--mute)}
+.schuif{width:52px;height:32px;border-radius:32px;background:var(--line);position:relative;flex:none;transition:background .2s}
+.schuif::after{content:"";position:absolute;width:26px;height:26px;border-radius:50%;background:#fff;top:3px;left:3px;transition:transform .25s var(--uit)}
+[aria-checked=true] .schuif{background:var(--acc)}
+[aria-checked=true] .schuif::after{transform:translateX(20px)}
+.minuten{display:flex;gap:6px;margin:2px 0 14px}
+.minuten button{flex:1;min-height:44px;border-radius:14px;background:var(--line);font-weight:700;font-size:var(--ts)}
+.minuten button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#slotkaart>.knop{width:100%;margin-top:14px}
+#dek{position:fixed;inset:0 0 -120px;z-index:200;background:var(--bg)}
+@media (max-height:700px){.toetsen{gap:7px}.toetsen button{height:56px}.slot .status{margin-top:8px}.slot .midden{padding:8px 0}}
+@media (prefers-reduced-motion:reduce){.stang .v,.stang.open .alles,.schuif,.schuif::after{transition:none}.stang.fout{animation:none}}

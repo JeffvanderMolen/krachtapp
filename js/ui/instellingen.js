@@ -1,12 +1,13 @@
 // Instellingen van de app, per onderdeel te openen vanuit Profiel (state.instelDeel):
-// blok en startgewichten, eten, herinnering, backup en versie, en eigen filmpjes.
+// blok en startgewichten, eten, herinnering, backup en versie, slot, en eigen filmpjes.
 import { icon, esc } from './icons.js';
 import { openBlad, vraag } from './blad.js';
-import { proef } from './proef.js';
+import { deelBackup } from './backup.js';
+import { vergrendel, zetWachttijd } from './slot.js';
 
 const nl = (n) => String(n).replace('.', ',');
 
-const TITEL = { blok: 'Blok en gewichten', eten: 'Eiwit en porties', herinnering: 'Herinnering', backup: 'Backup', filmpjes: 'Filmpjes', slot: 'Slot' };
+const TITEL = { blok: 'Blok en gewichten', eten: 'Eiwit en porties', herinnering: 'Herinnering', backup: 'Backup', filmpjes: 'Filmpjes', slot: 'Slot en beveiliging' };
 
 export function instellingen(el, ctx) {
   const { state, P, E, DB } = ctx;
@@ -78,7 +79,7 @@ export function instellingen(el, ctx) {
 
     <section class="kaart rise" id="backup" style="animation-delay:.15s" data-deel="backup">
       <h2 class="d">Backup</h2>
-      <p>Bewaar af en toe een backup in Bestanden of iCloud. Daarmee zet je alles terug op een nieuwe telefoon of na het wissen van de app.</p>
+      <p>Bewaar af en toe een backup in Bestanden of iCloud. Daarmee zet je alles terug op een nieuwe telefoon of na het wissen van de app.${state.slot === 'open' ? ' Hij is versleuteld en opent alleen met je herstelcode.' : ''}</p>
       <p class="klein" id="laatste"></p>
       <div class="blad-knoppen"><button class="knop glass tint press" data-act="export">${icon('bewaar')}Backup maken</button><button class="knop glass press" data-act="import">${icon('terugzet')}Terugzetten</button></div>
       <input type="file" id="bestand" accept="application/json,.json" hidden>
@@ -90,7 +91,7 @@ export function instellingen(el, ctx) {
       <p class="klein" id="versie">Versie wordt opgehaald…</p>
     </section>
 
-    <section class="kaart rise" data-deel="slot" id="proef"></section>
+    <section class="kaart rise" data-deel="slot" id="slotkaart"></section>
 
     <section class="kaart rise" style="animation-delay:.2s" data-deel="filmpjes">
       <h2 class="d">Filmpjes</h2>
@@ -104,7 +105,7 @@ export function instellingen(el, ctx) {
   </div></section>`;
 
   el.querySelectorAll('[data-deel]').forEach((x) => { if (x.dataset.deel !== deel) x.hidden = true; });
-  if (deel === 'slot') proef(el.querySelector('#proef'));
+  if (deel === 'slot') slotKaart();
 
   DB.instelling('laatsteBackup', '').then((d) => {
     const p = el.querySelector('#laatste');
@@ -195,38 +196,7 @@ export function instellingen(el, ctx) {
   };
 
   /* ---------- backup ---------- */
-  async function maakBackup() {
-    try {
-      const b = await DB.exporteer();
-      const naam = `krachtapp-backup-${P.isoDatum(new Date())}.json`;
-      const bestand = new File([JSON.stringify(b, null, 1)], naam, { type: 'application/json' });
-      if (navigator.canShare?.({ files: [bestand] })) {
-        try {
-          await navigator.share({ files: [bestand], title: 'Krachtapp backup' });
-        } catch (e) {
-          if (e.name === 'AbortError') return; // zelf geannuleerd
-          throw e;
-        }
-      } else {
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(bestand);
-        a.download = naam;
-        document.body.append(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-      }
-      state.laatsteBackup = new Date().toISOString();
-      await DB.zetInstelling('laatsteBackup', state.laatsteBackup);
-      // Nog een keer vragen om blijvende opslag, nu na een tik van Jeffrey zelf.
-      DB.vraagBlijvendeOpslag();
-      ctx.toast('Backup gemaakt');
-      ctx.render();
-    } catch (err) {
-      console.error(err);
-      ctx.toast('Backup maken lukte niet');
-    }
-  }
+  const maakBackup = async () => { if (await deelBackup(ctx)) ctx.render(); };
 
   const invoer = el.querySelector('#bestand');
   invoer.onchange = async () => {
@@ -235,7 +205,9 @@ export function instellingen(el, ctx) {
     if (!f) return;
     let b;
     try {
-      b = DB.controleerBackup(JSON.parse(await f.text()));
+      b = JSON.parse(await f.text());
+      b = b?.app === 'krachtapp' && b.versleuteld ? await vraagCode(b) : DB.controleerBackup(b);
+      if (!b) return;
     } catch (err) {
       ctx.toast(err instanceof SyntaxError ? 'Dit bestand is geen geldige backup' : err.message);
       return;
@@ -259,6 +231,69 @@ export function instellingen(el, ctx) {
       ctx.toast('Terugzetten lukte niet. Er is niets veranderd.');
     }
   };
+
+  // Een versleutelde backup opent met de herstelcode die gold toen hij gemaakt werd. Geeft null als je annuleert.
+  function vraagCode(b) {
+    return new Promise((klaar, mis) => {
+      const { blad, sluit } = openBlad(ctx, `<form class="meet" novalidate><h2 class="d">Herstelcode</h2>
+        <p class="blad-tekst">Deze backup is versleuteld. Vul de herstelcode in die je had toen je hem maakte.</p>
+        <label class="veld code-veld"><span class="vh">Herstelcode</span><span class="invoer"><input name="code" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false"></span></label>
+        <p class="fout" role="alert" hidden></p>
+        <div class="blad-knoppen"><button type="button" class="knop glass press" data-annuleer>Annuleren</button><button class="knop glass tint press">Openen</button></div></form>`, 'Herstelcode', () => klaar(null));
+      const form = blad.querySelector('form'), f = form.querySelector('.fout');
+      blad.querySelector('[data-annuleer]').onclick = sluit;
+      form.onsubmit = async (e) => {
+        e.preventDefault();
+        try {
+          const open = await DB.openBackup(b, form.code.value);
+          klaar(open);
+          sluit();
+        } catch (err) {
+          if (err.name !== 'FouteCode') { mis(err); return sluit(); }
+          f.textContent = err.message;
+          f.hidden = false;
+        }
+      };
+      form.code.focus({ preventScroll: true });
+    });
+  }
+
+  /* ---------- slot en beveiliging ---------- */
+  async function slotKaart() {
+    const k = el.querySelector('#slotkaart');
+    const taak = (t) => () => { state.slotTaak = t; ctx.go('slot'); };
+    if (state.slot !== 'open') {
+      k.innerHTML = state.slot === 'geen'
+        ? `<h2 class="d">Nog geen slot</h2><p>Je gegevens staan nu leesbaar op dit toestel. Met een slot zijn ze versleuteld en open je de app met Face ID of een pincode.</p><button class="knop glass tint press" data-begin>${icon('slot')}Slot instellen</button>`
+        : '<h2 class="d">Hier niet mogelijk</h2><p>Een slot werkt alleen via https. Open de app vanaf je beginscherm.</p>';
+      const b = k.querySelector('[data-begin]');
+      if (b) b.onclick = () => (state.actief ? ctx.toast('Rond eerst je training af') : taak('instellen')());
+      return;
+    }
+    const info = await DB.slotInfo();
+    k.innerHTML = `<button class="inst" role="switch" aria-checked="${!!info.face}" data-face><span>Openen met Face ID<small>De pincode blijft altijd werken</small></span><i class="schuif"></i></button>
+      <div class="inst"><span>Vergrendelen na<small>Zo lang mag de app op de achtergrond staan. Sluit je de app helemaal, dan is hij altijd op slot.</small></span></div>
+      <div class="minuten" role="group" aria-label="Vergrendelen na">${[[0, 'Direct'], [1, '1 min'], [5, '5 min'], [15, '15 min']].map(([n, t]) => `<button data-m="${n}" aria-pressed="${n === info.minuten}">${t}</button>`).join('')}</div>
+      <button class="inst" data-nu><span>Nu vergrendelen</span>${icon('slot')}</button>
+      <button class="inst" data-pin><span>Pincode wijzigen<small>Vraagt eerst je huidige pincode</small></span>${icon('verder')}</button>
+      <button class="inst" data-code><span>Nieuwe herstelcode<small>Voor oude backups heb je de oude code nog nodig</small></span>${icon('verder')}</button>`;
+    k.querySelector('[data-face]').onclick = async () => {
+      if (!info.face) return taak('face')();
+      if (!(await vraag(ctx, 'Face ID uitzetten?', 'Je opent de app dan alleen met je pincode. De passkey verwijder je zelf in de app Wachtwoorden.', 'Uitzetten'))) return;
+      await DB.zetGezicht(null, null).then(() => ctx.toast('Face ID staat uit'), ctx.fout);
+      slotKaart();
+    };
+    k.querySelectorAll('[data-m]').forEach((b) => (b.onclick = async () => {
+      try {
+        await DB.zetMinuten(+b.dataset.m);
+        zetWachttijd(+b.dataset.m);
+        slotKaart();
+      } catch (err) { ctx.fout(err); }
+    }));
+    k.querySelector('[data-nu]').onclick = vergrendel;
+    k.querySelector('[data-pin]').onclick = taak('pin');
+    k.querySelector('[data-code]').onclick = taak('code');
+  }
 
   /* ---------- filmpje per oefening ---------- */
   function filmBlad(id) {

@@ -54,7 +54,7 @@ export function profiel(el, ctx) {
     ]],
     ['app', 'App', 'Home, backup, blok, herinnering, filmpjes', [
       app('home', 'Home aanpassen'), app('backup', 'Backup en versie'), app('blok', 'Blok en startgewichten'),
-      app('herinnering', 'Herinnering in Agenda'), app('filmpjes', 'Filmpjes'), app('slot', 'Proef met Face ID'),
+      app('herinnering', 'Herinnering in Agenda'), app('filmpjes', 'Filmpjes'), app('slot', 'Slot en beveiliging'),
       ['data-act="opnieuw"', '', 'Alle vragen opnieuw'],
     ]],
   ];

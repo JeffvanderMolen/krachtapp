@@ -18,6 +18,7 @@ import { voortgang } from './ui/voortgang.js';
 import { blok } from './ui/blok.js';
 import { blokEind } from './voortgang.js';
 import { eten } from './ui/eten.js';
+import { slot, inloggen, zetWachttijd, schermVanNet } from './ui/slot.js';
 import { gerechten, gerecht } from './ui/gerechten.js';
 import { weekmenu } from './ui/weekmenu.js';
 import { boodschappen } from './ui/boodschappen.js';
@@ -62,6 +63,8 @@ const state = {
   gerechtFilter: null, // {labels, tekst}
   weekmenu: [], // {week (maandag), dag (0 is maandag), gerecht}
   menuWeek: '', // getoonde week op het scherm Weekmenu, leeg is deze week
+  slot: '', // het slot op de gegevens: niet (kan hier niet), geen of open
+  slotTaak: '', // wat het scherm Slot doet: instellen, pin, face of code
   looplog: [], // {id, datum, soort (rustig of lang), km, minuten, tijdstempel}
 };
 
@@ -397,6 +400,7 @@ const routes = {
   boodschappen,
   voortgang,
   blok,
+  slot,
 };
 
 const ETEN_SCHERMEN = ['eten', 'gerechten', 'gerecht', 'weekmenu', 'boodschappen'];
@@ -406,7 +410,7 @@ async function render() {
   if (!state.data || !state.gedaan) return; // nog aan het laden
   await controleerWeek();
   const naam = location.hash.slice(1) || 'home';
-  if ((naam === 'training' && !state.actief) || (naam === 'finisher' && !state.finisher) || (naam === 'gerecht' && !state.gerechtId)) {
+  if ((naam === 'training' && !state.actief) || (naam === 'finisher' && !state.finisher) || (naam === 'gerecht' && !state.gerechtId) || (naam === 'slot' && !state.slotTaak)) {
     location.replace('#home');
     return;
   }
@@ -581,6 +585,8 @@ export async function laadUitDatabase() {
   maakLogboek();
   maakGedaan();
 }
+// Vanaf nu vergrendelt de app na de ingestelde tijd op de achtergrond.
+ctx.bewaking = async () => zetWachttijd((await DB.slotInfo()).minuten);
 ctx.herlaad = async () => {
   await laadUitDatabase();
   await render();
@@ -606,7 +612,17 @@ async function start() {
     main.innerHTML = '<p class="laden">De oefeningen konden niet laden. Vernieuw de pagina.</p>';
     return;
   }
+  registreerServiceWorker(); // al voor het slot, zodat een update altijd binnenkomt
+  let beschadigd = 0;
   try {
+    localStorage.removeItem('krachtapp-proef-faceid'); // van de proef in versie 31
+    state.slot = DB.kanSlot() ? await DB.slotStand() : 'niet';
+    if (state.slot === 'dicht') {
+      document.body.dataset.scherm = 'inlog';
+      ({ beschadigd } = await inloggen(main));
+      state.slot = 'open';
+      await ctx.bewaking();
+    }
     await laadUitDatabase();
   } catch (e) {
     console.error(e);
@@ -616,9 +632,16 @@ async function start() {
   DB.vraagBlijvendeOpslag();
   // Stappen uit een link (zet zelf het adres terug op Home). Verder opent de app altijd op Home.
   const viaLink = await stappenUitLink();
-  if (!viaLink && location.hash && location.hash !== '#home') history.replaceState(null, '', '#home');
+  // Na automatisch vergrendelen gaat de app verder op het scherm van net, bijvoorbeeld een lopende training.
+  const net = schermVanNet();
+  if (!viaLink && (net || (location.hash && location.hash !== '#home'))) history.replaceState(null, '', `#${net || 'home'}`);
+  // Eén keer na de update: het slot aanbieden aan wie al gegevens heeft. Niet tijdens een training.
+  if (state.slot === 'geen' && !viaLink && !state.intakeNodig && !state.actief && !state.finisher && (state.log.length || state.lichaam.length) && !(await DB.instelling('slot-later', ''))) {
+    state.slotTaak = 'instellen';
+    history.replaceState(null, '', '#slot');
+  }
   await render();
-  registreerServiceWorker();
+  if (beschadigd) toast(`${beschadigd} ${beschadigd === 1 ? 'onderdeel is' : 'onderdelen zijn'} beschadigd en niet te lezen. Je laatste backup heeft ze misschien nog.`);
 }
 
 /* ---------- offline en updates ---------- */

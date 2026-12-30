@@ -219,6 +219,7 @@ function takenWidget(taken) {
           : o.soort === 'profiel' ? '<button class="press" data-gesprek="nakijken">Profiel nalopen</button>'
           : o.soort === 'checkin' ? '<button class="press" data-gesprek="checkin">Check-in, 3 vragen</button>'
           : o.soort === 'blok' ? '<button class="press" data-rapport>Blokrapport</button>'
+          : o.soort === 'slot' ? '<button class="press" data-slot>Slot instellen</button>'
           : o.soort === 'backup' ? '<button class="press" data-backup>Backup maken</button>'
           : '<button class="press" data-open="stappen">Stappen gisteren</button>';
   return `<section class="kaart w-taken"><h2>Nog te doen</h2><div>${taken.map(knop).join('')}</div></section>`;
@@ -285,6 +286,7 @@ export function home(el, ctx) {
     else if (P.checkinNodig(state.profiel, nu)) rest.push({ soort: 'checkin' });
     if (ctx.opties().blokWeek > P.BLOKWEKEN) rest.push({ soort: 'blok' });
     if (backupNodig) rest.push({ soort: 'backup' });
+    if (state.slot === 'geen' && !eersteKeer) rest.push({ soort: 'slot' });
     return rest;
   };
   // Eén keer per maand een backup: 30 dagen na de vorige, of na de start als er nog geen is.
@@ -439,6 +441,10 @@ export function home(el, ctx) {
     if (b.dataset.rapport !== undefined) {
       state.blokOpen = state.blokVan = '';
       return ctx.go('blok');
+    }
+    if (b.dataset.slot !== undefined) {
+      state.slotTaak = 'instellen';
+      return ctx.go('slot');
     }
     if (b.dataset.backup !== undefined) {
       state.naarBackup = true;
