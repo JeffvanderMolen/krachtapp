@@ -273,7 +273,7 @@ export function instellingen(el, ctx) {
     const info = await DB.slotInfo();
     k.innerHTML = `<button class="inst" role="switch" aria-checked="${!!info.face}" data-face><span>Openen met Face ID<small>De pincode blijft altijd werken</small></span><i class="schuif"></i></button>
       <div class="inst"><span>Vergrendelen na<small>Zo lang mag de app op de achtergrond staan. Sluit je de app helemaal, dan is hij altijd op slot.</small></span></div>
-      <div class="minuten" role="group" aria-label="Vergrendelen na">${[[0, 'Direct'], [1, '1 min'], [5, '5 min'], [15, '15 min']].map(([n, t]) => `<button data-m="${n}" aria-pressed="${n === info.minuten}">${t}</button>`).join('')}</div>
+      <div class="minuten" role="group" aria-label="Vergrendelen na">${[[0, 'Direct'], [1, '1 min'], [5, '5 min'], [15, '15 min'], [60, '1 uur']].map(([n, t]) => `<button data-m="${n}" aria-pressed="${n === info.minuten}">${t}</button>`).join('')}</div>
       <button class="inst" data-nu><span>Nu vergrendelen</span>${icon('slot')}</button>
       <button class="inst" data-pin><span>Pincode wijzigen<small>Vraagt eerst je huidige pincode</small></span>${icon('verder')}</button>
       <button class="inst" data-code><span>Nieuwe herstelcode<small>Voor oude backups heb je de oude code nog nodig</small></span>${icon('verder')}</button>`;
