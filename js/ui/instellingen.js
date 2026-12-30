@@ -42,7 +42,7 @@ export function instellingen(el, ctx) {
 
     <section class="kaart rise" style="animation-delay:.1s" data-deel="blok">
       <h2 class="d">Startgewichten</h2>
-      <p>Voor een oefening die je nog nooit deed. De stang begint altijd leeg op 20 kg en gaat per keer 2,5 kg omhoog.</p>
+      <p>Voor een oefening die je nog nooit deed. De stang begint leeg op 20 kg en gaat per keer 2,5 kg omhoog. De deadlift begint op 30 kg, met 5 kg aan elke kant.</p>
       <form class="gewichten" novalidate>
         <label class="veld"><span>Dumbbells, eerste keer</span><span class="invoer"><input name="dumbbell" inputmode="decimal" value="${nl(g.dumbbell)}"><em>kg</em></span></label>
         <label class="veld"><span>Machine of kabel, eerste keer</span><span class="invoer"><input name="machine" inputmode="decimal" value="${nl(g.machine)}"><em>kg</em></span></label>

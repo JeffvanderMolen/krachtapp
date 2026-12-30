@@ -33,17 +33,25 @@ export function nieuweFinisher(ctx, letter, gepland, plek = 'werk') {
 export const TE_LANG_OPEN = 3 * 60 * 60 * 1000;
 export const teLangOpen = (A) => !!A && Date.now() - (A.start || 0) > TE_LANG_OPEN;
 
+const telSets = (A) => A.items.flatMap((it) => it.sets).filter((s) => s.klaar).length;
+const telt = (ctx, A) => ctx.P.isGedaan(telSets(A) + ctx.P.eerderGedeeltelijk(ctx.state.log, A.datum, A.letter), A.items.flatMap((it) => it.sets).length);
+export function openSets(ctx, A) {
+  const n = telSets(A), totaal = A.items.flatMap((it) => it.sets).length;
+  if (!n) return 'Nog geen sets afgevinkt.';
+  return `${n} van ${totaal} sets afgevinkt.${telt(ctx, A) ? '' : ' Dat telt als gedeeltelijk.'}`;
+}
+export const openKnoppen = (A) => `<div class="blad-knoppen">${telSets(A) ? '<button class="knop vol press" data-open-training="afronden">Afronden</button>' : ''}<button class="knop vlak press" data-open-training="verder">Verder</button><button class="knop vlak press" data-open-training="weg">Weggooien</button></div>`;
+
 // Kaart voor Home en Vandaag: afronden (de afgevinkte sets bewaren) of weggooien.
 export function openTrainingKaart(ctx) {
   const A = ctx.state.actief;
   if (!teLangOpen(A)) return '';
-  const sets = A.items.reduce((n, it) => n + it.sets.filter((s) => s.klaar).length, 0);
   const start = new Date(A.start);
   const wanneer = start.toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' });
   return `<section class="kaart h-open" aria-label="Training staat nog open">
     <h2>Training staat nog open</h2>
-    <p><b>Kracht ${esc(A.letter)}</b>, gestart ${wanneer}. ${sets ? `${sets} ${sets === 1 ? 'set' : 'sets'} afgevinkt. Afronden of weggooien?` : 'Nog geen sets afgevinkt.'}</p>
-    <div class="blad-knoppen">${sets ? '<button class="knop vol press" data-open-training="afronden">Afronden</button>' : ''}<button class="knop vlak press" data-open-training="weg">Weggooien</button></div>
+    <p><b>Kracht ${esc(A.letter)}</b>, gestart ${wanneer}. ${openSets(ctx, A)}</p>
+    ${openKnoppen(A)}
   </section>`;
 }
 
@@ -51,10 +59,11 @@ export async function openTrainingActie(ctx, act) {
   const { state, DB } = ctx;
   const A = state.actief;
   if (!A) return;
+  if (act === 'verder') return ctx.go('training');
   try {
     if (act === 'afronden') {
-      await ctx.opslag.training(A);
-      ctx.toast(`Kracht ${A.letter} bewaard`);
+      const deel = await ctx.opslag.training(A);
+      ctx.toast(`Kracht ${A.letter} ${deel ? 'gedeeltelijk ' : ''}bewaard`);
     } else {
       const ok = await vraag(ctx, 'Weggooien?', `De sets van Kracht ${A.letter} worden niet bewaard.`, 'Weggooien', 'Annuleren');
       if (!ok) return;
@@ -140,7 +149,7 @@ export function training(el, ctx) {
     const k = klaar();
     return `<div class="wrap">
       <h2 class="d">${k === totaal() ? 'Alles gedaan' : 'Klaar?'}</h2>
-      <p>${k} van ${totaal()} sets afgevinkt.${(A.finisher ?? P.heeftFinisher(A.letter)) ? ' Hierna nog de finisher, die telt mee in de eindtijd.' : ''}</p>
+      <p>${k} van ${totaal()} sets afgevinkt.${k && !telt(ctx, A) ? ' Minder dan de helft: de app bewaart je sets als gedeeltelijk. De training telt dan niet mee voor je week.' : (A.finisher ?? P.heeftFinisher(A.letter)) ? ' Hierna nog de finisher, die telt mee in de eindtijd.' : ''}</p>
       <button class="knop glass tint press" data-act="afronden">Training afronden</button>
       <button class="knop glass press stoppen" data-act="stoppen">Stoppen zonder bewaren</button>
       <button class="knop vlak press" data-naar="${A.items.length - 1}">${icon('terug')}Terug naar ${esc(ex(A.items[A.items.length - 1]).naam.toLowerCase())}</button>
@@ -405,6 +414,7 @@ export function training(el, ctx) {
       delete s.record;
       tekenOefening(i);
       tekenBoven();
+      tekenEind();
       if (i === huidig) tekenDock();
       return;
     }
@@ -545,9 +555,10 @@ export function training(el, ctx) {
       return;
     }
     try {
-      await ctx.opslag.training(A);
-      await resultaat();
-      if (A.finisher ?? P.heeftFinisher(A.letter)) {
+      const deel = await ctx.opslag.training(A);
+      await resultaat(deel);
+      if (deel) ctx.go('vandaag');
+      else if (A.finisher ?? P.heeftFinisher(A.letter)) {
         state.finisher = nieuweFinisher(ctx, A.letter, A.datum, plek);
         ctx.opslag.finisher().catch(ctx.fout);
         ctx.go('finisher');
@@ -560,7 +571,7 @@ export function training(el, ctx) {
   }
 
   // Na de training: wat bij je stijl past. Cijfers toont je sets en kilo's, Records je nieuwe records, Rustig niets.
-  function resultaat() {
+  function resultaat(deel) {
     const gedaan = A.items.flatMap((it) => it.sets.filter((s) => s.klaar));
     const records = gedaan.filter((s) => s.record);
     const { stijl } = state.profiel;
@@ -583,13 +594,13 @@ export function training(el, ctx) {
       });
     }
     if (!rijen.length) {
-      ctx.toast(`Kracht ${A.letter} bewaard`);
+      ctx.toast(`Kracht ${A.letter} ${deel ? 'gedeeltelijk ' : ''}bewaard`);
       return Promise.resolve();
     }
     return new Promise((klaar) => {
       const { blad, sluit } = openBlad(
         ctx,
-        `<h2 class="d">${stijl === 'records' ? 'Nieuwe records' : `Kracht ${A.letter} gedaan`}</h2><ul class="klaar-lijst">${rijen.map(([a, b]) => `<li><span>${a}</span><b>${b}</b></li>`).join('')}</ul>
+        `<h2 class="d">${stijl === 'records' ? 'Nieuwe records' : `Kracht ${A.letter} ${deel ? 'gedeeltelijk' : 'gedaan'}`}</h2><ul class="klaar-lijst">${rijen.map(([a, b]) => `<li><span>${a}</span><b>${b}</b></li>`).join('')}</ul>
          <div class="blad-knoppen"><button class="knop glass tint press" data-dichtdoen>Verder</button></div>`,
         'Resultaat',
         klaar

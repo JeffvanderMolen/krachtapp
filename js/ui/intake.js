@@ -260,7 +260,9 @@ export function intake(el, ctx) {
       }
       state.gesprek = null;
       ctx.toast('Schema bewaard');
-      ctx.go('home');
+      // Meteen het slot aanbieden. Later kan ook: het staat in de startlijst op Home.
+      if (state.slot === 'geen') state.slotTaak = 'instellen';
+      ctx.go(state.slot === 'geen' ? 'slot' : 'home');
     };
   }
 

@@ -25,12 +25,13 @@ export function week(el, ctx) {
     .map((x, i) => {
       const d = P.plusDagen(ma, i);
       const klaar = state.gedaan.has(P.isoDatum(d)) || (P.isLoop(x) && !!P.loopVan(state.looplog, P.isoDatum(d)));
+      const deel = state.deels.get(P.isoDatum(d));
       const t = schema.dagen[i];
       const plek = t && state.profiel.plekken.length > 1 ? `${ctx.R.PLEK[P.dagInstelling(state.profiel, i).plek][0]} · ` : '';
       const onder = t ? plek + t.focus : sub(x);
       return `<li class="rij${i === vi ? ' nu' : ''}${x === 'rust' ? ' rust' : ''}" data-i="${i}">
         <span class="dg">${P.DAGEN[i]}<b>${d.getDate()}</b></span>
-        <span class="wat">${P.label(x)}${klaar ? ' ' + icon('check') : ''}<small>${esc(onder)}${i === vi ? ' · vandaag' : ''}</small></span>
+        <span class="wat">${P.label(x)}${klaar ? ' ' + icon('check') : ''}<small>${deel ? (deel.letter === x ? 'gedeeltelijk · ' : `Kracht ${deel.letter} gedeeltelijk`) : ''}${deel && deel.letter !== x ? '' : esc(onder)}${i === vi ? ' · vandaag' : ''}</small></span>
         ${!bewerken && x !== 'rust' ? `<button class="rij-open" data-dag="${i}" aria-label="${P.label(x)} op ${P.DAGNAMEN[i]} bekijken">${icon('verder')}</button>` : ''}
         ${bewerken ? `<button class="grip" data-i="${i}" aria-label="${P.label(x)} op ${P.DAGNAMEN[i]} verplaatsen. Gebruik pijl omhoog of omlaag.">${icon('grip')}</button>` : ''}
       </li>`;

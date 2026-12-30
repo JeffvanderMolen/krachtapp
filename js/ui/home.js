@@ -4,7 +4,7 @@ import { icon, esc } from './icons.js';
 import { zweef } from './nav.js';
 import { meetBlad, loopBlad } from './vandaag.js';
 import { beginGesprek } from './intake.js';
-import { nieuweTraining, nieuweFinisher, openTrainingKaart, openTrainingActie } from './training.js';
+import { nieuweTraining, nieuweFinisher, openTrainingKaart, openTrainingActie, openSets, openKnoppen, teLangOpen } from './training.js';
 import * as V from '../voortgang.js';
 
 const nl = (n, d = 1) => (Math.round(n * 10 ** d) / 10 ** d).toString().replace('.', ',');
@@ -64,6 +64,8 @@ export function vandaagRegel(ctx, nu) {
   const iso = P.isoDatum(nu);
   const item = state.week[vi];
   let titel, sub, knop = '';
+  // Een vergeten training: dan staat alleen de melding "Training staat nog open" er.
+  if (teLangOpen(state.actief) && !state.finisher?.start) return '';
   if (state.finisher?.start) {
     titel = 'Finisher';
     sub = 'loopt nog';
@@ -83,7 +85,7 @@ export function vandaagRegel(ctx, nu) {
       sub = state.finishers.has(iso) ? 'gedaan, met finisher' : 'gedaan';
       knop = `<span class="h-klaar" aria-hidden="true">${icon('check')}</span>`;
     } else {
-      sub = `${state.profiel.plekken.length > 1 ? `${ctx.R.PLEK[t.plek][0]} · ` : ''}${t.lijst.length} oefeningen · ±\u00A0${t.kracht}\u00A0min${t.finisher ? ' + finisher' : ''}`;
+      sub = `${state.deels.has(iso) ? 'gedeeltelijk gedaan · ' : ''}${state.profiel.plekken.length > 1 ? `${ctx.R.PLEK[t.plek][0]} · ` : ''}${t.lijst.length} oefeningen · ±\u00A0${t.kracht}\u00A0min${t.finisher ? ' + finisher' : ''}`;
       knop = '<button class="knop vol press" data-act="start">Start</button>';
     }
   } else if (P.isLoop(item)) {
@@ -225,27 +227,37 @@ function takenWidget(taken) {
   return `<section class="kaart w-taken"><h2>Nog te doen</h2><div>${taken.map(knop).join('')}</div></section>`;
 }
 
-// Zonder metingen: een korte startlijst.
+// De startlijst staat er tot gewicht, taille en de eerste training er zijn. Het slot en de agenda mogen later.
+const heeftMeting = (state, veld) => state.lichaam.some((r) => r[veld] != null);
+const inStart = (state) => !(heeftMeting(state, 'gewicht') && heeftMeting(state, 'taille') && state.gedaan.size);
 function startLijst(ctx, agendaGezien) {
   const { state } = ctx;
-  const heeft = (veld) => state.lichaam.some((r) => r[veld] != null);
+  const heeft = (veld) => heeftMeting(state, veld);
+  const vergeten = teLangOpen(state.actief) ? state.actief : null;
   const stappen = [
     { af: heeft('gewicht'), act: 'data-meet="gewicht"', b: 'Gewicht invullen', s: 'Voor je eiwitdoel' },
     { af: heeft('taille'), act: 'data-meet="taille"', b: 'Taille meten', s: 'Op navelhoogte, nuchter' },
     { af: agendaGezien, link: true, b: 'Maandag in je agenda', s: 'Elke maandag om 7:00' },
-    { af: state.gedaan.size > 0, act: 'data-act="start-dag"', b: 'Eerste training', s: state.profiel.app.werk?.includes('stang') ? 'De stang begint leeg, op 20 kg' : 'Begin licht en bouw op' },
+    { af: state.gedaan.size > 0, act: 'data-act="start-dag"', b: 'Eerste training', s: state.profiel.app.werk?.includes('stang') ? 'De stang begint leeg, op 20 kg' : 'Begin licht en bouw op', open: vergeten },
+    ...(state.slot === 'niet' ? [] : [{ af: state.slot === 'open', act: 'data-slot', b: 'Slot instellen', s: 'Met Face ID of een pincode' }]),
   ];
-  // Compact: alleen de eerstvolgende open stap krijgt zijn uitleg, zodat Home ook de eerste keer op één scherm past.
-  const volgende = stappen.findIndex((x) => !x.af);
+  // Compact, zodat Home ook de eerste keer op één scherm past: alleen de eerstvolgende stap krijgt uitleg, en een
+  // vergeten training staat in de lijst zelf in plaats van in een eigen kaart.
+  const volgende = vergeten ? -1 : stappen.findIndex((x) => !x.af);
+  const klaar = stappen.filter((x) => x.af).length;
   return `<section class="kaart h-start" aria-label="Startlijst">
-    <h2 class="d">Eerst je startpunt</h2>
+    <div class="kop"><h2 class="d">Eerst je startpunt</h2><span>${klaar} van ${stappen.length}</span></div>
     <ol>${stappen
       .map(
         (x, i) => {
-          const binnen = `<span class="nr">${x.af ? icon('check') : i + 1}</span><span class="wat"><b>${x.b}</b>${i === volgende ? `<small>${x.s}</small>` : ''}</span>${x.af ? '' : icon('verder')}`;
+          const breed = i === volgende ? ' class="breed"' : '';
+          const binnen = `<span class="nr">${x.af ? icon('check') : i + 1}</span><span class="wat"><b>${x.b}</b>${i === volgende ? `<small>${x.s}</small>` : ''}</span>${i === volgende ? icon('verder') : ''}`;
+          if (x.open) {
+            return `<li class="h-check h-stap-open"><span class="nr">${i + 1}</span><span class="wat"><b>Kracht ${esc(x.open.letter)} staat nog open</b><small>${openSets(ctx, x.open)}</small></span>${openKnoppen(x.open)}</li>`;
+          }
           return x.link
-            ? `<li><a class="h-check press${x.af ? ' af' : ''}" href="data/maandag-meten.ics" target="_blank" rel="noopener" data-agenda>${binnen}</a></li>`
-            : `<li><button class="h-check press${x.af ? ' af' : ''}" ${x.act}>${binnen}</button></li>`;
+            ? `<li${breed}><a class="h-check press${x.af ? ' af' : ''}" href="data/maandag-meten.ics" target="_blank" rel="noopener" data-agenda>${binnen}</a></li>`
+            : `<li${breed}><button class="h-check press${x.af ? ' af' : ''}" ${x.act}>${binnen}</button></li>`;
         }
       )
       .join('')}</ol>
@@ -262,7 +274,7 @@ export function home(el, ctx) {
   const vi = P.dagIndex(nu);
   const opt = ctx.opties();
   const open = P.openstaand({ nu, week: state.week, lichaam: state.lichaam, looplog: state.looplog, sinds: state.sinds });
-  const eersteKeer = !state.lichaam.some((r) => r.taille != null || r.gewicht != null);
+  const eersteKeer = inStart(state);
 
   // Taken verdelen over de widgets waar ze bij horen; de rest gaat naar Nog te doen.
   const maandagVraag = vi === 0 && !P.tailleReeks(state.lichaam).some((r) => r.week === P.isoDatum(P.maandagVan(nu)));
@@ -277,10 +289,10 @@ export function home(el, ctx) {
   // Wat nergens anders bij past, bij de indeling van dit moment.
   const restVoor = (aan) => {
     const rest = [];
-    // Zonder metingen staan taille en wegen in de startlijst.
-    if (tailleTaak && !eersteKeer && !aan.has('taille')) rest.push(tailleTaak);
+    // De eerste keer staan taille en wegen in de startlijst.
+    if (tailleTaak && heeftMeting(state, 'taille') && (eersteKeer || !aan.has('taille'))) rest.push(tailleTaak);
     if (loopTaak && !aan.has('weekritme') && !aan.has('hardlopen')) rest.push(loopTaak);
-    if (gewichtTaak && !eersteKeer && !aan.has('gewicht')) rest.push(gewichtTaak);
+    if (gewichtTaak && heeftMeting(state, 'gewicht') && !aan.has('gewicht')) rest.push(gewichtTaak);
     if (stappenTaak) rest.push(stappenTaak);
     if (state.profiel.nakijken) rest.push({ soort: 'profiel' });
     else if (P.checkinNodig(state.profiel, nu)) rest.push({ soort: 'checkin' });
@@ -308,10 +320,10 @@ export function home(el, ctx) {
       case 'weekritme': return weekKaart(ctx, nu, loopTaak);
       case 'avondeten': return avondWidget(ctx, nu);
       // Zonder gewicht is er nog geen eiwitdoel; stap 1 van de startlijst vraagt daar al om.
-      case 'eiwit': return eersteKeer && !state.lichaam.some((r) => r.gewicht != null) ? '' : eiwitWidget(ctx, nu);
+      case 'eiwit': return !heeftMeting(state, 'gewicht') ? '' : eiwitWidget(ctx, nu);
       case 'volgende-stap': return volgendeStapWidget(ctx, nu);
       case 'nog-te-doen': return takenWidget(restVoor(aan));
-      case 'gewicht': return gewichtWidget(ctx, nu, eersteKeer ? null : gewichtTaak);
+      case 'gewicht': return gewichtWidget(ctx, nu, heeftMeting(state, 'gewicht') ? gewichtTaak : null);
       case 'stappen': return stappenWidget(ctx, nu, !stappenVandaag);
       case 'hardlopen': return hardlopenWidget(ctx, nu, aan.has('weekritme') ? null : loopTaak);
       default: return '';
@@ -325,7 +337,7 @@ export function home(el, ctx) {
     // De startlijst neemt de plek van de taille in en is altijd groot.
     const klein = (id) => H.maat(ind, id) === 'klein' && !(eersteKeer && id === 'taille');
     // Staat de taillekaart uit, dan staat de startlijst bovenaan. Een vergeten training staat altijd helemaal boven.
-    return openTrainingKaart(ctx) + (eersteKeer && !aan.has('taille') ? startLijst(ctx, agendaGezien) : '') +
+    return (eersteKeer ? '' : openTrainingKaart(ctx)) + (eersteKeer && !aan.has('taille') ? startLijst(ctx, agendaGezien) : '') +
     `<div class="w-raster">${ids
       .map((id) => {
         const h = widget(id, aan, agendaGezien);

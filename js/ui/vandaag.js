@@ -4,7 +4,7 @@ import { icon, esc } from './icons.js';
 import { zweef } from './nav.js';
 import { openBlad } from './blad.js';
 import { oefeningRijen, trainingMeta, volgendeTraining, dagBlad } from './dag.js';
-import { nieuweFinisher, nieuweTraining, openTrainingKaart, openTrainingActie } from './training.js';
+import { nieuweFinisher, nieuweTraining, openTrainingKaart, openTrainingActie, teLangOpen } from './training.js';
 
 const nl = (n, d = 1) => (Math.round(n * 10 ** d) / 10 ** d).toString().replace('.', ',');
 
@@ -229,7 +229,7 @@ export function vandaag(el, ctx) {
     const plek = state.profiel.plekken.length > 1 ? `${ctx.R.PLEK[T.plek][0]} · ` : '';
     titel = `<h1 class="d rise" style="animation-delay:.06s">Kracht <em>${item}</em></h1>
       <p class="rise" style="animation-delay:.12s">${plek}${esc(T.focus)} · ${lijst.length} oefeningen · ${sets} sets · ±\u00A0${T.kracht}\u00A0min met rust${T.finisher ? ` · finisher ${T.duur - T.kracht}\u00A0min` : ''}</p>
-      ${gedaan ? `<span class="chip rise">${icon('check')}Gedaan</span>` : ''}${state.finishers.has(iso) ? ` <span class="chip rise">${icon('check')}Finisher</span>` : ''}
+      ${gedaan ? `<span class="chip rise">${icon('check')}Gedaan</span>` : state.deels.has(iso) ? `<span class="chip rise">Gedeeltelijk, ${state.deels.get(iso).sets} ${state.deels.get(iso).sets === 1 ? 'set' : 'sets'}</span>` : ''}${state.finishers.has(iso) ? ` <span class="chip rise">${icon('check')}Finisher</span>` : ''}
       <ol class="lijst rise" style="animation-delay:.18s">${oefeningRijen(ctx, T)}</ol>`;
     const bezig = state.actief && state.actief.letter === item && state.actief.datum === iso;
     start = `<button class="start glass tint press" data-act="start">${bezig ? 'Ga verder met' : gedaan ? 'Nog eens' : 'Start'} Kracht ${item}<span class="circle">${icon('play')}</span></button>`;
@@ -255,10 +255,15 @@ export function vandaag(el, ctx) {
     ctx.ghost('L');
   } else {
     titel = `<h1 class="d rise" style="animation-delay:.06s">Rust</h1>
-      <p class="uitleg rise" style="animation-delay:.12s">Herstel is ook training. Mik op 8.000 tot 10.000 stappen. Wandelen of fietsen met het gezin telt mee.</p>`;
+      <p class="uitleg rise" style="animation-delay:.12s">Herstel is ook training. Wandelen of fietsen met het gezin telt mee.</p>`;
     if (sel === vi) {
       const s = state.lichaam.find((r) => r.datum === iso)?.stappen;
-      if (s != null) titel += `<span class="chip rise">${icon('check')}${s.toLocaleString('nl-NL')} stappen</span>`;
+      const [van, tot] = P.STAPPENDOEL;
+      const mis = van - (s || 0);
+      titel += `<section class="kaart r-stappen rise" style="animation-delay:.15s" aria-label="Stappen vandaag"><h2>Stappen vandaag</h2>
+        <b class="d${s == null ? ' leeg' : ''}">${s == null ? 'Nog niet ingevuld' : s.toLocaleString('nl-NL')}</b>
+        <span class="r-balk" aria-hidden="true"><i style="width:${Math.min(100, ((s || 0) / tot) * 100)}%"></i><u style="left:${(van / tot) * 100}%"></u></span>
+        <p>${s == null ? 'Doel 8.000 tot 10.000' : mis > 0 ? `Nog ${mis.toLocaleString('nl-NL')} tot je doel van 8.000` : 'Doel gehaald'}</p></section>`;
       const v = volgendeTraining(ctx);
       const wanneer = v.dag === vi + 1 && v.dezeWeek ? 'morgen' : !v.dezeWeek && vi === 6 && v.dag === 0 ? 'morgen' : `${v.dezeWeek ? '' : 'volgende week '}${P.DAGNAMEN[v.dag]}`;
       titel += `<section class="kaart volgende rise" style="animation-delay:.18s">
@@ -272,6 +277,9 @@ export function vandaag(el, ctx) {
   // Een finisher of training die nog loopt: altijd terug te vinden.
   if (state.finisher?.start) {
     start = `<button class="start glass tint press" data-act="verder-fin">Ga verder met finisher<span class="circle">${icon('play')}</span></button>`;
+  } else if (teLangOpen(state.actief)) {
+    // Een vergeten training: de kaart bovenaan regelt dat. Starten kan pas daarna, stappen of een loop invullen wel.
+    if (T) start = '';
   } else if (state.actief && !start.includes('Ga verder')) {
     start = `<button class="start glass tint press" data-act="verder">Ga verder met Kracht ${state.actief.letter}<span class="circle">${icon('play')}</span></button>`;
   }

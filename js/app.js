@@ -111,9 +111,14 @@ function maakLogboek() {
   state.logboek = lb;
 }
 
-// Datums (gepland) waarop een training is gedaan.
+// Datums (gepland) waarop een training is gedaan. Gedeeltelijk gedaan staat apart: datum met de letter en het aantal sets.
 function maakGedaan() {
-  state.gedaan = new Set(state.log.filter((r) => r.soort !== 'finisher').map((r) => r.gepland || r.datum));
+  state.gedaan = new Set(state.log.filter((r) => r.soort !== 'finisher' && !r.deel).map((r) => r.gepland || r.datum));
+  state.deels = new Map();
+  state.log.filter((r) => r.deel).forEach((r) => {
+    const d = r.gepland || r.datum;
+    if (!state.gedaan.has(d)) state.deels.set(d, { letter: r.training, sets: (state.deels.get(d)?.sets || 0) + r.sets.filter((s) => s.klaar).length });
+  });
   state.finishers = new Set(state.log.filter((r) => r.soort === 'finisher').map((r) => r.gepland || r.datum));
 }
 
@@ -207,6 +212,9 @@ const opslag = {
         (perOefening[s.ex] ||= []).push({ kg: s.kg, herhalingen: s.herh, klaar: true });
       })
     );
+    // Minder dan de helft van de sets: gedeeltelijk. Een eerdere gedeeltelijke keer van dezelfde dag telt mee.
+    const sets = A.items.flatMap((it) => it.sets);
+    const deel = !P.isGedaan(sets.filter((s) => s.klaar).length + P.eerderGedeeltelijk(state.log, A.datum, A.letter), sets.length);
     const records = Object.entries(perOefening).map(([oefening, sets], i) => ({
       id: `${vandaagIso}-${A.letter}-${oefening}-${nu}`,
       datum: vandaagIso,
@@ -217,6 +225,7 @@ const opslag = {
       sets,
       licht: !!A.licht,
       ...(A.items.some((it) => it.lichter === oefening) ? { lichter: true } : {}),
+      ...(deel ? { deel: true } : {}),
       tijdstempel: nu + i,
     }));
     await DB.zet('trainingslog', records);
@@ -225,7 +234,7 @@ const opslag = {
     state.actief = null;
     maakLogboek();
     maakGedaan();
-    return records.length;
+    return deel;
   },
   async finisher() {
     await DB.zetInstelling('finisher', state.finisher);
@@ -373,6 +382,7 @@ async function controleerWeek() {
   }
   const { week: w, keuzes, af } = P.schuifDoor(state.week, P.dagIndex(nu), gedaanIdx, state.weekAf, P.isTraining(P.weekUitProfiel(state.profiel)[0]));
   if (keuzes.length) {
+    keuzes.forEach((k) => { if (state.deels.get(P.isoDatum(P.plusDagen(maandag, k.van)))?.letter === k.letter) k.deel = true; });
     state.week = w;
     state.weekAf = af;
     state.weekKeuzes = keuzes;

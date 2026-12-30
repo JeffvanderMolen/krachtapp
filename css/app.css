@@ -1118,3 +1118,24 @@ body:not([data-scherm=home]):not([data-scherm=inlog]) .update{display:none}
 #dek{position:fixed;inset:0 0 -120px;z-index:200;background:var(--bg)}
 @media (max-height:700px){.toetsen{gap:7px}.toetsen button{height:56px}.slot .status{margin-top:8px}.slot .midden{padding:8px 0}}
 @media (prefers-reduced-motion:reduce){.stang .v,.stang.open .alles,.schuif,.schuif::after{transition:none}.stang.fout{animation:none}}
+/* Review 30 december: compacte startlijst met een vergeten training erin, en een eigen scherm voor een rustdag */
+.h-start{padding:10px 10px 8px}
+.h-start .kop{display:flex;align-items:baseline;justify-content:space-between;margin:0;padding:0 6px}
+.h-start .kop span{font-size:var(--ts);font-weight:700;color:var(--mute)}
+.h-start ol{margin-top:6px;gap:4px;grid-template-columns:1fr 1fr;grid-auto-flow:dense}
+.h-start li.breed,.h-start .h-stap-open{grid-column:1/-1}
+.h-start li:not(.breed) .h-check{height:100%;gap:8px;padding:2px 8px}
+.h-start li:not(.breed) .wat b{font-size:var(--ts);line-height:1.2}
+.h-check{padding:2px 10px}
+.h-check .nr{width:26px;height:26px}
+.h-stap-open{flex-wrap:wrap;padding:8px 10px 10px;box-shadow:inset 0 0 0 2px var(--acc-soft)}
+.h-start .blad-knoppen{display:flex;gap:6px;width:100%;margin:0}
+.h-start .blad-knoppen .knop,.h-open .blad-knoppen .knop{flex:1;min-height:44px;height:44px;margin:0;padding:0 6px}
+.r-stappen{margin-top:16px}
+.r-stappen h2{font:700 var(--ts) -apple-system,sans-serif;color:var(--mute)}
+.r-stappen b.d{display:block;font-size:64px;line-height:.95;margin-top:6px}
+.r-stappen b.leeg{font-size:26px;line-height:1.1}
+.r-stappen p{color:var(--mute);font-size:var(--ts);font-weight:600;margin-top:8px}
+.r-balk{display:block;position:relative;height:10px;border-radius:10px;background:var(--line);margin-top:12px}
+.r-balk i{display:block;height:100%;border-radius:10px;background:var(--acc)}
+.r-balk u{position:absolute;top:-3px;bottom:-3px;width:3px;margin-left:-1px;border-radius:3px;background:var(--ink)}

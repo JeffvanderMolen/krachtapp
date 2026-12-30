@@ -328,15 +328,19 @@ export function slot(el, ctx) {
 }
 const naarSlot = (ctx) => { ctx.state.instelDeel = 'slot'; ctx.go('instellingen'); };
 
+// Nog niets gelogd, zoals direct na de intake: dan valt er niets te bewaren en begint het slot zonder backup.
+const nogLeeg = (s) => ![s.log, s.lichaam, s.eetlog, s.looplog, s.weekmenu, s.gerechtenEigen].some((x) => x.length) && !s.producten.some((p) => p.eigen);
+
 async function instellen(el, ctx) {
   const { state } = ctx;
+  const leeg = nogLeeg(state);
   await new Promise((klaar) => {
     el.innerHTML = `<section class="slot">${voort(1)}<h1 class="d kop-k" tabindex="-1">Zet een slot op je gegevens</h1>
       <p>Daarna kan niemand je trainingen, gewicht en taille lezen zonder je gezicht of pincode.</p>
-      <ul class="lijstje"><li>${icon('bewaar')}<span><b>Eerst een backup</b><small>Bewaar hem in Bestanden. Pas daarna gaat de app verder.</small></span></li>
+      <ul class="lijstje">${leeg ? '' : `<li>${icon('bewaar')}<span><b>Eerst een backup</b><small>Bewaar hem in Bestanden. Pas daarna gaat de app verder.</small></span></li>`}
       <li>${icon('slot')}<span><b>Pincode en Face ID</b><small>De pincode werkt altijd, ook als Face ID het niet doet.</small></span></li>
       <li>${icon('schild')}<span><b>Een herstelcode</b><small>Leg pen en papier klaar.</small></span></li></ul>
-      <div class="midden"></div><div class="onder"><button class="knop glass tint press" data-backup>${icon('bewaar')}Backup maken</button><button class="knop vlak press" data-later>Later instellen</button></div></section>`;
+      <div class="midden"></div><div class="onder"><button class="knop glass tint press" data-backup>${leeg ? `${icon('slot')}Slot instellen` : `${icon('bewaar')}Backup maken`}</button><button class="knop vlak press" data-later>Later instellen</button></div></section>`;
     el.querySelector('h1').focus({ preventScroll: true });
     el.querySelector('[data-later]').onclick = async () => {
       await ctx.DB.zetInstelling('slot-later', new Date().toISOString()).catch(ctx.fout);
@@ -346,7 +350,7 @@ async function instellen(el, ctx) {
     let gemaakt = false;
     const b = el.querySelector('[data-backup]');
     b.onclick = async () => {
-      if (gemaakt) return klaar();
+      if (gemaakt || leeg) return klaar();
       b.disabled = true;
       gemaakt = await deelBackup(ctx);
       b.disabled = false;
@@ -384,7 +388,7 @@ async function instellen(el, ctx) {
   state.slot = 'open';
   await ctx.bewaking();
   h.textContent = 'Je gegevens zijn versleuteld';
-  p.textContent = 'Maak nu een nieuwe backup. Die open je alleen met je herstelcode. De backup van net is nog leesbaar voor iedereen, dus gooi die daarna weg.';
+  p.textContent = `Maak nu een ${leeg ? '' : 'nieuwe '}backup. Die open je alleen met je herstelcode.${leeg ? '' : ' De backup van net is nog leesbaar voor iedereen, dus gooi die daarna weg.'}`;
   onder.innerHTML = `<button class="knop glass tint press" data-backup>${icon('bewaar')}Versleutelde backup maken</button><button class="knop vlak press" data-klaar>Nu niet</button>`;
   onder.querySelector('[data-klaar]').onclick = () => ctx.go('home');
   onder.querySelector('[data-backup]').onclick = async () => { if (await deelBackup(ctx)) ctx.go('home'); };

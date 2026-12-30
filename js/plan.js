@@ -102,7 +102,17 @@ export function stapGrootte(ex) {
   return { stang: 2.5, dumbbell: 2, machine: gewichten.machinestap, lichaam: 0, anders: 1 }[soortApparaat(ex)];
 }
 
+// Van de vloer til je nooit de lege stang: die ligt te laag. Begin met een lichte schijf van 5 kg aan elke kant.
+export const VLOER_START = 30;
+const vanVloer = (ex) => ex.id === 'deadlift';
+export const DEADLIFT_MAX = 6; // herhalingen: daarboven wordt de techniek slordig
+
+// Een zware heupscharnier (deadlift, Romanian deadlift) belast je onderrug. Hoogstens één per training.
+export const isZwaarScharnier = (ex) => ex?.patroon === 'scharnier' && ex.belasting.rug !== 'laag';
+const tweedeScharnier = (data, ex, bezet) => isZwaarScharnier(ex) && [...bezet].some((id) => id !== ex.id && isZwaarScharnier(data.ex[id]));
+
 export function startGewicht(ex) {
+  if (vanVloer(ex)) return VLOER_START;
   return { stang: 20, dumbbell: gewichten.dumbbell, machine: gewichten.machine, lichaam: 0, anders: 0 }[soortApparaat(ex)];
 }
 
@@ -158,10 +168,11 @@ export function schuifDoor(week, vandaagIdx, gedaan, af = [], maandagKracht = fa
 // De keuze in gewone taal, voor de melding, Home en Week.
 export function keuzeTekst(k) {
   const naar = DAGNAMEN[k.naar];
-  if (k.soort === 'schuif') return `Kracht ${k.letter} gemist en verplaatst naar ${naar}.`;
-  if (k.soort === 'ruil') return `Kracht ${k.letter} gemist. Je doet hem ${naar}, Kracht ${k.vervalt} vervalt deze week.`;
+  const hoe = k.deel ? 'maar voor een deel gedaan' : 'gemist';
+  if (k.soort === 'schuif') return `Kracht ${k.letter} ${hoe} en verplaatst naar ${naar}.`;
+  if (k.soort === 'ruil') return `Kracht ${k.letter} ${hoe}. Je doet hem ${naar}, Kracht ${k.vervalt} vervalt deze week.`;
   if (k.soort === 'nieuw') return `Je week was al begonnen, dus Kracht ${k.letter} staat deze week op ${naar}.`;
-  return `Kracht ${k.letter} gemist en overgeslagen, zodat je rust houdt tussen je trainingen.`;
+  return `Kracht ${k.letter} ${hoe} en overgeslagen, zodat je rust houdt tussen je trainingen.`;
 }
 
 /* ---------- lichaam: taille, gewicht, stappen ---------- */
@@ -237,6 +248,7 @@ export function voorstel(ex, doel, vorige) {
     const startKg = startGewicht(ex);
     let tekst = 'Eerste keer: kies een licht gewicht en voel hoe het gaat.';
     if (soort === 'stang') tekst = 'Eerste keer: start met de lege stang (20 kg) en bouw op.';
+    if (vanVloer(ex)) tekst = 'Eerste keer: begin met 5 kg aan elke kant (30 kg), niet met de lege stang vanaf de vloer. Zijn je schijven klein, leg de stang dan iets hoger.';
     if (soort === 'lichaam') tekst = 'Eerste keer: kijk wat je haalt met goede techniek.';
     return { kg: startKg, herh: inSeconden(ex) ? doel.min : doel.max, tekst, omhoog: false, vorigeTekst: "" };
   }
@@ -259,6 +271,9 @@ export function voorstel(ex, doel, vorige) {
   }
 
   const vorigKg = sets[0].kg;
+  if (vanVloer(ex) && vorigKg < VLOER_START) {
+    return { kg: VLOER_START, herh: doel.min, tekst: 'Vanaf de vloer begin je met 5 kg aan elke kant, samen 30 kg.', omhoog: false, vorigeTekst };
+  }
   return alles
     ? { kg: vorigKg + stapGrootte(ex), herh: doel.min, tekst: 'Alles gehaald, dus zwaarder.', omhoog: true, vorigeTekst }
     : { kg: vorigKg, herh: doel.max, tekst: 'Zelfde gewicht, probeer meer herhalingen.', omhoog: false, vorigeTekst };
@@ -281,6 +296,13 @@ function beter(a, b) {
   return som(ra) > som(rb);
 }
 
+// Een training telt als gedaan vanaf de helft van de sets. Minder heet gedeeltelijk: de sets blijven bewaard
+// (`deel` in het log) en tellen voor je gewichten, maar niet voor de reeks, de week en de startlijst.
+export const isGedaan = (klaar, totaal) => klaar > 0 && klaar * 2 >= totaal;
+// Sets die je op dezelfde dag al eerder deed in een gedeeltelijke keer van deze training: die tellen samen.
+export const eerderGedeeltelijk = (log, gepland, letter) =>
+  log.filter((r) => r.deel && r.training === letter && (r.gepland || r.datum) === gepland).reduce((n, r) => n + r.sets.filter((s) => s.klaar).length, 0);
+
 // Hoeveel trainingen op rij was er geen vooruitgang bij deze oefening?
 // log: de logregels van deze oefening op dezelfde spullen. isLicht(regel): viel hij in de lichte week? Die telt niet mee.
 // Na een lichtere keer, een lange pauze of `sinds` (een eerdere keuze) begint het tellen opnieuw.
@@ -292,7 +314,7 @@ export function zonderVooruitgang(log, isLicht = () => false, sinds = 0) {
     if (r.lichter || r.tijdstempel - vorige > PAUZE_DAGEN * 86400000) { best = null; n = 0; }
     vorige = r.tijdstempel;
     if (r.lichter || (r.licht ?? isLicht(r))) return;
-    if (!best || beter(sets, best)) { best = sets; n = 0; } else n++;
+    if (!best || beter(sets, best)) { best = sets; n = 0; } else if (!r.deel) n++;
   });
   return n;
 }
@@ -301,7 +323,7 @@ export function zonderVooruitgang(log, isLicht = () => false, sinds = 0) {
 export function lichtereKeer(ex, doel, kgNu) {
   const stap = stapGrootte(ex);
   const minder = stap ? kgNu - Math.max(1, Math.round((kgNu * 0.1) / stap)) * stap : kgNu;
-  const kan = minder >= (soortApparaat(ex) === 'stang' ? 20 : stap || 0);
+  const kan = minder >= (vanVloer(ex) ? VLOER_START : soortApparaat(ex) === 'stang' ? 20 : stap || 0);
   return { kg: kan ? minder : kgNu, herh: doel.min, sets: Math.max(1, Math.round((doel.sets * 2) / 3)) };
 }
 
@@ -684,6 +706,7 @@ export function doelVoor(doel, van, naar, hoofddoel) {
   if (inSeconden(naar) !== inSeconden(van)) Object.assign(n, inSeconden(naar) ? { min: 30, max: 45 } : { min: 8, max: 12 });
   // Het vaste alternatief houdt de herhalingen van het schema.
   else if (van.alt !== naar.id && !inSeconden(naar) && naar.lichaamsgewicht && !van.lichaamsgewicht) Object.assign(n, { min: Math.max(10, n.min), max: Math.max(15, n.max) });
+  if (vanVloer(naar)) Object.assign(n, { min: Math.min(5, n.min), max: Math.min(DEADLIFT_MAX, n.max) });
   n.per = naar.per || '';
   n.rust = rustVoor(naar, n, hoofddoel);
   return n;
@@ -691,7 +714,7 @@ export function doelVoor(doel, van, naar, hoofddoel) {
 
 // De beste vervanger met hetzelfde bewegingspatroon. Voorkeur: het vaste alternatief, dan dezelfde spiergroep.
 export function vervanger(data, ex, profiel, plek, bezet = new Set()) {
-  const kan = (e) => e && e.id !== ex.id && !bezet.has(e.id) && magOefening(e, profiel, plek);
+  const kan = (e) => e && e.id !== ex.id && !bezet.has(e.id) && !tweedeScharnier(data, e, bezet) && magOefening(e, profiel, plek);
   if (kan(data.ex[ex.alt])) return data.ex[ex.alt];
   const zelfde = data.oefeningen.filter((e) => e.patroon === ex.patroon && kan(e));
   const punten = (e) => (e.spieren[0] === ex.spieren[0] ? 2 : 0) + (e.nodig.length ? 1 : 0);
@@ -704,7 +727,8 @@ function naarDoel(o, ex, profiel, nr) {
   const n = { ...o };
   if (!inSeconden(ex)) {
     if (doel === 'kracht' && nr < 2 && soortApparaat(ex) === 'stang' && Number(profiel.ervaring) > 1) Object.assign(n, { min: 4, max: 6 });
-    if (doel === 'spier') Object.assign(n, { min: Math.max(8, n.min), max: Math.max(12, n.max) });
+    // De deadlift houdt zijn weinige herhalingen, ook voor spiermassa.
+    if (doel === 'spier' && !vanVloer(ex)) Object.assign(n, { min: Math.max(8, n.min), max: Math.max(12, n.max) });
   }
   n.rust = rustVoor(ex, n, doel);
   return n;
@@ -713,7 +737,8 @@ function naarDoel(o, ex, profiel, nr) {
 // Een oefening erbij voor romp of billen: liefst een die deze week nog niet voorkomt.
 function aanvulling(data, profiel, dagen, t, spier) {
   const inWeek = new Set(dagen.flatMap((x) => x.lijst.map((o) => o.id)));
-  const kan = AANVULLING[spier].map((id) => data.ex[id]).filter((e) => e && magOefening(e, profiel, t.plek) && !t.lijst.some((o) => o.id === e.id));
+  const ids = t.lijst.map((o) => o.id);
+  const kan = AANVULLING[spier].map((id) => data.ex[id]).filter((e) => e && magOefening(e, profiel, t.plek) && !tweedeScharnier(data, e, ids) && !t.lijst.some((o) => o.id === e.id));
   const e = kan.find((x) => !inWeek.has(x.id)) || kan[0];
   if (!e) return null;
   const reeks = inSeconden(e) ? { min: 30, max: 45 } : e.lichaamsgewicht ? { min: 10, max: 15 } : { min: 10, max: 12 };
@@ -736,7 +761,7 @@ function maakTraining(data, profiel, dag, letter, modus, alternatieven, tekort) 
   oefeningenVoor(data, letter, modus).forEach((o, nr) => {
     const vast = data.ex[o.id];
     const basis = (alternatieven && data.ex[vast.alt]) || vast;
-    const e = [basis, vast].find((x) => magOefening(x, profiel, plek) && !bezet.has(x.id)) || vervanger(data, basis, profiel, plek, bezet);
+    const e = [basis, vast].find((x) => magOefening(x, profiel, plek) && !bezet.has(x.id) && !tweedeScharnier(data, x, bezet)) || vervanger(data, basis, profiel, plek, bezet);
     if (!e) {
       // Alleen noemen als het patroon helemaal ontbreekt, niet als er al een andere oefening voor staat.
       if (!lijst.some((x) => data.ex[x.id].patroon === basis.patroon)) tekort.push({ patroon: basis.patroon, plek, dag });
@@ -851,7 +876,8 @@ export function maakSchema(data, profiel, week = weekUitProfiel(profiel), opties
     t.lijst = t.lijst.map((o) => {
       const van = data.ex[o.id];
       const naar = data.ex[opties.wissels?.[logSleutel(van, t.plek)]];
-      if (!naar || !magOefening(naar, profiel, t.plek) || t.lijst.some((x) => x.id === naar.id)) return o;
+      const anderen = t.lijst.filter((x) => x !== o).map((x) => x.id);
+      if (!naar || !magOefening(naar, profiel, t.plek) || tweedeScharnier(data, naar, anderen) || t.lijst.some((x) => x.id === naar.id)) return o;
       return { ...o, ...doelVoor(o, van, naar, profiel.doelen[0]), id: naar.id };
     });
   }

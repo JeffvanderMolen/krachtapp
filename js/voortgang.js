@@ -31,11 +31,11 @@ export function taillePerWeek(lichaam, wk) {
   return wk.map((w) => ({ week: w, waarde: per.get(w) ?? null }));
 }
 
-// Aantal krachttrainingen per week: verschillende dagen met gelogde sets, zonder finishers.
+// Aantal krachttrainingen per week: verschillende dagen met gelogde sets, zonder finishers en gedeeltelijke trainingen.
 export function trainingenPerWeek(log, wk) {
   const dagen = new Map(wk.map((w) => [w, new Set()]));
   log.forEach((r) => {
-    if (r.soort === 'finisher' || !r.sets?.some((s) => s.klaar)) return;
+    if (r.soort === 'finisher' || r.deel || !r.sets?.some((s) => s.klaar)) return;
     dagen.get(weekVan(r.datum))?.add(r.datum);
   });
   return wk.map((w) => ({ week: w, waarde: dagen.get(w).size }));
@@ -187,7 +187,7 @@ export function blokRapport(b, { log, lichaam, looplog, plannen, vasteWeek, sind
   kracht.sort((x, y) => y.score - x.score || ex[x.id].naam.localeCompare(ex[y.id].naam, 'nl'));
 
   // Gepland en gedaan. Vandaag telt pas als gepland zodra het gedaan is.
-  const getraind = new Set(log.filter((r) => r.soort !== 'finisher' && binnen(r.datum) && r.sets?.some((s) => s.klaar)).map((r) => r.datum));
+  const getraind = new Set(log.filter((r) => r.soort !== 'finisher' && !r.deel && binnen(r.datum) && r.sets?.some((s) => s.klaar)).map((r) => r.datum));
   const lopen = looplog.filter((r) => binnen(r.datum));
   const gelopen = new Set(lopen.map((r) => r.datum));
   const plan = { trainingen: 0, lopen: 0 };
