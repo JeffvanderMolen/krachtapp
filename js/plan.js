@@ -91,15 +91,43 @@ export function soortApparaat(ex) {
   return 'anders';
 }
 
-// Instelbare startgewichten en machinestap. De stang staat vast: leeg is 20 kg, per keer 2,5 kg.
-export const STANDAARD_GEWICHTEN = { dumbbell: 8, machine: 10, machinestap: 5 };
+// Instelbare startgewichten, machinestap en schijven. De stang staat vast: leeg is 20 kg.
+// Per keer gaat er aan elke kant de lichtste schijf bij, met de standaard dus 2,5 kg.
+export const STANG = 20;
+export const SCHIJVEN = [1.25, 2.5, 5, 10, 15, 20, 25];
+export const STANDAARD_GEWICHTEN = { dumbbell: 8, machine: 10, machinestap: 5, schijven: [1.25, 2.5, 5, 10, 15, 20] };
 let gewichten = { ...STANDAARD_GEWICHTEN };
 export function stelGewichtenIn(g) {
   gewichten = { ...STANDAARD_GEWICHTEN, ...(g || {}) };
+  const s = SCHIJVEN.filter((x) => Array.isArray(gewichten.schijven) && gewichten.schijven.includes(x));
+  gewichten.schijven = s.length ? s : STANDAARD_GEWICHTEN.schijven;
 }
 
+// Welke schijven aan elke kant, zo weinig mogelijk en de zwaarste eerst. Van elke soort zijn er genoeg.
+// Kan het gewicht niet, dan het dichtstbijzijnde dat wel kan, bij gelijke afstand het lichtste.
+export function schijven(totaal) {
+  const E = 1.25; // alle schijven zijn hier een veelvoud van
+  const soorten = [...gewichten.schijven].reverse().map((s) => s / E);
+  const doel = Math.max(0, (totaal - STANG) / 2 / E);
+  const beste = [[]];
+  for (let n = 1; n <= doel + soorten[0]; n++) {
+    soorten.forEach((s) => {
+      const rest = beste[n - s];
+      if (rest && (!beste[n] || rest.length + 1 < beste[n].length)) beste[n] = [s, ...rest];
+    });
+  }
+  let n = 0;
+  beste.forEach((_, i) => { if (Math.abs(i - doel) < Math.abs(n - doel)) n = i; });
+  const kg = STANG + n * E * 2;
+  return { kg, kant: beste[n].map((s) => s * E).sort((a, b) => b - a), precies: kg === totaal };
+}
+// Een gewicht voor de stang dat je met je schijven kunt maken. Lichter dan de stang blijft zoals het is.
+const opStang = (ex, n) => (soortApparaat(ex) === 'stang' && n >= STANG ? schijven(n).kg : n);
+// Het gewicht een stap zwaarder of lichter.
+export const stapVerder = (ex, van, richting = 1) => opStang(ex, Math.max(0, Math.round((van + richting * stapGrootte(ex)) * 100) / 100));
+
 export function stapGrootte(ex) {
-  return { stang: 2.5, dumbbell: 2, machine: gewichten.machinestap, lichaam: 0, anders: 1 }[soortApparaat(ex)];
+  return { stang: 2 * Math.min(...gewichten.schijven), dumbbell: 2, machine: gewichten.machinestap, lichaam: 0, anders: 1 }[soortApparaat(ex)];
 }
 
 // Van de vloer til je nooit de lege stang: die ligt te laag. Begin met een lichte schijf van 5 kg aan elke kant.
@@ -113,7 +141,7 @@ const tweedeScharnier = (data, ex, bezet) => isZwaarScharnier(ex) && [...bezet].
 
 export function startGewicht(ex) {
   if (vanVloer(ex)) return VLOER_START;
-  return { stang: 20, dumbbell: gewichten.dumbbell, machine: gewichten.machine, lichaam: 0, anders: 0 }[soortApparaat(ex)];
+  return { stang: STANG, dumbbell: gewichten.dumbbell, machine: gewichten.machine, lichaam: 0, anders: 0 }[soortApparaat(ex)];
 }
 
 /* ---------- blok van 8 weken ---------- */
@@ -275,7 +303,7 @@ export function voorstel(ex, doel, vorige) {
     return { kg: VLOER_START, herh: doel.min, tekst: 'Vanaf de vloer begin je met 5 kg aan elke kant, samen 30 kg.', omhoog: false, vorigeTekst };
   }
   return alles
-    ? { kg: vorigKg + stapGrootte(ex), herh: doel.min, tekst: 'Alles gehaald, dus zwaarder.', omhoog: true, vorigeTekst }
+    ? { kg: stapVerder(ex, vorigKg), herh: doel.min, tekst: 'Alles gehaald, dus zwaarder.', omhoog: true, vorigeTekst }
     : { kg: vorigKg, herh: doel.max, tekst: 'Zelfde gewicht, probeer meer herhalingen.', omhoog: false, vorigeTekst };
 }
 
@@ -323,7 +351,7 @@ export function zonderVooruitgang(log, isLicht = () => false, sinds = 0) {
 export function lichtereKeer(ex, doel, kgNu) {
   const stap = stapGrootte(ex);
   const minder = stap ? kgNu - Math.max(1, Math.round((kgNu * 0.1) / stap)) * stap : kgNu;
-  const kan = minder >= (vanVloer(ex) ? VLOER_START : soortApparaat(ex) === 'stang' ? 20 : stap || 0);
+  const kan = minder >= (vanVloer(ex) ? VLOER_START : soortApparaat(ex) === 'stang' ? STANG : stap || 0);
   return { kg: kan ? minder : kgNu, herh: doel.min, sets: Math.max(1, Math.round((doel.sets * 2) / 3)) };
 }
 
@@ -430,7 +458,7 @@ export function trainingsduur(lijst, exVan, letter) {
 // zodat je weinig hoeft te laden. Wat te dicht op elkaar of op het werkgewicht ligt, valt weg.
 export function opwarmsets(ex, werkKg) {
   if (soortApparaat(ex) !== 'stang') return [];
-  const op5 = (n) => Math.round(n / 5) * 5;
+  const op5 = (n) => schijven(Math.round(n / 5) * 5).kg; // en te maken met je schijven
   const uit = [];
   [[startGewicht(ex), vanVloer(ex) ? 5 : 10], [op5(werkKg / 2), 5], [op5(werkKg * 0.75), 3]].forEach(([kg, herh]) => {
     if (kg >= startGewicht(ex) && werkKg - kg >= 5 && (!uit.length || kg - uit.at(-1).kg >= 5)) uit.push({ kg, herh, rust: 45, klaar: false });

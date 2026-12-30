@@ -44,6 +44,7 @@ export function profiel(el, ctx) {
     ['plek', 'Plekken en spullen', p.plekken.map((k) => { const n = R.zonderGeen(p.app[k]).length; return `${R.PLEK[k][0]}${n ? ` (${n})` : ''}`; }).join(', '), [
       deel('plekken', 'Plekken'),
       ...p.plekken.map((k) => deel(`app-${k}`, R.PLEK[k][0])),
+      ...(p.plekken.some((k) => p.app[k].includes('stang')) ? [['data-act="schijven"', 'Schijven', `${state.gewichten.schijven.map(P.kg).join(', ')} kg`]] : []),
     ]],
     ['mij', 'Over mij', `${R.ERVARING[p.ervaring][0]} · ${p.sporten.includes('geen') ? 'geen andere sport' : klein(antw('sporten'))}`, [
       deel('ervaring', 'Ervaring'), deel('sporten', 'Sport', sport), deel('stijl', 'Na training'),
@@ -82,9 +83,53 @@ export function profiel(el, ctx) {
       state.instelDeel = b.dataset.app;
       return ctx.go('instellingen');
     }
+    if (b.dataset.act === 'schijven') return kiesSchijven();
     if (b.dataset.act === 'uitleg') return ctx.go('uitleg');
     if (b.dataset.act) beginGesprek(ctx, b.dataset.act === 'opnieuw' ? 'intake' : b.dataset.act);
   };
+
+  /* ---------- schijven voor de halterstang ---------- */
+
+  function kiesSchijven() {
+    let keuze = [...state.gewichten.schijven];
+    const { blad, sluit } = openBlad(
+      ctx,
+      `<h2 class="d">Schijven</h2><p class="blad-tekst">Welke schijven liggen er bij de stang? Reken op minstens twee van elke soort.</p>
+       <div class="schijfkeuze">${P.SCHIJVEN.map((s) => `<button class="press" data-schijf="${s}" aria-label="${P.kg(s)} kilo">${P.kg(s)}</button>`).join('')}</div>
+       <p class="blad-tekst" data-gevolg role="status"></p>
+       <div class="blad-knoppen"><button class="knop vlak press" data-nee>Annuleren</button><button class="knop vol press" data-ja>Bewaren</button></div>`,
+      'Schijven'
+    );
+    const ja = blad.querySelector('[data-ja]');
+    const teken = () => {
+      blad.querySelectorAll('[data-schijf]').forEach((x) => x.setAttribute('aria-pressed', keuze.includes(+x.dataset.schijf)));
+      ja.disabled = !keuze.length;
+      blad.querySelector('[data-gevolg]').textContent = keuze.length
+        ? `Bij de stang ga je per keer ${P.kg(2 * Math.min(...keuze))} kg omhoog.`
+        : 'Kies minstens één schijf.';
+    };
+    teken();
+    blad.onclick = async (e) => {
+      const x = e.target.closest('button');
+      if (!x) return;
+      if (x.dataset.schijf) {
+        const s = +x.dataset.schijf;
+        keuze = keuze.includes(s) ? keuze.filter((k) => k !== s) : [...keuze, s].sort((a, b) => a - b);
+        return teken();
+      }
+      if (x === ja) {
+        ja.disabled = true;
+        try {
+          await ctx.opslag.gewichten({ schijven: keuze });
+          ctx.toast('Bewaard');
+        } catch (err) {
+          ctx.fout(err);
+        }
+      }
+      sluit();
+      if (x === ja) ctx.render();
+    };
+  }
 
   /* ---------- één onderdeel aanpassen ---------- */
 

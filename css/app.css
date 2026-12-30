@@ -1147,3 +1147,12 @@ body:not([data-scherm=home]):not([data-scherm=inlog]) .update{display:none}
 .opwarm .bol{width:44px;height:44px;font-size:17px}
 .opwarm .bol .i{width:18px;height:18px;stroke-width:3}
 .opwarm-uit{min-height:44px;padding:0 8px;margin-left:auto;font-size:var(--ts);font-weight:700;text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--mute)}
+/* Schijven per kant, onder het gewicht. Groot genoeg om te lezen terwijl je laadt. */
+.per-kant~.bollen,.per-kant~.opwarm{margin-top:10px}
+.per-kant~.links{margin-top:10px}
+#rust [data-v=rustna]{white-space:pre-line}
+.per-kant{margin:8px 0 2px;font-weight:600;font-size:15px;color:var(--mute)}
+.per-kant b{font:800 22px "Saira XC",sans-serif;color:var(--ink)}
+.schijfkeuze{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 14px 6px}
+.schijfkeuze button{min-height:56px;border-radius:18px;background:var(--line);font:800 22px "Saira XC",sans-serif}
+.schijfkeuze button[aria-pressed=true]{background:var(--ink);color:var(--bg)}

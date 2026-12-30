@@ -142,6 +142,7 @@ export function training(el, ctx) {
       <h2 class="d">${esc(e.naam)}</h2>
       <p class="meta">${i + 1} van ${A.items.length} · ${it.doel.sets} × ${P.bereik(it.doel)}${sec ? ' s' : ''}${it.doel.per ? ' ' + esc(it.doel.per) : ''} · rust ${P.tijd(it.doel.rust)}</p>
       <div class="last">${groot}${omhoog}</div>
+      ${P.soortApparaat(e) === 'stang' ? `<p class="per-kant">${schijfTekst(e, s.kg)}</p>` : ''}
       <p class="vorige">${w >= 0 ? `Opwarmset ${w + 1} van ${it.opwarm.length}, ${it.opwarm[w].herh} keer. Telt niet mee. Daarna ${P.kg(it.sets[0].kg)} kg.` : `${v.vorigeTekst ? `Vorige keer <b>${esc(v.vorigeTekst)}</b>. ` : ''}${it.lichter === it.cur ? 'Vandaag bewust lichter. De volgende keer ga je verder waar je was.' : esc(v.tekst)}`}</p>
       ${stil3 >= P.STILSTAND ? `<button class="let stilstand press" data-act="stilstand">${icon('trend')}<span>${stil3} keer op rij geen vooruitgang</span>${icon('verder')}</button>` : ''}
       ${veilig ? `<p class="let veilig">${icon('schild')}${esc(veilig)}</p>` : ''}
@@ -256,6 +257,20 @@ export function training(el, ctx) {
   }
 
   // Werkt de waarde in het dock bij zonder het hele scherm opnieuw te tekenen.
+  // Welke schijven aan elke kant, alleen bij de stang.
+  function schijfTekst(e, kg) {
+    if (P.soortApparaat(e) !== 'stang') return '';
+    const s = P.schijven(kg);
+    const lijst = s.kant.map((x) => `<b>${P.kg(x)}</b>`).join(' + ');
+    if (s.precies) return lijst ? `Per kant ${lijst}` : 'Alleen de stang, zonder schijven';
+    return `Kan niet met je schijven. Wel <b>${P.kg(s.kg)} kg</b>${lijst ? `, per kant ${lijst}` : ', alleen de stang'}`;
+  }
+  // Dezelfde schijven kort, voor onder de rusttimer.
+  const schijfKort = (e, kg) => {
+    const s = P.soortApparaat(e) === 'stang' && P.schijven(kg);
+    return s && s.precies && s.kant.length ? `\nPer kant ${s.kant.map(P.kg).join(' + ')}` : '';
+  };
+
   function wijzig(soort, richting) {
     const it = A.items[huidig];
     const e = ex(it);
@@ -264,7 +279,7 @@ export function training(el, ctx) {
     const opw = P.volgendeOpwarm(it) >= 0;
     const s = nuSet(it);
     if (soort === 'kg') {
-      s.kg = Math.max(0, Math.round((s.kg + richting * P.stapGrootte(e)) * 100) / 100);
+      s.kg = P.stapVerder(e, s.kg, richting);
       // Volgende sets nemen het nieuwe gewicht over.
       if (!opw) it.sets.forEach((x, j) => { if (j > n && !x.klaar) x.kg = s.kg; });
     } else {
@@ -274,6 +289,8 @@ export function training(el, ctx) {
     ctx.opslag.actief();
     const groot = reel.querySelector(`[data-ex="${huidig}"] .last b`);
     if (groot && !e.lichaamsgewicht) groot.textContent = P.kg(s.kg);
+    const kant = reel.querySelector(`[data-ex="${huidig}"] .per-kant`);
+    if (kant) kant.innerHTML = schijfTekst(e, s.kg);
     if (groot && e.lichaamsgewicht && P.inSeconden(e)) groot.textContent = s.herh;
   }
 
@@ -302,11 +319,11 @@ export function training(el, ctx) {
     const w = P.volgendeOpwarm(it);
     const sec = opwarm ? it.opwarm[j].rust : it.doel.rust;
     const na = w >= 0
-      ? `Hierna opwarmset ${w + 1} · ${P.kg(it.opwarm[w].kg)} kg × ${it.opwarm[w].herh}`
+      ? `Hierna opwarmset ${w + 1} · ${P.kg(it.opwarm[w].kg)} kg × ${it.opwarm[w].herh}${schijfKort(e, it.opwarm[w].kg)}`
       : n >= 0
-        ? `Hierna set ${n + 1} · ${e.lichaamsgewicht ? '' : P.kg(it.sets[n].kg) + ' kg × '}${it.sets[n].herh}${P.inSeconden(e) ? ' s' : ''}`
+        ? `Hierna set ${n + 1} · ${e.lichaamsgewicht ? '' : P.kg(it.sets[n].kg) + ' kg × '}${it.sets[n].herh}${P.inSeconden(e) ? ' s' : ''}${opwarm ? schijfKort(e, it.sets[n].kg) : ''}`
         : volgendeEx
-          ? `Hierna ${ex(volgendeEx).naam.toLowerCase()}`
+          ? `Hierna ${ex(volgendeEx).naam.toLowerCase()}${schijfKort(ex(volgendeEx), nuSet(volgendeEx).kg)}`
           : 'Dat was de laatste set';
     A.rust = { eind: Date.now() + sec * 1000, duur: sec * 1000, ex: huidig, na, record };
     toonRecord(record);

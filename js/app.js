@@ -326,7 +326,7 @@ const opslag = {
     pasEtenToe();
   },
   async gewichten(g) {
-    state.gewichten = { ...P.STANDAARD_GEWICHTEN, ...g };
+    state.gewichten = { ...P.STANDAARD_GEWICHTEN, ...state.gewichten, ...g };
     P.stelGewichtenIn(state.gewichten);
     await DB.zetInstelling('gewichten', state.gewichten);
   },
