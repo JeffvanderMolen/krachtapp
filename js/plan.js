@@ -347,6 +347,23 @@ export function zonderVooruitgang(log, isLicht = () => false, sinds = 0) {
   return n;
 }
 
+// Gewicht maal herhalingen in kilo. Seconden en eigen gewicht tellen niet mee.
+export const volume = (ex, sets) => (inSeconden(ex) ? 0 : sets.reduce((n, s) => n + (s.kg || 0) * s.herhalingen, 0));
+
+// Hoeveel kilo meer of minder dan de vorige keer dat je deze training deed, of null als dat niet eerlijk te vergelijken is:
+// een andere plek, andere oefeningen, een ander aantal sets, een lichte week of een lichtere keer.
+// per: { [oefening]: [{ kg, herhalingen }] } van nu, log: alles van daarvoor.
+export function volumeVerschil(log, letter, plek, per, exVan) {
+  const eerder = log.filter((r) => r.training === letter && r.soort !== 'finisher');
+  const laatste = eerder.reduce((a, r) => (!a || r.tijdstempel > a.tijdstempel ? r : a), null);
+  if (!laatste) return null;
+  const toen = eerder.filter((r) => r.datum === laatste.datum);
+  if (toen.length !== Object.keys(per).length) return null;
+  if (toen.some((r) => r.deel || r.licht || r.lichter || (r.plek || 'werk') !== plek || r.sets.length !== per[r.oefening]?.length)) return null;
+  const som = (lijst) => lijst.reduce((n, [id, sets]) => n + volume(exVan(id), sets), 0);
+  return Math.round(som(Object.entries(per))) - Math.round(som(toen.map((r) => [r.oefening, r.sets])));
+}
+
 // Een lichtere keer: ongeveer 10 procent minder gewicht en een derde minder sets.
 export function lichtereKeer(ex, doel, kgNu) {
   const stap = stapGrootte(ex);

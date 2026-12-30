@@ -1156,3 +1156,10 @@ body:not([data-scherm=home]):not([data-scherm=inlog]) .update{display:none}
 .schijfkeuze{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 14px 6px}
 .schijfkeuze button{min-height:56px;border-radius:18px;background:var(--line);font:800 22px "Saira XC",sans-serif}
 .schijfkeuze button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+/* Samenvatting na de training */
+.klaar-blad{max-height:88svh;display:flex;flex-direction:column}
+.klaar-blad .rol{overflow-y:auto;overscroll-behavior:contain;min-height:0}
+.klaar-blad .blad-knoppen .knop{margin:0}
+.klaar-lijst span small{display:block;margin:1px 0 0;font-size:var(--ts);font-weight:600;color:var(--mute)}
+.klaar-tip{margin:8px 14px 4px;padding:12px 14px;border-radius:18px;background:var(--line);font-size:var(--ts);font-weight:500}
+.klaar-tip b{display:block;font-size:var(--t);font-weight:700}

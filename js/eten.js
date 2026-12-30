@@ -197,6 +197,19 @@ export function aanvulling(eiwit, grens, producten) {
   return { tekort: half(tekort), opties };
 }
 
+// Na de training: hoeveel eiwit er vandaag nog bij moet, met één gewone portie als voorbeeld.
+// Wie geen zuivel eet krijgt kip, wie ook geen vlees eet tofu.
+export function eiwitTip(eiwit, doel, producten, uitsluit = []) {
+  if (!doel) return null;
+  const nog = half(doel - eiwit);
+  if (nog <= 0) return { nog: 0, voorbeeld: '' };
+  const [id, soort, max] = [['magere-kwark', 'zuivel', 250], ['kipfilet', 'vlees', 150], ['tofu', '', 200]].find(([, s]) => !uitsluit.includes(s));
+  const p = producten.find((x) => x.id === id);
+  if (!p) return { nog, voorbeeld: '' };
+  const g = Math.min(max, Math.ceil((nog * 100) / p.eiwit / 50) * 50);
+  return { nog, voorbeeld: `${g}\u00A0g ${p.naam.toLowerCase()} is ${String(eiwitVan(p, g, 'g')).replace('.', ',')}\u00A0g` };
+}
+
 // Een eigen product controleren. Geeft een foutmelding of null.
 export function controleerProduct(p) {
   if (!p.naam || p.naam.length < 2) return 'Geef het product een naam.';

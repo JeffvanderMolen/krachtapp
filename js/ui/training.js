@@ -94,7 +94,7 @@ export async function openTrainingActie(ctx, act) {
 }
 
 export function training(el, ctx) {
-  const { state, P } = ctx;
+  const { state, P, E } = ctx;
   const A = state.actief;
   const D = state.data;
   const zonderKg = (e) => (e.nodig.includes('band') ? 'Met band' : 'Eigen gewicht');
@@ -631,11 +631,16 @@ export function training(el, ctx) {
       ctx.toast('Vink eerst minstens één set af');
       return;
     }
+    // Vergelijken kan alleen als alles is afgevinkt, en met het log van voor deze training.
+    const per = {};
+    A.items.forEach((it) => it.sets.forEach((s) => s.klaar && (per[s.ex] ||= []).push({ kg: s.kg, herhalingen: s.herh })));
+    const verschil = klaar() === totaal() && !A.licht && !A.items.some((it) => it.lichter === it.cur)
+      ? P.volumeVerschil(state.log, A.letter, plek, per, (id) => D.ex[id])
+      : null;
     try {
       const deel = await ctx.opslag.training(A);
-      await resultaat(deel);
-      if (deel) ctx.go('vandaag');
-      else if (A.finisher ?? P.heeftFinisher(A.letter)) {
+      const finisher = !deel && (A.finisher ?? P.heeftFinisher(A.letter)) && !state.finishers.has(A.datum);
+      if (await samenvatting(per, verschil, deel, finisher)) {
         state.finisher = nieuweFinisher(ctx, A.letter, A.datum, plek);
         ctx.opslag.finisher().catch(ctx.fout);
         ctx.go('finisher');
@@ -647,45 +652,64 @@ export function training(el, ctx) {
     }
   }
 
-  // Na de training: wat bij je stijl past. Cijfers toont je sets en kilo's, Records je nieuwe records, Rustig niets.
-  function resultaat(deel) {
+  // De samenvatting past bij je stijl: Cijfers toont alles, Records je nieuwe records, Rustig geen van beide.
+  // Staat de finisher nog open, dan kies je hier of je hem doet. De belofte geeft true bij Finisher starten.
+  function samenvatting(per, verschil, deel, finisher) {
     const gedaan = A.items.flatMap((it) => it.sets.filter((s) => s.klaar));
-    const records = gedaan.filter((s) => s.record);
     const { stijl } = state.profiel;
-    let rijen = [];
+    const kilo = (n) => n.toLocaleString('nl-NL');
+    const rijen = [];
+    let tip = '';
     if (stijl === 'cijfers') {
-      const kilos = gedaan.reduce((n, s) => n + (s.kg || 0) * (P.inSeconden(D.ex[s.ex]) ? 0 : s.herh), 0);
-      rijen = [
-        ['Sets', `${gedaan.length}<small>van ${totaal()}</small>`],
-        ...(kilos ? [['Gewicht maal herhalingen', `${Math.round(kilos).toLocaleString('nl-NL')}<small>kg</small>`]] : []),
-        ['Duur', `${Math.max(1, Math.round((Date.now() - A.start) / 60000))}<small>min</small>`],
-        ...(records.length ? [['Nieuwe records', records.length]] : []),
-      ];
-    } else if (stijl === 'records') {
+      const kilos = Math.round(Object.entries(per).reduce((n, [id, sets]) => n + P.volume(D.ex[id], sets), 0));
+      const sub = verschil == null ? '' : verschil ? `${kilo(Math.abs(verschil))}\u00A0kg ${verschil > 0 ? 'meer' : 'minder'} dan vorige keer` : 'Evenveel als vorige keer';
+      rijen.push(['Sets', '', `${gedaan.length}<small>van ${totaal()}</small>`]);
+      if (kilos) rijen.push(['Gewicht maal herhalingen', sub, `${kilo(kilos)}<small>kg</small>`]);
+      if (!teLangOpen(A)) rijen.push(['Duur', '', `${Math.max(1, Math.round((Date.now() - A.start) / 60000))}<small>min</small>`]);
+      if (!deel) tip = eiwitRegel();
+    }
+    if (stijl !== 'rustig') {
       // Per oefening alleen de laatste en dus beste recordset.
-      const per = new Map(records.map((s) => [s.ex, s]));
-      rijen = [...per].map(([id, s]) => {
+      new Map(gedaan.filter((s) => s.record).map((s) => [s.ex, s])).forEach((s, id) => {
         const e = D.ex[id];
-        const sec = P.inSeconden(e);
-        return [esc(e.naam), e.lichaamsgewicht ? `${s.herh}<small>${sec ? 's' : 'keer'}</small>` : `${P.kg(s.kg)}<small>kg × ${s.herh}</small>`];
+        rijen.push([esc(e.naam), 'Nieuw record', e.lichaamsgewicht ? `${s.herh}<small>${P.inSeconden(e) ? 's' : 'keer'}</small>` : `${P.kg(s.kg)}<small>kg × ${s.herh}</small>`]);
       });
     }
-    if (!rijen.length) {
+    if (!rijen.length && !finisher) {
       ctx.toast(`Kracht ${A.letter} ${deel ? 'gedeeltelijk ' : ''}bewaard`);
-      return Promise.resolve();
+      return Promise.resolve(false);
     }
     return new Promise((klaar) => {
+      let start = false;
       const { blad, sluit } = openBlad(
         ctx,
-        `<h2 class="d">${stijl === 'records' ? 'Nieuwe records' : `Kracht ${A.letter} ${deel ? 'gedeeltelijk' : 'gedaan'}`}</h2><ul class="klaar-lijst">${rijen.map(([a, b]) => `<li><span>${a}</span><b>${b}</b></li>`).join('')}</ul>
-         <div class="blad-knoppen"><button class="knop glass tint press" data-dichtdoen>Verder</button></div>`,
-        'Resultaat',
-        klaar
+        `<h2 class="d">Kracht ${A.letter} ${deel ? 'gedeeltelijk' : 'gedaan'}</h2>
+         <div class="rol">${rijen.length ? `<ul class="klaar-lijst">${rijen.map(([a, sub, b]) => `<li><span>${a}${sub ? `<small>${sub}</small>` : ''}</span><b>${b}</b></li>`).join('')}</ul>` : ''}
+         ${tip ? `<p class="klaar-tip">${tip}</p>` : ''}
+         ${finisher ? '<p class="blad-tekst">De finisher van 6 minuten staat nog open. Later kan ook, via Home.</p>' : ''}</div>
+         <div class="blad-knoppen">${finisher ? '<button class="knop vlak press" data-dichtdoen>Klaar</button><button class="knop vol press" data-finisher>Finisher starten</button>' : '<button class="knop vol press" data-dichtdoen>Klaar</button>'}</div>`,
+        'Samenvatting',
+        () => klaar(start)
       );
-      const knop = blad.querySelector('[data-dichtdoen]');
-      knop.focus();
-      knop.onclick = sluit;
+      blad.classList.add('klaar-blad');
+      blad.querySelector('[data-dichtdoen]').onclick = sluit;
+      const f = blad.querySelector('[data-finisher]');
+      if (f) f.onclick = () => { start = true; sluit(); };
+      (f || blad.querySelector('[data-dichtdoen]')).focus({ preventScroll: true });
     });
+  }
+
+  // Hoeveel eiwit er vandaag nog bij moet. Alleen als je eten bijhoudt en je gewicht bekend is.
+  function eiwitRegel() {
+    if (state.profiel.eten !== 'ja') return '';
+    const w = E.laatsteGewicht(state.lichaam);
+    const doel = w && E.eiwitDoel(w.kg, state.eten.eiwitfactor);
+    const al = E.eiwitOpDag(state.eetlog, P.isoDatum(new Date()));
+    const t = E.eiwitTip(al, doel, state.producten, state.profiel.uitsluit);
+    if (!t) return '';
+    if (!t.nog) return `<b>Eiwitdoel gehaald</b>${doel}\u00A0g voor vandaag.`;
+    const nl = (n) => String(n).replace('.', ',');
+    return `<b>Nog ${nl(t.nog)}\u00A0g eiwit vandaag</b>${al ? '' : 'Je hebt nog geen eten ingevuld. '}${t.voorbeeld ? `Bijvoorbeeld: ${t.voorbeeld}.` : ''}`;
   }
 
   async function stoppen() {
