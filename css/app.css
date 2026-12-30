@@ -1046,3 +1046,15 @@ body:not([data-scherm=home]) .update{display:none}
 .vg-leeg{margin-top:14px}
 .vg-leeg h2{font-size:24px}
 .vg-leeg p{color:var(--mute);margin:6px 0 14px}
+/* Proef met Face ID (tijdelijk, tot het slot er is) */
+.proef{list-style:none;padding:0;margin:12px 0}
+.proef li{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.proef li:first-child{border-top:0}
+.proef .nr{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--line);font:800 18px/1 "Saira XC",sans-serif}
+.proef .af .nr{background:var(--ink);color:var(--bg)}
+.proef .nr .i{width:18px;height:18px}
+.proef small{display:block;color:var(--mute);font-size:var(--ts)}
+.uitslag{font-weight:700;margin-bottom:12px}
+.uitslag:empty{display:none}
+.uitslag.mis{color:var(--warn)}
+#proef .knop{width:100%}

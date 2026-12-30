@@ -2,10 +2,11 @@
 // blok en startgewichten, eten, herinnering, backup en versie, en eigen filmpjes.
 import { icon, esc } from './icons.js';
 import { openBlad, vraag } from './blad.js';
+import { proef } from './proef.js';
 
 const nl = (n) => String(n).replace('.', ',');
 
-const TITEL = { blok: 'Blok en gewichten', eten: 'Eiwit en porties', herinnering: 'Herinnering', backup: 'Backup', filmpjes: 'Filmpjes' };
+const TITEL = { blok: 'Blok en gewichten', eten: 'Eiwit en porties', herinnering: 'Herinnering', backup: 'Backup', filmpjes: 'Filmpjes', slot: 'Slot' };
 
 export function instellingen(el, ctx) {
   const { state, P, E, DB } = ctx;
@@ -89,6 +90,8 @@ export function instellingen(el, ctx) {
       <p class="klein" id="versie">Versie wordt opgehaald…</p>
     </section>
 
+    <section class="kaart rise" data-deel="slot" id="proef"></section>
+
     <section class="kaart rise" style="animation-delay:.2s" data-deel="filmpjes">
       <h2 class="d">Filmpjes</h2>
       <p>Zet per oefening je eigen vaste filmpje. Zonder eigen filmpje zoekt de app op YouTube.</p>
@@ -101,6 +104,7 @@ export function instellingen(el, ctx) {
   </div></section>`;
 
   el.querySelectorAll('[data-deel]').forEach((x) => { if (x.dataset.deel !== deel) x.hidden = true; });
+  if (deel === 'slot') proef(el.querySelector('#proef'));
 
   DB.instelling('laatsteBackup', '').then((d) => {
     const p = el.querySelector('#laatste');
