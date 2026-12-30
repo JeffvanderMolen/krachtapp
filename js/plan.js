@@ -426,7 +426,24 @@ export function trainingsduur(lijst, exVan, letter) {
   return { kracht, finisher: fin, totaal: kracht + fin, sets };
 }
 
-// Hoeveel seconden een lopende training nog duurt: de sets die open staan, de rust die nu loopt en de finisher.
+// Opwarmsets voor de eerste stangoefening, afgeleid van het werkgewicht: leeg, de helft en driekwart, op 5 kg afgerond
+// zodat je weinig hoeft te laden. Wat te dicht op elkaar of op het werkgewicht ligt, valt weg.
+export function opwarmsets(ex, werkKg) {
+  if (soortApparaat(ex) !== 'stang') return [];
+  const op5 = (n) => Math.round(n / 5) * 5;
+  const uit = [];
+  [[startGewicht(ex), vanVloer(ex) ? 5 : 10], [op5(werkKg / 2), 5], [op5(werkKg * 0.75), 3]].forEach(([kg, herh]) => {
+    if (kg >= startGewicht(ex) && werkKg - kg >= 5 && (!uit.length || kg - uit.at(-1).kg >= 5)) uit.push({ kg, herh, rust: 45, klaar: false });
+  });
+  if (uit.length) uit.at(-1).rust = 90; // voor de eerste echte set iets langer
+  return uit;
+}
+const opwarmSec = (sets) => sets.reduce((n, s) => n + s.herh * DUUR.perHerhaling + DUUR.klaarstaan + s.rust, 0);
+export const opwarmMinuten = (sets) => Math.round(opwarmSec(sets) / 60);
+// De opwarmset die nu aan de beurt is, of -1. Zodra er een echte set is afgevinkt, is het opwarmen voorbij.
+export const volgendeOpwarm = (it) => (it.sets.some((s) => s.klaar) ? -1 : (it.opwarm || []).findIndex((s) => !s.klaar));
+
+// Hoeveel seconden een lopende training nog duurt: de opwarmsets en sets die open staan, de rust die nu loopt en de finisher.
 // Dezelfde aannames als trainingsduur. Een oefening van voor de laatst afgevinkte set (A.laatst) is overgeslagen
 // en telt niet mee, tot je er weer een set van afvinkt.
 export function resterend(A, exVan, nu = Date.now()) {
@@ -436,6 +453,7 @@ export function resterend(A, exVan, nu = Date.now()) {
     const open = it.sets.filter((s) => !s.klaar).length;
     if (!open) return;
     sec += open * (setDuur(it.doel, exVan(it.cur)) + it.doel.rust);
+    if (volgendeOpwarm(it) >= 0) sec += opwarmSec(it.opwarm.filter((s) => !s.klaar));
     laatsteRust = it.doel.rust;
   });
   if (sec) sec += Math.max(0, ((A.rust?.eind || 0) - nu) / 1000) - laatsteRust;

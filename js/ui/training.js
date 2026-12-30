@@ -21,7 +21,23 @@ export function nieuweTraining(ctx, dag, datum) {
       tips: false,
     };
   });
-  return { letter, plek, finisher, datum, items, licht: ctx.opties().licht, rust: null, start: Date.now() };
+  const A = { letter, plek, finisher, datum, items, licht: ctx.opties().licht, rust: null, start: Date.now() };
+  zetOpwarm(ctx, A);
+  return A;
+}
+
+// Opwarmsets staan apart van de gewone sets, bij de eerste stangoefening. Zo tellen ze nergens in mee.
+// Opnieuw bepalen na wisselen of lichter trainen, zolang je nog niet met de stang begonnen bent.
+function zetOpwarm(ctx, A) {
+  const { state, P } = ctx;
+  const stang = (id) => P.soortApparaat(state.data.ex[id]) === 'stang';
+  A.items.forEach((it) => { if (!stang(it.cur)) delete it.opwarm; });
+  if (A.items.some((it) => it.opwarm?.some((s) => s.klaar) || it.sets.some((s) => s.klaar && stang(s.ex)))) return;
+  A.items.forEach((it) => delete it.opwarm);
+  const eerste = A.items.find((it) => stang(it.cur));
+  if (!eerste || A.opwarmUit) return;
+  const sets = P.opwarmsets(state.data.ex[eerste.cur], eerste.sets[0].kg);
+  if (sets.length) eerste.opwarm = sets;
 }
 
 // De finisher na een training, met een oefening die op die plek kan.
@@ -90,6 +106,11 @@ export function training(el, ctx) {
   const totaal = () => A.items.reduce((n, it) => n + it.sets.length, 0);
   const klaar = () => A.items.reduce((n, it) => n + it.sets.filter((s) => s.klaar).length, 0);
   const volgendeSet = (it) => it.sets.findIndex((s) => !s.klaar);
+  // De set die nu aan de beurt is: eerst opwarmen, dan de gewone sets.
+  const nuSet = (it) => {
+    const w = P.volgendeOpwarm(it), n = volgendeSet(it);
+    return w >= 0 ? it.opwarm[w] : it.sets[n >= 0 ? n : it.sets.length - 1];
+  };
   let huidig = Math.max(0, A.items.findIndex((it) => volgendeSet(it) >= 0));
   if (A.items.every((it) => volgendeSet(it) < 0)) huidig = A.items.length;
 
@@ -104,7 +125,8 @@ export function training(el, ctx) {
     const alt = vervanger(it);
     const sec = P.inSeconden(e);
     const n = volgendeSet(it);
-    const s = it.sets[n >= 0 ? n : it.sets.length - 1];
+    const w = P.volgendeOpwarm(it);
+    const s = nuSet(it);
     const veilig = P.veiligheidsTip(e);
     const groot = e.lichaamsgewicht
       ? sec
@@ -112,7 +134,7 @@ export function training(el, ctx) {
         : `<b class="d woord">${zonderKg(e)}</b>`
       : `<b class="d">${P.kg(s.kg)}</b><span>kg</span>`;
     const stil3 = kanStilstand(it) ? ctx.stilstand(it.cur, plek) : 0;
-    const omhoog = v.omhoog && it.lichter !== it.cur
+    const omhoog = v.omhoog && w < 0 && it.lichter !== it.cur
       ? `<span class="chip">${e.lichaamsgewicht ? (sec ? '+5 s' : '+1') : '+' + P.kg(P.stapGrootte(e))}</span>`
       : '';
     const volgende = A.items[i + 1] ? `Hierna ${esc(ex(A.items[i + 1]).naam.toLowerCase())}` : 'Hierna afronden';
@@ -120,13 +142,16 @@ export function training(el, ctx) {
       <h2 class="d">${esc(e.naam)}</h2>
       <p class="meta">${i + 1} van ${A.items.length} · ${it.doel.sets} × ${P.bereik(it.doel)}${sec ? ' s' : ''}${it.doel.per ? ' ' + esc(it.doel.per) : ''} · rust ${P.tijd(it.doel.rust)}</p>
       <div class="last">${groot}${omhoog}</div>
-      <p class="vorige">${v.vorigeTekst ? `Vorige keer <b>${esc(v.vorigeTekst)}</b>. ` : ''}${it.lichter === it.cur ? 'Vandaag bewust lichter. De volgende keer ga je verder waar je was.' : esc(v.tekst)}</p>
+      <p class="vorige">${w >= 0 ? `Opwarmset ${w + 1} van ${it.opwarm.length}, ${it.opwarm[w].herh} keer. Telt niet mee. Daarna ${P.kg(it.sets[0].kg)} kg.` : `${v.vorigeTekst ? `Vorige keer <b>${esc(v.vorigeTekst)}</b>. ` : ''}${it.lichter === it.cur ? 'Vandaag bewust lichter. De volgende keer ga je verder waar je was.' : esc(v.tekst)}`}</p>
       ${stil3 >= P.STILSTAND ? `<button class="let stilstand press" data-act="stilstand">${icon('trend')}<span>${stil3} keer op rij geen vooruitgang</span>${icon('verder')}</button>` : ''}
       ${veilig ? `<p class="let veilig">${icon('schild')}${esc(veilig)}</p>` : ''}
-      <div class="bollen" role="list" aria-label="Sets">${it.sets
+      ${w >= 0 ? `<div class="opwarm"><span>Opwarmen</span>${it.opwarm
+        .map((x, j) => `<button class="bol${x.klaar ? ' klaar' : ''}${j === w ? ' nu' : ''}" data-opbol="${j}" aria-label="Opwarmset ${j + 1}, ${P.kg(x.kg)} kilo, ${x.herh} keer${x.klaar ? '. Tik om ongedaan te maken' : ''}">${x.klaar ? icon('check') : P.kg(x.kg)}</button>`)
+        .join('')}<button class="opwarm-uit press" data-act="opwarm-uit">Overslaan</button></div>` : ''}
+      <div class="bollen" role="list" aria-label="Sets"${w >= 0 ? ' hidden' : ''}>${it.sets
         .map(
           (x, j) =>
-            `<button class="bol${x.klaar ? ' klaar' : ''}${x.klaar && x.record ? ' rec' : ''}${j === n ? ' nu' : ''}" role="listitem" data-bol="${j}" aria-label="Set ${j + 1}${
+            `<button class="bol${x.klaar ? ' klaar' : ''}${x.klaar && x.record ? ' rec' : ''}${j === n && w < 0 ? ' nu' : ''}" role="listitem" data-bol="${j}" aria-label="Set ${j + 1}${
               x.klaar ? `: ${e.lichaamsgewicht ? '' : P.kg(x.kg) + ' kilo, '}${x.herh}${sec ? ' seconden' : ' keer'}. Tik om ongedaan te maken` : ''
             }">${x.klaar ? x.herh : j + 1}</button>`
         )
@@ -218,14 +243,15 @@ export function training(el, ctx) {
     const it = A.items[huidig];
     const e = ex(it);
     const n = volgendeSet(it);
-    const s = it.sets[n >= 0 ? n : it.sets.length - 1];
+    const w = P.volgendeOpwarm(it);
+    const s = nuSet(it);
     const sec = P.inSeconden(e);
     const gewicht = e.lichaamsgewicht
       ? `<div class="stap vast">${zonderKg(e)}</div>`
       : `<div class="stap"><button class="press" data-kg="-1" aria-label="Minder gewicht">${icon('min')}</button><output${P.kg(s.kg).length >= 5 ? ' class="lang"' : ''}>${P.kg(s.kg)}<small>kg</small></output><button class="press" data-kg="1" aria-label="Meer gewicht">${icon('plus')}</button></div>`;
     dockin.innerHTML = `${gewicht}
       <div class="stap"><button class="press" data-herh="-1" aria-label="${sec ? 'Minder seconden' : 'Minder herhalingen'}">${icon('min')}</button><output>${s.herh}<small>${sec ? 'sec' : 'herh.'}</small></output><button class="press" data-herh="1" aria-label="${sec ? 'Meer seconden' : 'Meer herhalingen'}">${icon('plus')}</button></div>
-      <button class="vink glass tint press" data-act="vink" aria-label="${n >= 0 ? `Set ${n + 1} klaar` : 'Alle sets klaar'}" ${n < 0 ? 'disabled' : ''}>${icon('check')}<i class="golf" id="golf"></i></button>`;
+      <button class="vink glass tint press" data-act="vink" aria-label="${w >= 0 ? `Opwarmset ${w + 1} klaar` : n >= 0 ? `Set ${n + 1} klaar` : 'Alle sets klaar'}" ${n < 0 ? 'disabled' : ''}>${icon('check')}<i class="golf" id="golf"></i></button>`;
     ctx.ghost(e.lichaamsgewicht ? (sec ? String(s.herh) : e.naam[0]) : P.kg(s.kg));
   }
 
@@ -235,11 +261,12 @@ export function training(el, ctx) {
     const e = ex(it);
     const n = volgendeSet(it);
     if (n < 0) return;
-    const s = it.sets[n];
+    const opw = P.volgendeOpwarm(it) >= 0;
+    const s = nuSet(it);
     if (soort === 'kg') {
       s.kg = Math.max(0, Math.round((s.kg + richting * P.stapGrootte(e)) * 100) / 100);
       // Volgende sets nemen het nieuwe gewicht over.
-      it.sets.forEach((x, j) => { if (j > n && !x.klaar) x.kg = s.kg; });
+      if (!opw) it.sets.forEach((x, j) => { if (j > n && !x.klaar) x.kg = s.kg; });
     } else {
       s.herh = Math.max(0, s.herh + richting * (P.inSeconden(e) ? 5 : 1));
     }
@@ -268,19 +295,22 @@ export function training(el, ctx) {
     stempels.forEach((x) => x.classList.add('knal'));
   }
 
-  function startRust(it, j, record = '') {
+  function startRust(it, j, record = '', opwarm = false) {
     const e = ex(it);
     const n = volgendeSet(it);
     const volgendeEx = A.items.slice(huidig + 1).find((x) => volgendeSet(x) >= 0);
-    const na =
-      n >= 0
+    const w = P.volgendeOpwarm(it);
+    const sec = opwarm ? it.opwarm[j].rust : it.doel.rust;
+    const na = w >= 0
+      ? `Hierna opwarmset ${w + 1} · ${P.kg(it.opwarm[w].kg)} kg × ${it.opwarm[w].herh}`
+      : n >= 0
         ? `Hierna set ${n + 1} · ${e.lichaamsgewicht ? '' : P.kg(it.sets[n].kg) + ' kg × '}${it.sets[n].herh}${P.inSeconden(e) ? ' s' : ''}`
         : volgendeEx
           ? `Hierna ${ex(volgendeEx).naam.toLowerCase()}`
           : 'Dat was de laatste set';
-    A.rust = { eind: Date.now() + it.doel.rust * 1000, duur: it.doel.rust * 1000, ex: huidig, na, record };
+    A.rust = { eind: Date.now() + sec * 1000, duur: sec * 1000, ex: huidig, na, record };
     toonRecord(record);
-    zet(rustEl, 'rustwat', `Rust na set ${j + 1} · ${e.naam.toLowerCase()}`);
+    zet(rustEl, 'rustwat', `Rust na ${opwarm ? 'opwarmset' : 'set'} ${j + 1} · ${e.naam.toLowerCase()}`);
     zet(rustEl, 'rustna', na);
     rustEl.classList.remove('klaar');
     ctx.opslag.actief();
@@ -419,7 +449,35 @@ export function training(el, ctx) {
       return;
     }
 
-    if (act === 'vink') {
+    if (b.dataset.opbol !== undefined) {
+      // Tik op een gedane opwarmset: ongedaan maken.
+      const s = A.items[i].opwarm[+b.dataset.opbol];
+      if (!s.klaar) return;
+      s.klaar = false;
+      tekenOefening(i);
+      if (i === huidig) tekenDock();
+      tekenEindtijd();
+      return ctx.opslag.actief();
+    }
+    if (act === 'opwarm-uit') {
+      A.opwarmUit = true;
+      delete A.items[i].opwarm;
+      tekenOefening(i);
+      if (i === huidig) tekenDock();
+      tekenEindtijd();
+      return ctx.opslag.actief();
+    }
+
+    if (act === 'vink' && P.volgendeOpwarm(A.items[huidig]) >= 0) {
+      const it = A.items[huidig];
+      const w = P.volgendeOpwarm(it);
+      it.opwarm[w].klaar = true;
+      A.laatst = huidig;
+      tekenOefening(huidig);
+      tekenBoven();
+      startRust(it, w, '', true);
+      setTimeout(tekenDock, 300);
+    } else if (act === 'vink') {
       const it = A.items[huidig];
       const j = volgendeSet(it);
       if (j < 0) return;
@@ -496,7 +554,8 @@ export function training(el, ctx) {
       while (it.sets.length < it.doel.sets) it.sets.push({ kg: v.kg, herh: v.herh, klaar: false });
       if (!it.sets.some((s) => s.klaar)) it.lichter = false;
     }
-    tekenOefening(i);
+    zetOpwarm(ctx, A);
+    A.items.forEach((_, k) => tekenOefening(k));
     if (i === huidig) tekenDock();
     ctx.toast(`Gewisseld naar ${nieuw.naam}`);
   }
@@ -532,6 +591,7 @@ export function training(el, ctx) {
         it.basis ||= { ...it.doel }; // zo komt bij wisselen het volle aantal sets terug
         it.doel = { ...it.doel, sets: l.sets };
         it.lichter = it.cur; // geldt voor deze oefening, ook als je halverwege wisselt
+        zetOpwarm(ctx, A);
         ctx.toast('Vandaag lichter');
       } else {
         // Terug naar de oefening waar hij voor in de plaats kwam: dan vervalt die eerdere wissel.

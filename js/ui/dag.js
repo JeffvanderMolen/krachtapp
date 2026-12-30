@@ -16,6 +16,15 @@ export function oefeningRijen(ctx, T) {
     .join('');
 }
 
+// Minuten opwarmen bij de eerste stangoefening, of 0.
+export function opwarmTijd(ctx, T) {
+  const { state, P } = ctx;
+  const o = T.lijst.find((x) => P.soortApparaat(state.data.ex[x.id]) === 'stang');
+  if (!o) return 0;
+  const ex = state.data.ex[o.id];
+  return P.opwarmMinuten(P.opwarmsets(ex, P.voorstel(ex, o, ctx.vorige(o.id, T.plek)).kg));
+}
+
 export function trainingMeta(ctx, T) {
   const plek = ctx.state.profiel.plekken.length > 1 ? `${ctx.R.PLEK[T.plek][0]} · ` : '';
   return `${plek}${esc(T.focus)} · ±\u00A0${T.duur}\u00A0min${T.finisher ? ' met finisher' : ''}`;

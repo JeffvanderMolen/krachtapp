@@ -3,7 +3,7 @@
 import { icon, esc } from './icons.js';
 import { zweef } from './nav.js';
 import { openBlad } from './blad.js';
-import { oefeningRijen, trainingMeta, volgendeTraining, dagBlad } from './dag.js';
+import { oefeningRijen, opwarmTijd, trainingMeta, volgendeTraining, dagBlad } from './dag.js';
 import { nieuweFinisher, nieuweTraining, openTrainingKaart, openTrainingActie, teLangOpen } from './training.js';
 
 const nl = (n, d = 1) => (Math.round(n * 10 ** d) / 10 ** d).toString().replace('.', ',');
@@ -225,10 +225,11 @@ export function vandaag(el, ctx) {
   const T = ctx.schema().dagen[sel];
   if (T) {
     const lijst = T.lijst;
+    const op = opwarmTijd(ctx, T);
     const sets = lijst.reduce((n, o) => n + o.sets, 0);
     const plek = state.profiel.plekken.length > 1 ? `${ctx.R.PLEK[T.plek][0]} · ` : '';
     titel = `<h1 class="d rise" style="animation-delay:.06s">Kracht <em>${item}</em></h1>
-      <p class="rise" style="animation-delay:.12s">${plek}${esc(T.focus)} · ${lijst.length} oefeningen · ${sets} sets · ±\u00A0${T.kracht}\u00A0min met rust${T.finisher ? ` · finisher ${T.duur - T.kracht}\u00A0min` : ''}</p>
+      <p class="rise" style="animation-delay:.12s">${plek}${esc(T.focus)} · ${lijst.length} oefeningen · ${sets} sets · ±\u00A0${T.kracht}\u00A0min met rust${op ? ` · opwarmen ${op}\u00A0min` : ''}${T.finisher ? ` · finisher ${T.duur - T.kracht}\u00A0min` : ''}</p>
       ${gedaan ? `<span class="chip rise">${icon('check')}Gedaan</span>` : state.deels.has(iso) ? `<span class="chip rise">Gedeeltelijk, ${state.deels.get(iso).sets} ${state.deels.get(iso).sets === 1 ? 'set' : 'sets'}</span>` : ''}${state.finishers.has(iso) ? ` <span class="chip rise">${icon('check')}Finisher</span>` : ''}
       <ol class="lijst rise" style="animation-delay:.18s">${oefeningRijen(ctx, T)}</ol>`;
     const bezig = state.actief && state.actief.letter === item && state.actief.datum === iso;
