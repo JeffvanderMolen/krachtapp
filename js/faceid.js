@@ -31,8 +31,10 @@ export async function maak(naam, zout) {
 }
 
 // Vraagt Face ID en geeft de geheime waarde (32 bytes), of null als het toestel die niet geeft.
-export async function open(id, zout) {
+// Met `signaal` (AbortSignal) is de vraag weer in te trekken.
+export async function open(id, zout, signaal) {
   const cred = await navigator.credentials.get({
+    signal: signaal,
     publicKey: {
       challenge: willekeurig(32),
       allowCredentials: [{ type: 'public-key', id, transports: ['internal'] }],

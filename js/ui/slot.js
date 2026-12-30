@@ -208,6 +208,8 @@ function toonCode(el, boven, code, terug) {
 
 /* ---------- inloggen ---------- */
 
+const ZELF = 'krachtapp-zelf-op-slot';
+
 // Toont het inlogscherm en is klaar zodra de gegevens open zijn. Geeft { beschadigd }.
 export async function inloggen(el) {
   const info = await DB.slotInfo();
@@ -222,12 +224,34 @@ export async function inloggen(el) {
         el.innerHTML = `<section class="slot"><div class="midden"><h1 class="d kop-k">Openen lukte niet</h1><p>${esc(err.message)} Je gegevens zijn niet veranderd. Sluit de app en open hem opnieuw.</p></div></section>`;
       }
     };
-    const metGezicht = () => {
-      const bezig = F.open(face.id, face.zout);
-      bezig.then(async (geheim) => {
-        if (!geheim) throw Object.assign(new Error(), { name: 'GeenGeheim' });
-        await open(await DB.metGezicht(geheim));
-      }).catch((err) => zeg(el, `${gezichtFout(err)} Je pincode werkt ook.`, true));
+    let lopend = null; // er kan maar één vraag om Face ID tegelijk lopen
+    const vraagGezicht = async () => {
+      lopend?.abort();
+      const deze = (lopend = new AbortController());
+      const geheim = await F.open(face.id, face.zout, deze.signal);
+      if (!geheim) throw Object.assign(new Error(), { name: 'GeenGeheim' });
+      const gegevens = await DB.metGezicht(geheim);
+      if (!deze.signal.aborted) await open(gegevens);
+    };
+    const metGezicht = () => vraagGezicht().catch((err) => err?.name !== 'AbortError' && zeg(el, `${gezichtFout(err)} Je pincode werkt ook.`, true));
+    // Bij het openen van de app meteen om Face ID vragen. Breek je af, of staat iOS het niet toe zonder tik,
+    // dan blijft het gewone scherm staan, zonder foutmelding.
+    const vanzelf = async () => {
+      const scherm = el.querySelector('.slot');
+      const nog = () => scherm.isConnected && !lopend;
+      while (document.hidden) await new Promise((r) => document.addEventListener('visibilitychange', r, { once: true }));
+      for (let i = 0; i < 20 && !document.hasFocus(); i++) await wacht(50);
+      for (let keer = 0; keer < 2 && nog(); keer++) {
+        const start = Date.now();
+        try {
+          return await vraagGezicht();
+        } catch (err) {
+          // Meteen geweigerd, dus nog niets in beeld geweest: één keer opnieuw als het scherm er rustig staat.
+          if (err?.name !== 'NotAllowedError' || Date.now() - start > 300) return;
+          lopend = null;
+          await wacht(500);
+        }
+      }
     };
     const begin = () => {
       el.innerHTML = `<section class="slot"><div class="midden">${stangHtml()}</div>
@@ -239,6 +263,7 @@ export async function inloggen(el) {
     };
     const account = '<button class="account" disabled>Inloggen met account<small>Komt later</small></button>';
     const pincode = () => {
+      lopend?.abort();
       el.innerHTML = `<section class="slot"><h1 class="d ${face ? 'kop-k' : ''}">${face ? 'Vul je pincode in' : 'Krachtapp'}</h1>
         <div class="midden">${stangHtml()}<p class="status" role="status">${face ? '' : 'Vul je pincode in.'}</p></div>${toetsen(!!face)}
         <div class="rij2"><button class="tekstknop" data-kwijt>Pincode vergeten</button></div>${face ? '' : account}</section>`;
@@ -272,8 +297,13 @@ export async function inloggen(el) {
       };
       form.code.focus({ preventScroll: true });
     };
-    if (face) begin();
-    else pincode();
+    // Na "Nu vergrendelen" niet vanzelf: dan zou de app meteen weer opengaan.
+    const zelfOpSlot = sessionStorage.getItem(ZELF);
+    sessionStorage.removeItem(ZELF);
+    if (face) {
+      begin();
+      if (!zelfOpSlot) vanzelf();
+    } else pincode();
   });
 }
 
@@ -398,9 +428,11 @@ export function schermVanNet() {
 }
 
 let bezig = false;
-export async function vergrendel() {
+// `zelf`: met de knop in de instellingen, niet door de tijd op de achtergrond.
+export async function vergrendel(zelf = false) {
   if (bezig) return;
   bezig = true;
+  if (zelf) sessionStorage.setItem(ZELF, '1');
   dek(true);
   sessionStorage.setItem(TERUG, location.hash.slice(1));
   await Promise.race([DB.rustig(), wacht(3000)]);
@@ -425,7 +457,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     wegSinds = Date.now();
     dek(true); // ook in het overzicht van apps is dan niets te lezen
-    timer = setTimeout(vergrendel, minuten * 60000);
+    timer = setTimeout(() => vergrendel(), minuten * 60000);
   } else if (wegSinds && Date.now() - wegSinds >= minuten * 60000) vergrendel();
   else if (!bezig) dek(false);
 });

@@ -290,7 +290,7 @@ export function instellingen(el, ctx) {
         slotKaart();
       } catch (err) { ctx.fout(err); }
     }));
-    k.querySelector('[data-nu]').onclick = vergrendel;
+    k.querySelector('[data-nu]').onclick = () => vergrendel(true);
     k.querySelector('[data-pin]').onclick = taak('pin');
     k.querySelector('[data-code]').onclick = taak('code');
   }
