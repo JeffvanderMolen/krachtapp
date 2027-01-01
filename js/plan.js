@@ -471,7 +471,40 @@ export function trainingsduur(lijst, exVan, letter) {
   return { kracht, finisher: fin, totaal: kracht + fin, sets };
 }
 
-// Opwarmsets voor de eerste stangoefening, afgeleid van het werkgewicht: leeg, de helft en driekwart, op 5 kg afgerond
+// De warming-up voor elke krachttraining: drie lichte oefeningen van één set, met de bewegingen van de training zelf.
+// Alles kan op één plek, met een licht paar dumbbells. Zonder dumbbells met eigen gewicht.
+const WARM = {
+  benen: ['goblet-squat', 'bw-squat'],
+  scharnier: ['rdl', 'glute-bridge'],
+  duwen: ['floor-press', 'pushup-kant'],
+  trekken: ['db-row-vrij', 'band-row'],
+};
+const warmGroep = { squat: 'benen', lunge: 'benen', scharnier: 'scharnier', duwen: 'duwen', trekken: 'trekken' };
+// lijst: de oefeningen van de training als [{ id, kg }]. Staat een oefening er zelf ook in, dan de helft van dat gewicht.
+export function warmingUp(data, profiel, plek, lijst) {
+  const groepen = new Set([...lijst.map((o) => warmGroep[data.ex[o.id].patroon]), ...Object.keys(WARM)].filter(Boolean));
+  const uit = [];
+  groepen.forEach((g) => {
+    if (uit.length === 3) return;
+    for (const id of WARM[g]) {
+      const ex = data.ex[id];
+      if (!magOefening(ex, profiel, plek)) continue;
+      const werk = lijst.find((o) => o.id === id)?.kg ?? startGewicht(ex);
+      const kg = ex.lichaamsgewicht ? 0 : Math.max(2, Math.floor(werk / 4) * 2);
+      if (!ex.lichaamsgewicht && kg >= werk) continue; // niet lichter dan de training zelf
+      uit.push({ ex: id, kg, herh: 10, rust: 30, klaar: false });
+      return;
+    }
+  });
+  if (uit.length) uit.at(-1).rust = 60;
+  return uit;
+}
+// De lichte oefening die nu aan de beurt is, of -1.
+export const volgendeWarming = (A) => (A.warming || []).findIndex((s) => !s.klaar);
+// Is er al een (opwarm)set van de training zelf afgevinkt? Dan is de warming-up voorbij.
+export const isBegonnen = (A) => A.items.some((it) => [...it.sets, ...(it.opwarm || [])].some((s) => s.klaar));
+
+// Opwarmsets voor de eerste stangoefening, na de warming-up. Afgeleid van het werkgewicht: leeg, de helft en driekwart, op 5 kg afgerond
 // zodat je weinig hoeft te laden. Wat te dicht op elkaar of op het werkgewicht ligt, valt weg.
 export function opwarmsets(ex, werkKg) {
   if (soortApparaat(ex) !== 'stang') return [];
@@ -488,7 +521,7 @@ export const opwarmMinuten = (sets) => Math.round(opwarmSec(sets) / 60);
 // De opwarmset die nu aan de beurt is, of -1. Zodra er een echte set is afgevinkt, is het opwarmen voorbij.
 export const volgendeOpwarm = (it) => (it.sets.some((s) => s.klaar) ? -1 : (it.opwarm || []).findIndex((s) => !s.klaar));
 
-// Hoeveel seconden een lopende training nog duurt: de opwarmsets en sets die open staan, de rust die nu loopt en de finisher.
+// Hoeveel seconden een lopende training nog duurt: de warming-up, de opwarmsets en sets die open staan, de rust die nu loopt en de finisher.
 // Dezelfde aannames als trainingsduur. Een oefening van voor de laatst afgevinkte set (A.laatst) is overgeslagen
 // en telt niet mee, tot je er weer een set van afvinkt.
 export function resterend(A, exVan, nu = Date.now()) {
@@ -501,6 +534,7 @@ export function resterend(A, exVan, nu = Date.now()) {
     if (volgendeOpwarm(it) >= 0) sec += opwarmSec(it.opwarm.filter((s) => !s.klaar));
     laatsteRust = it.doel.rust;
   });
+  if (sec && !isBegonnen(A)) sec += opwarmSec((A.warming || []).filter((s) => !s.klaar));
   if (sec) sec += Math.max(0, ((A.rust?.eind || 0) - nu) / 1000) - laatsteRust;
   return sec + ((A.finisher ?? heeftFinisher(A.letter)) ? FINISHER.klaarmaken + FINISHER.rondes * (FINISHER.werk + FINISHER.rust) : 0);
 }

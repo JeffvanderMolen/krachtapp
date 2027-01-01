@@ -1139,6 +1139,8 @@ body:not([data-scherm=home]):not([data-scherm=inlog]) .update{display:none}
 .r-balk{display:block;position:relative;height:10px;border-radius:10px;background:var(--line);margin-top:12px}
 .r-balk i{display:block;height:100%;border-radius:10px;background:var(--acc)}
 .r-balk u{position:absolute;top:-3px;bottom:-3px;width:3px;margin-left:-1px;border-radius:3px;background:var(--ink)}
+/* De warming-up in de oefeningenlijst van een dag */
+.lijst .warm small{display:block;margin-top:1px;font-size:var(--ts);font-weight:600;color:var(--mute)}
 /* Opwarmsets: in plaats van de gewone sets, met Overslaan erachter */
 .bollen[hidden]{display:none}
 .opwarm{display:flex;align-items:center;gap:10px;margin-top:16px;min-height:54px;flex-wrap:wrap}

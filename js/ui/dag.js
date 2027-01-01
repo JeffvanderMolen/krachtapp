@@ -6,7 +6,9 @@ import { openBlad } from './blad.js';
 // De oefeningen met sets, herhalingen en het voorgestelde gewicht.
 export function oefeningRijen(ctx, T) {
   const { state, P } = ctx;
-  return T.lijst
+  const warm = warmingVoor(ctx, T).map((s) => state.data.ex[s.ex].naam);
+  const eerst = `<li class="warm"><span>Warming-up<small>${esc(warm.join(', '))}</small></span><span>${warm.length} × 10 licht</span></li>`;
+  return eerst + T.lijst
     .map((o) => {
       const ex = state.data.ex[o.id];
       const v = P.voorstel(ex, o, ctx.vorige(o.id, T.plek));
@@ -16,13 +18,20 @@ export function oefeningRijen(ctx, T) {
     .join('');
 }
 
-// Minuten opwarmen bij de eerste stangoefening, of 0.
+// De lichte oefeningen waar deze training mee begint.
+export function warmingVoor(ctx, T) {
+  const { state, P } = ctx;
+  return P.warmingUp(state.data, state.profiel, T.plek, T.lijst.map((o) => ({ id: o.id, kg: P.voorstel(state.data.ex[o.id], o, ctx.vorige(o.id, T.plek)).kg })));
+}
+
+// Minuten opwarmen: de warming-up en de opwarmsets bij de eerste stangoefening.
 export function opwarmTijd(ctx, T) {
   const { state, P } = ctx;
   const o = T.lijst.find((x) => P.soortApparaat(state.data.ex[x.id]) === 'stang');
-  if (!o) return 0;
+  const warm = warmingVoor(ctx, T);
+  if (!o) return P.opwarmMinuten(warm);
   const ex = state.data.ex[o.id];
-  return P.opwarmMinuten(P.opwarmsets(ex, P.voorstel(ex, o, ctx.vorige(o.id, T.plek)).kg));
+  return P.opwarmMinuten([...warm, ...P.opwarmsets(ex, P.voorstel(ex, o, ctx.vorige(o.id, T.plek)).kg)]);
 }
 
 export function trainingMeta(ctx, T) {

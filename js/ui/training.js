@@ -22,8 +22,17 @@ export function nieuweTraining(ctx, dag, datum) {
     };
   });
   const A = { letter, plek, finisher, datum, items, licht: ctx.opties().licht, rust: null, start: Date.now() };
+  zetWarming(ctx, A);
   zetOpwarm(ctx, A);
   return A;
+}
+
+// Elke krachttraining begint met de warming-up. Een training van voor deze versie krijgt hem ook, als er nog niets is afgevinkt.
+// Hij staat apart, wordt niet gelogd en telt nergens mee.
+function zetWarming(ctx, A) {
+  const { state, P } = ctx;
+  if (A.warming || P.isBegonnen(A)) return;
+  A.warming = P.warmingUp(state.data, state.profiel, A.plek || 'werk', A.items.map((it) => ({ id: it.cur, kg: it.sets[0].kg })));
 }
 
 // Opwarmsets staan apart van de gewone sets, bij de eerste stangoefening. Zo tellen ze nergens in mee.
@@ -97,6 +106,10 @@ export function training(el, ctx) {
   const { state, P, E } = ctx;
   const A = state.actief;
   const D = state.data;
+  if (!A.warming) {
+    zetWarming(ctx, A);
+    if (A.warming) ctx.opslag.actief();
+  }
   const zonderKg = (e) => (e.nodig.includes('band') ? 'Met band' : 'Eigen gewicht');
   // Een training van voor het profiel heeft nog geen plek: dat was altijd de sportschool.
   const plek = A.plek || 'werk';
@@ -113,11 +126,42 @@ export function training(el, ctx) {
   };
   let huidig = Math.max(0, A.items.findIndex((it) => volgendeSet(it) >= 0));
   if (A.items.every((it) => volgendeSet(it) < 0)) huidig = A.items.length;
+  // De warming-up is het scherm voor de eerste oefening, met nummer -1.
+  if (!P.isBegonnen(A) && P.volgendeWarming(A) >= 0) huidig = -1;
+  // Na de laatste blijft die staan.
+  const nuWarm = () => A.warming.find((s) => !s.klaar) || A.warming.at(-1);
+  let warmTips = false;
 
   /* ---------- html ---------- */
 
   // Alleen voor je aan de oefening begint, en niet in de lichte week of bij een lichtere keer.
   const kanStilstand = (it) => !A.licht && !it.lichter && !it.sets.some((s) => s.klaar);
+
+  function warmingHtml() {
+    const w = P.volgendeWarming(A);
+    const s = nuWarm();
+    const e = D.ex[s.ex];
+    const na = A.warming[w + 1];
+    return `<div class="wrap">
+      <h2 class="d">${esc(e.naam)}</h2>
+      <p class="meta">Warming-up · ${A.warming.indexOf(s) + 1} van ${A.warming.length} · rust ${P.tijd(s.rust)}</p>
+      <div class="last">${e.lichaamsgewicht ? `<b class="d woord">${zonderKg(e)}</b>` : `<b class="d">${P.kg(s.kg)}</b><span>kg</span>`}</div>
+      <p class="vorige">${w < 0 ? 'Je bent warm. Door naar de eerste oefening.' : `${s.herh} keer, licht en rustig. Het mag niet zwaar voelen. Telt niet mee.`}</p>
+      <div class="opwarm">${A.warming
+        .map((x, j) => `<button class="bol${x.klaar ? ' klaar' : ''}${j === w ? ' nu' : ''}" data-warmbol="${j}" aria-label="${esc(D.ex[x.ex].naam)}, ${x.herh} keer${x.klaar ? '. Tik om ongedaan te maken' : ''}">${x.klaar ? icon('check') : j + 1}</button>`)
+        .join('')}${w >= 0 ? '<button class="opwarm-uit press" data-act="warming-uit">Overslaan</button>' : ''}</div>
+      <div class="links">
+        <a class="glass press" href="${esc(P.videoLink(e))}" target="_blank" rel="noopener">${icon('film')}Filmpje</a>
+        <button class="glass press" data-act="tips" aria-expanded="${warmTips}">${icon('lijst')}Tips</button>
+      </div>
+      ${warmTips ? `<ul class="tips">${e.tips.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
+      <div class="ex-nav">
+        <button class="circle press" aria-label="Vorige oefening" disabled>${icon('terug')}</button>
+        <p>Hierna ${esc((w >= 0 && na ? D.ex[na.ex] : ex(A.items[0])).naam.toLowerCase())}</p>
+        <button class="circle press" data-naar="0" aria-label="Naar de eerste oefening">${icon('verder')}</button>
+      </div>
+    </div>`;
+  }
 
   function oefeningHtml(it, i) {
     const e = ex(it);
@@ -164,7 +208,7 @@ export function training(el, ctx) {
       </div>
       ${it.tips ? `<ul class="tips">${e.tips.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
       <div class="ex-nav">
-        <button class="circle press" data-naar="${i - 1}" aria-label="Vorige oefening"${i === 0 ? ' disabled' : ''}>${icon('terug')}</button>
+        <button class="circle press" data-naar="${i - 1}" aria-label="${i ? 'Vorige oefening' : 'Naar de warming-up'}"${i === 0 && !A.warming?.length ? ' disabled' : ''}>${icon('terug')}</button>
         <p>${volgende}</p>
         <button class="circle press" data-naar="${i + 1}" aria-label="${A.items[i + 1] ? 'Volgende oefening' : 'Naar afronden'}">${icon('verder')}</button>
       </div>
@@ -189,6 +233,7 @@ export function training(el, ctx) {
       <button class="circle glass press" data-act="lijst" aria-label="Alle oefeningen">${icon('lijst')}</button>
     </div></div>
     <div class="reel" id="reel">
+      ${A.warming?.length ? `<article class="ex" data-ex="-1" aria-label="Warming-up">${warmingHtml()}</article>` : ''}
       ${A.items.map((it, i) => `<article class="ex" data-ex="${i}" aria-label="${esc(ex(it).naam)}">${oefeningHtml(it, i)}</article>`).join('')}
       <article class="ex eind" data-ex="${A.items.length}" aria-label="Afronden">${eindHtml()}</article>
     </div>
@@ -216,7 +261,7 @@ export function training(el, ctx) {
   function tekenOefening(i) {
     const art = reel.querySelector(`[data-ex="${i}"]`);
     if (!art) return;
-    art.innerHTML = i < A.items.length ? oefeningHtml(A.items[i], i) : eindHtml();
+    art.innerHTML = i < 0 ? warmingHtml() : i < A.items.length ? oefeningHtml(A.items[i], i) : eindHtml();
   }
 
   function tekenBoven() {
@@ -241,18 +286,19 @@ export function training(el, ctx) {
       return;
     }
     dock.classList.remove('weg');
+    const warm = huidig < 0;
     const it = A.items[huidig];
-    const e = ex(it);
-    const n = volgendeSet(it);
-    const w = P.volgendeOpwarm(it);
-    const s = nuSet(it);
+    const s = warm ? nuWarm() : nuSet(it);
+    const e = warm ? D.ex[s.ex] : ex(it);
+    const n = warm ? P.volgendeWarming(A) : volgendeSet(it);
+    const w = warm ? -1 : P.volgendeOpwarm(it);
     const sec = P.inSeconden(e);
     const gewicht = e.lichaamsgewicht
       ? `<div class="stap vast">${zonderKg(e)}</div>`
       : `<div class="stap"><button class="press" data-kg="-1" aria-label="Minder gewicht">${icon('min')}</button><output${P.kg(s.kg).length >= 5 ? ' class="lang"' : ''}>${P.kg(s.kg)}<small>kg</small></output><button class="press" data-kg="1" aria-label="Meer gewicht">${icon('plus')}</button></div>`;
     dockin.innerHTML = `${gewicht}
       <div class="stap"><button class="press" data-herh="-1" aria-label="${sec ? 'Minder seconden' : 'Minder herhalingen'}">${icon('min')}</button><output>${s.herh}<small>${sec ? 'sec' : 'herh.'}</small></output><button class="press" data-herh="1" aria-label="${sec ? 'Meer seconden' : 'Meer herhalingen'}">${icon('plus')}</button></div>
-      <button class="vink glass tint press" data-act="vink" aria-label="${w >= 0 ? `Opwarmset ${w + 1} klaar` : n >= 0 ? `Set ${n + 1} klaar` : 'Alle sets klaar'}" ${n < 0 ? 'disabled' : ''}>${icon('check')}<i class="golf" id="golf"></i></button>`;
+      <button class="vink glass tint press" data-act="vink" aria-label="${warm ? `${esc(e.naam)} klaar` : w >= 0 ? `Opwarmset ${w + 1} klaar` : n >= 0 ? `Set ${n + 1} klaar` : 'Alle sets klaar'}" ${n < 0 ? 'disabled' : ''}>${icon('check')}<i class="golf" id="golf"></i></button>`;
     ctx.ghost(e.lichaamsgewicht ? (sec ? String(s.herh) : e.naam[0]) : P.kg(s.kg));
   }
 
@@ -272,12 +318,13 @@ export function training(el, ctx) {
   };
 
   function wijzig(soort, richting) {
+    const warm = huidig < 0;
     const it = A.items[huidig];
-    const e = ex(it);
-    const n = volgendeSet(it);
+    const n = warm ? P.volgendeWarming(A) : volgendeSet(it);
     if (n < 0) return;
-    const opw = P.volgendeOpwarm(it) >= 0;
-    const s = nuSet(it);
+    const opw = warm || P.volgendeOpwarm(it) >= 0;
+    const s = warm ? A.warming[n] : nuSet(it);
+    const e = warm ? D.ex[s.ex] : ex(it);
     if (soort === 'kg') {
       s.kg = P.stapVerder(e, s.kg, richting);
       // Volgende sets nemen het nieuwe gewicht over.
@@ -325,9 +372,22 @@ export function training(el, ctx) {
         : volgendeEx
           ? `Hierna ${ex(volgendeEx).naam.toLowerCase()}${schijfKort(ex(volgendeEx), nuSet(volgendeEx).kg)}`
           : 'Dat was de laatste set';
+    beginRust(sec, `Rust na ${opwarm ? 'opwarmset' : 'set'} ${j + 1} · ${e.naam.toLowerCase()}`, na, record);
+  }
+
+  // Rust na een oefening van de warming-up.
+  function warmRust(s) {
+    const na = A.warming[P.volgendeWarming(A)];
+    const eerste = A.items[0];
+    beginRust(s.rust, `Warming-up · ${D.ex[s.ex].naam.toLowerCase()}`, na
+      ? `Hierna ${D.ex[na.ex].naam.toLowerCase()}${na.kg ? ` · ${P.kg(na.kg)} kg` : ''} × ${na.herh}`
+      : `Hierna ${ex(eerste).naam.toLowerCase()}${schijfKort(ex(eerste), nuSet(eerste).kg)}`);
+  }
+
+  function beginRust(sec, wat, na, record = '') {
     A.rust = { eind: Date.now() + sec * 1000, duur: sec * 1000, ex: huidig, na, record };
     toonRecord(record);
-    zet(rustEl, 'rustwat', `Rust na ${opwarm ? 'opwarmset' : 'set'} ${j + 1} · ${e.naam.toLowerCase()}`);
+    zet(rustEl, 'rustwat', wat);
     zet(rustEl, 'rustna', na);
     rustEl.classList.remove('klaar');
     ctx.opslag.actief();
@@ -362,7 +422,7 @@ export function training(el, ctx) {
     inkt();
     ctx.opslag.actief();
     // Oefening af? Dan door naar de volgende.
-    if (r && volgendeSet(A.items[r.ex]) < 0) naarOefening(r.ex + 1);
+    if (r && (r.ex < 0 ? P.volgendeWarming(A) : volgendeSet(A.items[r.ex])) < 0) naarOefening(r.ex + 1);
   }
 
   let eindTimer = null;
@@ -420,6 +480,7 @@ export function training(el, ctx) {
     ctx.laag.innerHTML = `<div class="blad-bg" data-act="dicht"></div>
       <div class="blad" role="dialog" aria-label="Oefeningen">
         <h2 class="d">Kracht ${A.letter}</h2>
+        ${A.warming?.length ? `<button class="rij-b press" data-ga="-1" aria-current="${huidig < 0}">Warming-up<span>${A.warming.filter((s) => s.klaar).length}/${A.warming.length}</span></button>` : ''}
         ${A.items
           .map((it, i) => {
             const k = it.sets.filter((s) => s.klaar).length;
@@ -466,6 +527,26 @@ export function training(el, ctx) {
       return;
     }
 
+    if (b.dataset.warmbol !== undefined) {
+      const s = A.warming[+b.dataset.warmbol];
+      if (!s.klaar) return;
+      s.klaar = false;
+      tekenOefening(-1);
+      if (huidig < 0) tekenDock();
+      tekenEindtijd();
+      return ctx.opslag.actief();
+    }
+    if (act === 'warming-uit') {
+      A.warming = []; // leeg blijft leeg: hij komt deze training niet terug
+      reel.querySelector('[data-ex="-1"]').remove();
+      reel.scrollLeft = 0;
+      huidig = 0;
+      tekenOefening(0);
+      tekenDock();
+      tekenEindtijd();
+      return ctx.opslag.actief();
+    }
+
     if (b.dataset.opbol !== undefined) {
       // Tik op een gedane opwarmset: ongedaan maken.
       const s = A.items[i].opwarm[+b.dataset.opbol];
@@ -485,7 +566,16 @@ export function training(el, ctx) {
       return ctx.opslag.actief();
     }
 
-    if (act === 'vink' && P.volgendeOpwarm(A.items[huidig]) >= 0) {
+    if (act === 'vink' && huidig < 0) {
+      const s = A.warming[P.volgendeWarming(A)];
+      if (!s) return;
+      s.klaar = true;
+      warmTips = false;
+      tekenOefening(-1);
+      warmRust(s);
+      tekenEindtijd();
+      setTimeout(tekenDock, 300);
+    } else if (act === 'vink' && P.volgendeOpwarm(A.items[huidig]) >= 0) {
       const it = A.items[huidig];
       const w = P.volgendeOpwarm(it);
       it.opwarm[w].klaar = true;
@@ -533,7 +623,8 @@ export function training(el, ctx) {
       eindTimer = null;
       stopRust();
     } else if (act === 'tips') {
-      A.items[i].tips = !A.items[i].tips;
+      if (i < 0) warmTips = !warmTips;
+      else A.items[i].tips = !A.items[i].tips;
       tekenOefening(i);
     } else if (act === 'stilstand') {
       toonStilstand(i);
@@ -724,7 +815,7 @@ export function training(el, ctx) {
 
   tekenBoven();
   tekenDock();
-  if (huidig > 0) {
+  if (huidig >= 0) {
     const art = reel.querySelector(`[data-ex="${huidig}"]`);
     if (art) reel.scrollLeft = art.offsetLeft;
   }
