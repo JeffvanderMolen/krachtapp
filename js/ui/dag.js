@@ -1,7 +1,8 @@
 // Een training bekijken zonder hem te starten: de oefeningenlijst en het blad van één dag, met "Vandaag doen".
-// Gebruikt door Week en Vandaag.
+// Gebruikt door Home, Week en Vandaag.
 import { icon, esc } from './icons.js';
 import { openBlad } from './blad.js';
+import { loopBlad } from './vandaag.js';
 
 // De oefeningen met sets, herhalingen en het voorgestelde gewicht.
 export function oefeningRijen(ctx, T) {
@@ -79,15 +80,17 @@ export function dagBlad(ctx, dag) {
   const klaar = T ? state.gedaan.has(iso) : !!loop;
   // Vandaag al getraind of gelopen, of een training die nog loopt: dan valt er niets te ruilen.
   const vandaagKlaar = state.gedaan.has(vandaagIso) || (P.isLoop(state.week[vi]) && !!P.loopVan(state.looplog, vandaagIso));
-  const kan = dag !== vi && !klaar && !vandaagKlaar && !state.actief;
+  const rust = x === 'rust';
+  const kan = dag !== vi && !rust && !klaar && !vandaagKlaar && !state.actief;
   const naam = P.DAGNAMEN[dag];
-  const reden = dag === vi || klaar ? '' : state.actief ? 'Rond eerst de training af die nog loopt.' : vandaagKlaar ? 'Vandaag heb je al getraind of gelopen.' : '';
+  const reden = dag === vi || rust || klaar ? '' : state.actief ? 'Rond eerst de training af die nog loopt.' : vandaagKlaar ? 'Vandaag heb je al getraind of gelopen.' : '';
   const { blad, sluit } = openBlad(
     ctx,
     `<h2 class="d">${P.label(x)}</h2>
-     <p class="blad-tekst">${naam[0].toUpperCase()}${naam.slice(1)}${dag === vi ? ', vandaag' : ''}${klaar ? ', gedaan' : ''}. ${T ? trainingMeta(ctx, T) : x === 'run-lang' ? 'Je langste loop van de week, in een tempo waarin je nog kunt praten.' : 'Rustig tempo voor herstel en conditie.'}</p>
+     <p class="blad-tekst">${naam[0].toUpperCase()}${naam.slice(1)}${dag === vi ? ', vandaag' : ''}${klaar ? ', gedaan' : ''}. ${T ? trainingMeta(ctx, T) : rust ? 'Herstel is ook training. Wandelen of fietsen telt mee.' : x === 'run-lang' ? 'Je langste loop van de week, in een tempo waarin je nog kunt praten.' : 'Rustig tempo voor herstel en conditie.'}</p>
      <div class="rol">${T ? `<ol class="lijst">${oefeningRijen(ctx, T)}</ol>` : ''}
      ${(kan ? gevolg(ctx, dag, vi) : reden ? [reden] : []).map((t) => `<p class="let">${icon('let')}<span>${t}</span></p>`).join('')}</div>
+     ${loop || (P.isLoop(x) && dag < vi) ? `<button class="knop vlak press" data-loop>${loop ? 'Loop aanpassen' : 'Loop invullen'}</button>` : ''}
      <div class="blad-knoppen"><button class="knop vlak press" data-sluit>Sluiten</button>${
        kan ? '<button class="knop glass tint press" data-doen>Vandaag doen</button>' : dag === vi ? '<button class="knop glass tint press" data-open>Naar vandaag</button>' : ''
      }</div>`,
@@ -96,6 +99,7 @@ export function dagBlad(ctx, dag) {
   blad.classList.add('dag-blad');
   blad.querySelector('[data-sluit]').onclick = sluit;
   blad.querySelector('[data-open]')?.addEventListener('click', () => { sluit(); ctx.go('vandaag'); });
+  blad.querySelector('[data-loop]')?.addEventListener('click', () => loopBlad(ctx, iso, x));
   blad.querySelector('[data-doen]')?.addEventListener('click', async (e) => {
     e.currentTarget.disabled = true;
     const was = state.week, wasAf = state.weekAf, wasKeuzes = state.weekKeuzes;

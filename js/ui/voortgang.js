@@ -4,6 +4,7 @@ import { icon, esc } from './icons.js';
 import { alleBlokken, blokPeriode } from './blok.js';
 import { zweef } from './nav.js';
 import { meetBlad } from './vandaag.js';
+import { openBlad } from './blad.js';
 import * as V from '../voortgang.js';
 
 const nl = (n, d = 1) => (Math.round(n * 10 ** d) / 10 ** d).toString().replace('.', ',');
@@ -93,6 +94,62 @@ function staven(reeks, { titel, eenheid, d = 0, lijnOp = null }) {
 
 const kaart = (titel, inhoud, vertraging) => `<section class="kaart vg rise" style="animation-delay:${vertraging}s"><h2>${titel}</h2>${inhoud}</section>`;
 
+const meetKnop = (veld, tekst) => `<button class="knop vlak press" data-meet="${veld}">${tekst}</button>`;
+
+/* ---------- spel: level, Ritme en de punten van deze week ---------- */
+
+const heel = (n) => n.toLocaleString('nl-NL');
+const een = (n) => n.toFixed(1).replace('.', ',');
+
+function ritmeRing(waarde, plan) {
+  const r = 34, o = 2 * Math.PI * r;
+  return `<svg class="ritme-ring" viewBox="0 0 76 76" aria-hidden="true"><circle cx="38" cy="38" r="${r}" stroke-width="8"/>
+    ${waarde ? `<circle class="deel" cx="38" cy="38" r="${r}" stroke-width="8" stroke-dasharray="${(o * Math.min(1, waarde / plan)).toFixed(1)} ${o.toFixed(1)}" transform="rotate(-90 38 38)"/>` : ''}
+    <text x="38" y="47" text-anchor="middle">${waarde ? een(waarde) : '–'}</text></svg>`;
+}
+
+// Een halterstang met tien schijven, die zich vult tot het volgende level.
+function halter(deel, level) {
+  const h = [34, 46, 58, 70, 82, 82, 70, 58, 46, 34];
+  const schijf = h.map((x, i) => `<rect x="${(i < 5 ? 18 : 178) + (i % 5) * 26}" y="${45 - x / 2}" width="20" height="${x}" rx="5"/>`).join('');
+  return `<svg class="halter" viewBox="0 0 326 90" role="img" aria-label="${Math.round(deel * 100)} procent op weg naar level ${level + 1}">
+    <clipPath id="knip"><rect class="knip" x="0" y="0" width="326" height="90" style="--deel:0" data-deel="${deel.toFixed(3)}"/></clipPath>
+    <rect class="as" x="0" y="42" width="326" height="6" rx="3"/><g class="open">${schijf}</g><g class="dicht" clip-path="url(#knip)">${schijf}</g></svg>`;
+}
+
+const LOOP_NAAM = { lang: 'Lange loop', rustig: 'Rustige loop' };
+const wat = ({ delen }) => delen
+  .map((d, i) => (d.soort === 'kracht' ? `Kracht ${d.wat}` : d.soort === 'loop' ? LOOP_NAAM[d.wat] || 'Loop' : d.soort === 'rust' ? 'Rustdag' : i ? 'finisher' : 'Finisher'))
+  .join(', ').replace(/, ([^,]*)$/, ' en $1');
+
+function spelKaart({ state, P, G }) {
+  const nu = new Date();
+  const { punten, level, dagen } = state.spel;
+  const ritme = G.ritme(state.log, state.looplog, P.isoDatum(nu));
+  if (ritme == null) return kaart('Level en Ritme', '<p class="grafiek-leeg">Na je eerste training of loop staan hier je punten en je Ritme.</p>', 0.04);
+  const plan = P.weekUitProfiel(state.profiel).filter((x) => x !== 'rust').length;
+  const week = G.weekPunten(dagen, nu);
+  return `<section class="kaart vg spel rise" style="animation-delay:.04s" aria-label="Level en Ritme">
+    <div class="vg-kop"><b class="d"><small>Level</small>${level}</b><span>${heel(punten)} punten</span></div>
+    ${halter(G.deelNaarVolgend(punten, level), level)}
+    <p class="klein">Nog ${heel(G.vanaf(level + 1) - punten)} punten tot level ${level + 1}.</p>
+    <button class="ritme-rij press" data-uitleg>${ritmeRing(ritme, plan)}<span><b>Ritme</b><small>${ritme ? `${een(ritme)} actieve dagen per week, gemiddeld over 28 dagen. Je plan is ${plan}.` : 'Begint weer te tellen bij je volgende training of loop.'}</small></span>${icon('verder')}</button>
+    ${week.length ? `<h3>Punten deze week</h3><ul class="punten">${week.map((d) => `<li><span><small>${P.DAGEN[P.dagIndex(datumVan(d.datum))]}</small>${wat(d)}</span><b>${heel(d.punten)}</b></li>`).join('')}</ul>` : ''}
+  </section>`;
+}
+
+function spelUitleg(ctx) {
+  const { blad, sluit } = openBlad(ctx, `<h2 class="d">Zo werkt het</h2><dl class="rol">
+    <dt>Ritme</dt><dd>Op hoeveel dagen per week je gemiddeld trainde of liep, in de laatste 28 dagen. Sla je een week over, dan zakt het, en het loopt weer op zodra je verdergaat. Het valt nooit ineens terug naar nul.</dd>
+    <dt>Punten</dt><dd>Voor elke krachttraining en loop, naar hoe zwaar en hoe lang die is. Een geplande rustdag na een training geeft ${ctx.G.RUST.punten} punten, tot twee keer per week, want rust hoort bij trainen.</dd>
+    <dt>Level</dt><dd>Gaat omhoog met je punten en daalt nooit.</dd></dl>
+    <div class="blad-knoppen"><button class="knop vol press" data-dichtdoen>Sluiten</button></div>`, 'Uitleg van Ritme, punten en level');
+  blad.classList.add('uitlegblad');
+  const k = blad.querySelector('[data-dichtdoen]');
+  k.onclick = sluit;
+  k.focus({ preventScroll: true });
+}
+
 export function voortgang(el, ctx) {
   const { state, P } = ctx;
   // Nog niets gelogd: één uitnodiging in plaats van zes lege grafieken.
@@ -129,30 +186,29 @@ export function voortgang(el, ctx) {
   const tailleKaart = kaart(
     'Taille',
     taille.some((r) => r.waarde != null)
-      ? kop(taille, 'cm', 1, 'Op maandag gemeten, op navelhoogte.') + lijn(taille, { titel: 'Taille per week', eenheid: 'cm' })
-      : '<p class="grafiek-leeg">Nog geen taille gemeten. Doe dat op maandagochtend via Vandaag.</p>',
+      ? kop(taille, 'cm', 1, 'Op maandag gemeten, op navelhoogte.') + lijn(taille, { titel: 'Taille per week', eenheid: 'cm' }) + meetKnop('taille', 'Meten')
+      : '<p class="grafiek-leeg">Nog geen taille gemeten. Doe dat op maandagochtend, nuchter.</p>' + meetKnop('taille', 'Meten'),
     0.06
   );
   const gewichtKaart = kaart(
     'Gewicht',
     gewicht.some((r) => r.waarde != null)
-      ? kop(gewicht, 'kg', 1, 'Weekgemiddelde van je metingen.') + lijn(gewicht, { titel: 'Gewicht, weekgemiddelde', eenheid: 'kg' })
-      : '<p class="grafiek-leeg">Nog niet gewogen. Weeg je 3 keer per week via Vandaag.</p>',
+      ? kop(gewicht, 'kg', 1, 'Weekgemiddelde van je metingen.') + lijn(gewicht, { titel: 'Gewicht, weekgemiddelde', eenheid: 'kg' }) + meetKnop('gewicht', 'Wegen')
+      : '<p class="grafiek-leeg">Nog niet gewogen. Weeg je 3 keer per week.</p>' + meetKnop('gewicht', 'Wegen'),
     0.1
   );
 
-  // Krachttraining en reeks
+  // Krachttraining
   const perWeek = V.trainingenPerWeek(state.log, wk);
-  const minimum = Math.min(V.REEKS_MINIMUM, state.profiel.dagen.length);
-  const reeks = V.trainingsreeks(perWeek, minimum);
+  const plan = state.profiel.dagen.length;
   const totaal = perWeek.reduce((a, r) => a + r.waarde, 0);
   const krachtKaart = kaart(
     'Krachttraining',
     !totaal
-      ? '<p class="grafiek-leeg">Nog geen training afgerond. Na je eerste training zie je hier je trainingen per week en je reeks.</p>'
-      : `<div class="vg-kop"><b class="d">${reeks}<small>${reeks === 1 ? 'week' : 'weken'} op rij</small></b></div>
-     <p class="klein">Met minstens ${minimum} ${minimum === 1 ? 'training' : 'trainingen'} per week. ${totaal} ${totaal === 1 ? 'training' : 'trainingen'} in 12 weken.</p>
-     ${staven(perWeek, { titel: 'Krachttrainingen per week', eenheid: 'trainingen', lijnOp: minimum })}`,
+      ? '<p class="grafiek-leeg">Nog geen training afgerond. Na je eerste training zie je hier je trainingen per week.</p>'
+      : `<div class="vg-kop"><b class="d">${perWeek.at(-1).waarde}<small>van ${plan} deze week</small></b></div>
+     <p class="klein">${totaal} ${totaal === 1 ? 'training' : 'trainingen'} in 12 weken.</p>
+     ${staven(perWeek, { titel: 'Krachttrainingen per week', eenheid: 'trainingen', lijnOp: plan })}`,
     0.14
   );
 
@@ -214,15 +270,23 @@ export function voortgang(el, ctx) {
     0.16
   );
 
-  ctx.ghost(String(reeks));
+  ctx.ghost(state.spelAan && state.spel.level ? String(state.spel.level) : '');
   el.innerHTML = `<section class="scherm voortgang"><div class="wrap">
     <h1 class="d rise">Voortgang</h1>
     <p class="ondertitel rise" style="animation-delay:.03s">De laatste 12 weken. Tik op een grafiek voor de waarde van een week.</p>
-    ${tailleKaart}${gewichtKaart}${krachtKaart}${blokKaart}${loopKaart}${setsKaart}${besteKaart}
+    ${state.spelAan ? spelKaart(ctx) : ''}<div id="taille">${tailleKaart}</div>${gewichtKaart}${krachtKaart}${blokKaart}${loopKaart}${setsKaart}${besteKaart}
   </div></section>${zweef('voortgang')}`;
+  // De stang vult zich als de kaart in beeld komt.
+  requestAnimationFrame(() => requestAnimationFrame(() => el.querySelectorAll('.knip').forEach((x) => x.style.setProperty('--deel', x.dataset.deel))));
+  // Vanaf de regel Taille op Home: meteen naar die kaart.
+  if (state.naarTaille) el.querySelector('#taille').scrollIntoView();
+  state.naarTaille = false;
 
   // Aantikken: de hele grafiek is het raakvlak; de dichtstbijzijnde week met een waarde wordt gekozen.
   el.onclick = (e) => {
+    if (e.target.closest('[data-uitleg]')) return spelUitleg(ctx);
+    const meten = e.target.closest('[data-meet]');
+    if (meten) return meetBlad(ctx, P.isoDatum(new Date()), meten.dataset.meet);
     const rapport = e.target.closest('[data-rapport]');
     if (rapport) {
       state.blokOpen = rapport.dataset.rapport;

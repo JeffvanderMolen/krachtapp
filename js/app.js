@@ -6,6 +6,7 @@ import { zetSprite } from './ui/icons.js';
 import { vandaag } from './ui/vandaag.js';
 import { home } from './ui/home.js';
 import * as H from './home-indeling.js';
+import * as G from './spel.js';
 import { week } from './ui/week.js';
 import { training } from './ui/training.js';
 import * as R from './profiel.js';
@@ -65,6 +66,9 @@ const state = {
   menuWeek: '', // getoonde week op het scherm Weekmenu, leeg is deze week
   slot: '', // het slot op de gegevens: niet (kan hier niet), geen of open
   slotTaak: '', // wat het scherm Slot doet: instellen, pin, face of code
+  spelAan: true, // punten, level en Ritme tonen
+  spelRecords: [], // wat er in de store `spel` staat
+  spel: { dagen: [], punten: 0, level: 0 }, // zie js/spel.js
   looplog: [], // {id, datum, soort (rustig of lang), km, minuten, tijdstempel}
 };
 
@@ -153,6 +157,28 @@ function pasEtenToe() {
 /* ---------- opslag ---------- */
 
 const opslag = {
+  // Rekent punten en level opnieuw uit de logs en bewaart alleen wat veranderde. Geeft { punten, level } die erbij kwamen.
+  async spel() {
+    if (!state.spelAan) return { punten: 0, level: 0 };
+    const was = state.spel;
+    const nu = { week: state.weekVan, dagen: state.week, af: state.weekAf, keuzes: state.weekKeuzes };
+    const nieuw = G.stand({
+      log: state.log, looplog: state.looplog, ex: state.data.ex, vandaag: P.isoDatum(new Date()), eerder: state.spelRecords,
+      plannen: [...state.weekplannen.filter((w) => w.week !== nu.week), ...(nu.week ? [nu] : [])],
+    });
+    const records = G.records(nieuw);
+    const { zet, wis } = G.wijzigingen(state.spelRecords, records);
+    state.spel = nieuw;
+    state.spelRecords = records;
+    if (zet.length) await DB.zet('spel', zet);
+    for (const id of wis) await DB.wis('spel', id);
+    return { punten: nieuw.punten - was.punten, level: nieuw.level > was.level ? nieuw.level : 0 };
+  },
+  // Uitzetten laat alles staan. Bij aanzetten rekent de app de punten opnieuw uit de logs.
+  async spelAan(aan) {
+    await DB.zetInstelling('spel-aan', aan);
+    state.spelAan = aan;
+  },
   // Keuze bij stilstand: { op: tijdstempel } is weggetikt, met naar en blok is het een wissel tot het einde van het blok.
   async stilstand(sleutel, keuze) {
     if (keuze) state.stilstand = { ...state.stilstand, [sleutel]: keuze };
@@ -206,10 +232,12 @@ const opslag = {
     // De dag waarop de training begon, ook als hij pas na middernacht wordt afgerond.
     const vandaagIso = P.isoDatum(new Date(A.start || nu));
     const perOefening = {};
+    const rust = {}; // voor de minuten in de spellaag
     A.items.forEach((it) =>
       it.sets.forEach((s) => {
         if (!s.klaar) return;
         (perOefening[s.ex] ||= []).push({ kg: s.kg, herhalingen: s.herh, klaar: true });
+        if (s.ex === it.cur) rust[s.ex] = it.doel.rust;
       })
     );
     // Minder dan de helft van de sets: gedeeltelijk. Een eerdere gedeeltelijke keer van dezelfde dag telt mee.
@@ -224,6 +252,7 @@ const opslag = {
       oefening,
       sets,
       licht: !!A.licht,
+      ...(rust[oefening] ? { rust: rust[oefening] } : {}),
       ...(A.items.some((it) => it.lichter === oefening) ? { lichter: true } : {}),
       ...(deel ? { deel: true } : {}),
       tijdstempel: nu + i,
@@ -234,7 +263,7 @@ const opslag = {
     state.actief = null;
     maakLogboek();
     maakGedaan();
-    return deel;
+    return { deel, erbij: await spelErbij() };
   },
   async finisher() {
     await DB.zetInstelling('finisher', state.finisher);
@@ -259,12 +288,14 @@ const opslag = {
     state.log.push(rec);
     state.finisher = null;
     maakGedaan();
+    return spelErbij();
   },
   // Eén loop per dag: bewaren of (zonder km) weghalen.
   async loop(rec, weg = false) {
     if (weg) await DB.wis('looplog', rec.id);
     else await DB.zet('looplog', rec);
     state.looplog = state.looplog.filter((r) => r.id !== rec.id).concat(weg ? [] : [rec]);
+    return spelErbij();
   },
   async meting(rec) {
     const bestaand = state.lichaam.find((r) => r.datum === rec.datum) || { datum: rec.datum };
@@ -343,6 +374,9 @@ function fout(e) {
   toast('Opslaan lukte niet. Probeer het nog eens.');
 }
 
+// Je log is op dit punt al bewaard: gaat er iets mis met de punten, dan hoort daar geen foutmelding bij.
+const spelErbij = () => opslag.spel().catch((e) => (console.error(e), { punten: 0, level: 0 }));
+
 /* ---------- week ---------- */
 
 // Dagen van deze week (0 tot 6) waarop een training of loop gedaan is, of nu loopt.
@@ -419,6 +453,8 @@ let vorigeRoute = '';
 async function render() {
   if (!state.data || !state.gedaan) return; // nog aan het laden
   await controleerWeek();
+  // Ook bij een nieuwe dag of een andere week: een rustdag telt zodra hij er is. Lukt het niet, dan werkt de app gewoon door.
+  await spelErbij();
   const naam = location.hash.slice(1) || 'home';
   if ((naam === 'training' && !state.actief) || (naam === 'finisher' && !state.finisher) || (naam === 'gerecht' && !state.gerechtId) || (naam === 'slot' && !state.slotTaak)) {
     location.replace('#home');
@@ -474,7 +510,7 @@ function go(naam) {
   else location.hash = naam;
 }
 
-const ctx = { state, P, E, R, DB, H, schema, vorige, stilstand, render, go, toast, ghost, laag, opslag, opties, fout };
+const ctx = { state, P, E, R, DB, H, G, schema, vorige, stilstand, render, go, toast, ghost, laag, opslag, opties, fout };
 
 /* ---------- stappen via een link ---------- */
 
@@ -577,6 +613,9 @@ export async function laadUitDatabase() {
   state.blokken = (await DB.instelling('blokken', null)) || [];
   state.weekplannen = await DB.alle('weekplan');
   state.stilstand = (await DB.instelling('stilstand', null)) || {};
+  state.spelAan = (await DB.instelling('spel-aan', true)) !== false;
+  state.spelRecords = await DB.alle('spel');
+  state.spel = { dagen: [], punten: 0, level: state.spelRecords.find((r) => r.id === 'level')?.level || 0 };
   state.lichaam = lichaam;
   state.eten = E.metStandaard(etenInst);
   state.eetlog = eetlog;

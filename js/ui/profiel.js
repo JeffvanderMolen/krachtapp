@@ -53,7 +53,8 @@ export function profiel(el, ctx) {
       deel('eten', 'Bijhouden'),
       ...(p.eten === 'ja' ? [deel('personen', 'Koken voor'), deel('uitsluit', 'Rekening houden met'), app('eten', 'Eiwitdoel en richtporties')] : []),
     ]],
-    ['app', 'App', 'Home, backup, blok, herinnering, filmpjes', [
+    ['app', 'App', 'Spel, Home, backup, blok, filmpjes, slot', [
+      ['data-act="spel" role="switch"', '', 'Spel<small>Punten, level en Ritme</small>'],
       app('home', 'Home aanpassen'), app('backup', 'Backup en versie'), app('blok', 'Blok en startgewichten'),
       app('herinnering', 'Herinnering in Agenda'), app('filmpjes', 'Filmpjes'), app('slot', 'Slot en beveiliging'),
       ['data-act="opnieuw"', '', 'Alle vragen opnieuw'],
@@ -66,7 +67,7 @@ export function profiel(el, ctx) {
     ${p.nakijken ? tip('nakijken', 'Klopt dit nog?', 'Loop je ervaring, minuten en plekken na') : ''}
     ${P.checkinNodig(p, new Date()) ? tip('checkin', 'Check-in', 'Drie vragen om je schema bij te sturen') : ''}
     ${groepen.map(([id, naam, samen, rijen]) => `<details class="kaart p-groep" data-groep="${id}"${open.has(id) ? ' open' : ''}><summary><span><b>${naam}</b><small>${samen}</small></span>${icon('omhoog')}</summary>
-      <div class="p-rijen">${rijen.map(([attr, label, waarde]) => `<button class="p-rij" ${attr}>${label ? `<span>${esc(label)}</span>` : ''}<em>${waarde}</em>${icon('verder')}</button>`).join('')}</div></details>`).join('')}
+      <div class="p-rijen">${rijen.map(([attr, label, waarde]) => `<button class="p-rij" ${attr}${attr.includes('switch') ? ` aria-checked="${state.spelAan}"` : ''}>${label ? `<span>${esc(label)}</span>` : ''}<em>${waarde}</em>${attr.includes('switch') ? '<i class="schuif"></i>' : icon('verder')}</button>`).join('')}</div></details>`).join('')}
     <p class="noot">Je ziet altijd eerst wat er verandert. Pas na je akkoord verandert je schema.</p>
   </div></section>`;
   el.querySelectorAll('.p-groep').forEach((d) => { d.ontoggle = () => (d.open ? open.add(d.dataset.groep) : open.delete(d.dataset.groep)); });
@@ -82,6 +83,12 @@ export function profiel(el, ctx) {
     if (b.dataset.app) {
       state.instelDeel = b.dataset.app;
       return ctx.go('instellingen');
+    }
+    if (b.dataset.act === 'spel') {
+      return ctx.opslag.spelAan(!state.spelAan).then(() => {
+        b.setAttribute('aria-checked', state.spelAan);
+        ctx.toast(state.spelAan ? 'Spel staat aan' : 'Spel staat uit. Je trainingen blijven staan.');
+      }, ctx.fout);
     }
     if (b.dataset.act === 'schijven') return kiesSchijven();
     if (b.dataset.act === 'uitleg') return ctx.go('uitleg');

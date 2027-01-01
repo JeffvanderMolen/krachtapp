@@ -30,15 +30,21 @@ const migraties = [
   (db) => {
     db.createObjectStore('producten', { keyPath: 'id' });
   },
+  // Versie 3 (spellaag): punten per dag en het hoogste level. Los van de logs, met alleen uitkomsten.
+  (db) => {
+    db.createObjectStore('spel', { keyPath: 'id' });
+  },
 ];
 
 export const VERSIE = migraties.length;
-export const STORES = ['instellingen', 'weekplan', 'trainingslog', 'looplog', 'eetlog', 'weekmenu', 'lichaam', 'gerechten', 'producten'];
+export const STORES = ['instellingen', 'weekplan', 'trainingslog', 'looplog', 'eetlog', 'weekmenu', 'lichaam', 'gerechten', 'producten', 'spel'];
 
 // Werkt de inhoud van een backup bij van schema n naar n + 1. Index 0 hoort bij schema 1 naar 2.
 const exportMigraties = [
   // Schema 1 naar 2: een lege lijst eigen producten erbij.
   (b) => ({ ...b, data: { ...b.data, producten: b.data.producten || [] } }),
+  // Schema 2 naar 3: een lege spellaag. De app rekent de punten daarna zelf uit de logs.
+  (b) => ({ ...b, data: { ...b.data, spel: b.data.spel || [] } }),
 ];
 
 let dbBelofte = null;
@@ -214,7 +220,7 @@ export async function vraagBlijvendeOpslag() {
 
 const KLUIS = 'krachtapp-kluis';
 // Hoe elk record heet, gelijk aan de keyPath in `migraties`.
-const SLEUTELPAD = { instellingen: 'sleutel', weekplan: 'week', trainingslog: 'id', looplog: 'id', eetlog: 'id', weekmenu: ['week', 'dag'], lichaam: 'datum', gerechten: 'id', producten: 'id' };
+const SLEUTELPAD = { instellingen: 'sleutel', weekplan: 'week', trainingslog: 'id', looplog: 'id', eetlog: 'id', weekmenu: ['week', 'dag'], lichaam: 'datum', gerechten: 'id', producten: 'id', spel: 'id' };
 const sleutelVan = (store, r) => (Array.isArray(SLEUTELPAD[store]) ? SLEUTELPAD[store].map((k) => r[k]) : r[SLEUTELPAD[store]]);
 const opVolgorde = (store, map) => [...map.values()].sort((a, b) => indexedDB.cmp(sleutelVan(store, a), sleutelVan(store, b)));
 const kopie = (r) => (r === undefined ? undefined : structuredClone(r));

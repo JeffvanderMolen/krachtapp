@@ -172,6 +172,7 @@ export function schuifDoor(week, vandaagIdx, gedaan, af = [], maandagKracht = fa
   const kracht = (d) => (d === 7 ? maandagKracht : d >= 0 && isTraining(w[d]) && (d >= vandaagIdx || gedaan.has(d)));
   for (let i = 0; i < vandaagIdx; i++) {
     if (!isTraining(w[i]) || gedaan.has(i) || klaar.has(i)) continue;
+    klaar.add(i); // ook na schuiven: zo blijft bekend dat deze dag gemist is en geen geplande rustdag was
     const letter = w[i];
     const vrij = w.findIndex((x, d) => d >= vandaagIdx && x === 'rust' && !kracht(d - 1) && !kracht(d + 1));
     const volgende = w.findIndex((x, d) => d >= vandaagIdx && isTraining(x) && !gedaan.has(d));
@@ -182,7 +183,6 @@ export function schuifDoor(week, vandaagIdx, gedaan, af = [], maandagKracht = fa
       keuzes.push({ soort: 'schuif', letter, van: i, naar: vrij });
       continue;
     }
-    klaar.add(i);
     if (volgende >= 0 && !gebruikt.has(volgende) && w[volgende] !== letter) {
       keuzes.push({ soort: 'ruil', letter, van: i, naar: volgende, vervalt: w[volgende] });
       w[i] = w[volgende];

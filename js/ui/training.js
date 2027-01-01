@@ -2,6 +2,7 @@
 // De rusttimer werkt met een eindtijd (tijdstempel), zodat hij klopt na een tijd op de achtergrond.
 import { icon, esc } from './icons.js';
 import { vraag, openBlad } from './blad.js';
+import { puntenTekst } from './vandaag.js';
 import { leegHtml, koppel, zet, toon, laatLeeglopen as leeglopen } from './leeg.js';
 
 const stil = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -87,8 +88,8 @@ export async function openTrainingActie(ctx, act) {
   if (act === 'verder') return ctx.go('training');
   try {
     if (act === 'afronden') {
-      const deel = await ctx.opslag.training(A);
-      ctx.toast(`Kracht ${A.letter} ${deel ? 'gedeeltelijk ' : ''}bewaard`);
+      const { deel, erbij } = await ctx.opslag.training(A);
+      ctx.toast(`Kracht ${A.letter} ${deel ? 'gedeeltelijk ' : ''}bewaard${puntenTekst(ctx, erbij)}`);
     } else {
       const ok = await vraag(ctx, 'Weggooien?', `De sets van Kracht ${A.letter} worden niet bewaard.`, 'Weggooien', 'Annuleren');
       if (!ok) return;
@@ -729,9 +730,9 @@ export function training(el, ctx) {
       ? P.volumeVerschil(state.log, A.letter, plek, per, (id) => D.ex[id])
       : null;
     try {
-      const deel = await ctx.opslag.training(A);
+      const { deel, erbij } = await ctx.opslag.training(A);
       const finisher = !deel && (A.finisher ?? P.heeftFinisher(A.letter)) && !state.finishers.has(A.datum);
-      if (await samenvatting(per, verschil, deel, finisher)) {
+      if (await samenvatting(per, verschil, deel, finisher, erbij)) {
         state.finisher = nieuweFinisher(ctx, A.letter, A.datum, plek);
         ctx.opslag.finisher().catch(ctx.fout);
         ctx.go('finisher');
@@ -745,7 +746,7 @@ export function training(el, ctx) {
 
   // De samenvatting past bij je stijl: Cijfers toont alles, Records je nieuwe records, Rustig geen van beide.
   // Staat de finisher nog open, dan kies je hier of je hem doet. De belofte geeft true bij Finisher starten.
-  function samenvatting(per, verschil, deel, finisher) {
+  function samenvatting(per, verschil, deel, finisher, { punten, level }) {
     const gedaan = A.items.flatMap((it) => it.sets.filter((s) => s.klaar));
     const { stijl } = state.profiel;
     const kilo = (n) => n.toLocaleString('nl-NL');
@@ -766,6 +767,12 @@ export function training(el, ctx) {
         rijen.push([esc(e.naam), 'Nieuw record', e.lichaamsgewicht ? `${s.herh}<small>${P.inSeconden(e) ? 's' : 'keer'}</small>` : `${P.kg(s.kg)}<small>kg × ${s.herh}</small>`]);
       });
     }
+    // Punten en een nieuw level. Bij Rustig en met het spel uit staat er niets over.
+    const spel = state.spelAan && stijl !== 'rustig';
+    if (spel && punten > 0) {
+      rijen.push(['Punten', finisher ? `Met de finisher nog ${ctx.G.FINISHER_PUNTEN} erbij` : A.licht ? 'Een lichte week telt net zo zwaar mee' : '', kilo(punten)]);
+    }
+    const nieuw = spel && level ? `<div class="nieuw-level"><b class="d">Level ${level}</b><p>Nog ${kilo(ctx.G.vanaf(level + 1) - state.spel.punten)} punten tot level ${level + 1}.</p></div>` : '';
     if (!rijen.length && !finisher) {
       ctx.toast(`Kracht ${A.letter} ${deel ? 'gedeeltelijk ' : ''}bewaard`);
       return Promise.resolve(false);
@@ -775,7 +782,7 @@ export function training(el, ctx) {
       const { blad, sluit } = openBlad(
         ctx,
         `<h2 class="d">Kracht ${A.letter} ${deel ? 'gedeeltelijk' : 'gedaan'}</h2>
-         <div class="rol">${rijen.length ? `<ul class="klaar-lijst">${rijen.map(([a, sub, b]) => `<li><span>${a}${sub ? `<small>${sub}</small>` : ''}</span><b>${b}</b></li>`).join('')}</ul>` : ''}
+         <div class="rol">${nieuw}${rijen.length ? `<ul class="klaar-lijst">${rijen.map(([a, sub, b]) => `<li><span>${a}${sub ? `<small>${sub}</small>` : ''}</span><b>${b}</b></li>`).join('')}</ul>` : ''}
          ${tip ? `<p class="klaar-tip">${tip}</p>` : ''}
          ${finisher ? '<p class="blad-tekst">De finisher van 6 minuten staat nog open. Later kan ook, via Home.</p>' : ''}</div>
          <div class="blad-knoppen">${finisher ? '<button class="knop vlak press" data-dichtdoen>Klaar</button><button class="knop vol press" data-finisher>Finisher starten</button>' : '<button class="knop vol press" data-dichtdoen>Klaar</button>'}</div>`,

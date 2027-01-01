@@ -2,8 +2,6 @@
 import { maandagVan, plusDagen, isoDatum, tailleReeks, bestePrestatie, logSleutel, isTraining, isLoop, zonderVooruitgang, STILSTAND, BLOKWEKEN, LICHTE_WEEK } from './plan.js';
 
 export const AANTAL_WEKEN = 12;
-// Een week telt mee voor de reeks bij minstens zoveel krachttrainingen (de laagste modus).
-export const REEKS_MINIMUM = 2;
 
 const datumVan = (iso) => {
   const [j, m, d] = iso.split('-').map(Number);
@@ -39,19 +37,6 @@ export function trainingenPerWeek(log, wk) {
     dagen.get(weekVan(r.datum))?.add(r.datum);
   });
   return wk.map((w) => ({ week: w, waarde: dagen.get(w).size }));
-}
-
-// Weken op rij met genoeg krachttrainingen. Deze week telt mee als hij al vol is,
-// maar breekt de reeks niet zolang hij nog loopt.
-export function trainingsreeks(perWeek, minimum = REEKS_MINIMUM) {
-  let n = 0;
-  for (let i = perWeek.length - 1; i >= 0; i--) {
-    const ok = perWeek[i].waarde >= minimum;
-    if (ok) n++;
-    else if (i === perWeek.length - 1) continue;
-    else break;
-  }
-  return n;
 }
 
 // Kilometers hardlopen per week.

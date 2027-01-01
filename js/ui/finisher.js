@@ -1,5 +1,6 @@
 // Finisher na een training: 4 rondes van 60 seconden werk en 30 seconden rust.
 // De timer rekent vanaf de starttijd (tijdstempel), zodat hij klopt als de app even op de achtergrond was.
+import { puntenTekst } from './vandaag.js';
 import { icon, esc } from './icons.js';
 import { vraag } from './blad.js';
 import { leegHtml, koppel, zet, laatLeeglopen as leeglopen } from './leeg.js';
@@ -126,8 +127,8 @@ export function finisher(el, ctx) {
       if (ok) weg();
     } else if (b.dataset.act === 'afvinken') {
       try {
-        await ctx.opslag.finisherKlaar(F);
-        ctx.toast('Finisher afgevinkt');
+        const erbij = await ctx.opslag.finisherKlaar(F);
+        ctx.toast(`Finisher afgevinkt${puntenTekst(ctx, erbij)}`);
         ctx.go('vandaag');
       } catch (err) {
         ctx.fout(err);

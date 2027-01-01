@@ -129,6 +129,10 @@ const leesMinuten = (t, getal) => {
   return m ? +m[1] + +m[2] / 60 : getal(t);
 };
 
+// Wat er in een melding bij komt: de punten en een nieuw level. Niet bij de stijl Rustig of met het spel uit.
+export const puntenTekst = ({ state }, { punten, level }) =>
+  !state.spelAan || state.profiel.stijl === 'rustig' ? '' : `${punten > 0 ? `, ${punten} punten` : ''}${level ? `. Level ${level}` : ''}`;
+
 export function loopBlad(ctx, iso, gepland) {
   const { state, P } = ctx;
   const oud = P.loopVan(state.looplog, iso);
@@ -190,9 +194,9 @@ export function loopBlad(ctx, iso, gepland) {
     }
     const rec = { id: `${iso}-loop`, datum: iso, soort, km: Math.round(km * 100) / 100, minuten: Math.round(minuten * 60) / 60, tijdstempel: Date.now() };
     try {
-      await ctx.opslag.loop(rec);
+      const erbij = await ctx.opslag.loop(rec);
       sluit();
-      ctx.toast(`${nl(rec.km, 2)}\u00A0km bewaard`);
+      ctx.toast(`${nl(rec.km, 2)}\u00A0km bewaard${puntenTekst(ctx, oud ? { ...erbij, punten: 0 } : erbij)}`);
       ctx.render();
     } catch (err) {
       ctx.fout(err);
@@ -207,9 +211,7 @@ export function vandaag(el, ctx) {
   const nu = new Date();
   const ma = P.maandagVan(nu);
   const vi = P.dagIndex(nu);
-  // Via het menu is het altijd vandaag; via een dag op Home de gekozen dag.
-  if (!el.classList.contains('zelfde') && !state.dagVast) state.gekozen = vi;
-  state.dagVast = false;
+  if (!el.classList.contains('zelfde')) state.gekozen = vi;
   const sel = state.gekozen;
   const item = state.week[sel];
   const datum = P.plusDagen(ma, sel);
